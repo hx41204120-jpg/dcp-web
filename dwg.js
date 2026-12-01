@@ -354,6 +354,13 @@ function twoDraw2D(acc){
     ctx.save(); ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2; ctx.strokeStyle = "#d97706"; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(m[0], m[1]); ctx.stroke();
     ctx.strokeStyle = "#2563eb"; ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(m[0], m[1]); ctx.stroke(); ctx.restore(); }
 }
+// cao độ các tầng khung (m, cùng hệ với zU): K3D có LEVELS trong bản vẽ; Khung lưới trục có "Trục Z" → từ Z0 đi LÊN theo chiều cao tầng
+function frameLevels(){
+  if(DWG.levels && DWG.levels.length > 1) return DWG.levels.slice().sort((a, b)=>a - b);
+  if(!DWG.loaded || !/^Khung /.test(DWG.name || "")) return null;
+  const sz = gridInfo().sz || []; if(!sz.length) return null;
+  const L = [+GRID.z0 || 0]; sz.forEach(d=>L.push(L[L.length-1] + d/1000)); return L;
+}
 function zU(p){ return p.H == null ? null : p.H - zBase(); }
 function stationDisp(){ return disp({E:+$("stE").value||0, N:+$("stN").value||0}); }
 
@@ -404,7 +411,7 @@ function deviation(p){
   if(tgt){
     let htk = DEVSET.htk === "" ? null : +DEVSET.htk;
     const z0 = zBase(), Hz = p.H == null ? null : p.H - z0;
-    if(htk == null && DWG.levels && DWG.levels.length && Hz != null) htk = DWG.levels.reduce((a,b)=>Math.abs(b-Hz) < Math.abs(a-Hz) ? b : a);
+    { const FL = frameLevels(); if(htk == null && FL && Hz != null) htk = FL.reduce((a,b)=>Math.abs(b-Hz) < Math.abs(a-Hz) ? b : a); }
     // chưa nhập cao độ TK và bản vẽ không có tầng: so với cao độ chuẩn của định vị (K1 khi 2P, TB các K khi 4 Point) = 0
     if(htk == null && Hz != null && CAL.T && CAL.T.z0 != null) htk = 0;
     dev = {type, tx:tgt.x, ty:tgt.y, cx, cy, qx:q.x, qy:q.y, shift, mem:m,
@@ -1177,7 +1184,7 @@ function renderCal(){
       <span class="res ${res ? (res.d*1000<=DEVSET.tol?"ok":"bad") : ""}">${res ? (res.d*1000).toFixed(1)+" mm" : (pr.E!=null ? esc(pr.pid) : "")}</span>`;
     row.querySelectorAll("input").forEach(inp=>inp.onchange = ()=>{ const v = inp.value===""?null:+inp.value; pr[inp.dataset.k] = v; if(pr.X==null||pr.Y==null){pr.X=pr.X??null;} calSave(); draw(); });
     row.querySelector('[data-a="pick"]').onclick = ()=>{
-      startPick((x,y)=>{ [x, y] = snapK(x, y); pr.X = x; pr.Y = y; endPick(); renderCal(); calSave();
+      startPick((x,y)=>{ [x, y] = snapK(x, y); pr.X = x; pr.Y = y; if(typeof V3 !== "undefined" && V3.on && V3.pick) pr.Z = V3.pick.z; else delete pr.Z; endPick(); renderCal(); calSave();
         const j = calNextField(); calMsg(`Đã chọn K${i+1} = ${x.toFixed(3)}, ${y.toFixed(3)}.` + (j>=0 && CAL.capturing ? ` Điểm bắn tiếp theo sẽ gán vào K${j+1}.` : "")); }, `Bấm điểm K${i+1} trên bản vẽ (hệ UCS). Esc để huỷ.`, true);
     };
     row.querySelector('[data-a="pt"]').onchange = (ev)=>{

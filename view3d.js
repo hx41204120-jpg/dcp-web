@@ -29,10 +29,8 @@ function v3Data(){
 }
 // cao độ các tầng khung (m, cùng hệ cao độ với điểm đo): khung K3D (DWG.levels) → đúng tầng thiết kế; khung K2D có "Trục Z" → ước theo điểm đo ở tầng trên
 function v3Levels(zTop){
-  if(DWG.levels && DWG.levels.length > 1) return DWG.levels.slice().sort((a, b)=>a - b);
-  const sz = (typeof gridInfo === "function" ? gridInfo().sz : []) || [];
-  if(!sz.length || !/^Khung /.test(DWG.name || "")) return [zTop];
-  const H = sz.reduce((a, b)=>a + b, 0) / 1000, L = [zTop - H]; sz.forEach(d=>L.push(L[L.length-1] + d/1000)); return L;
+  const L = typeof frameLevels === "function" ? frameLevels() : null;
+  return L && L.length > 1 ? L : [zTop];
 }
 // giao trục (x,y) để vẽ cột và chọn nút trong 3D
 function v3Ints(){
@@ -76,6 +74,15 @@ function v3Draw(){
     c.stroke();
     c.font = "11px " + css("--sans"); c.fillStyle = dark ? "#9fb0c0" : "#56636f";
     LV.forEach(lz=>{ const q = pr(x0, y0, lz); c.fillText(`Z ${lz.toFixed(3)}`, q[0] - 58, q[1] + 4); }); }
+  // tên trục (1,2,3… / A,B,C…) ở tầng trên cùng, ngoài đầu đường trục
+  if(/^Khung /.test(DWG.name || "") && typeof gridInfo === "function"){ const gi = gridInfo(); if(gi.sx.length || gi.sy.length){
+    const xs = [+GRID.x0 || 0], ys = [+GRID.y0 || 0]; gi.sx.forEach(d=>xs.push(xs[xs.length-1] + d/1000)); gi.sy.forEach(d=>ys.push(ys[ys.length-1] + d/1000));
+    const zt = LV[LV.length-1], off = 2.0;
+    c.font = "bold 13px " + css("--sans"); c.textAlign = "center"; c.textBaseline = "middle";
+    const tag = (x, y, t)=>{ const q = pr(x, y, zt); c.fillStyle = dark ? "#11161b" : "#fff"; c.beginPath(); c.arc(q[0], q[1], 10, 0, Math.PI*2); c.fill(); c.strokeStyle = dark ? "#7f9cc0" : "#2c5a91"; c.lineWidth = 1.5; c.stroke(); c.fillStyle = dark ? "#e6edf3" : "#1d2125"; c.fillText(t, q[0], q[1] + 0.5); };
+    xs.forEach((x, i)=>tag(x, ys[0] - off, typeof gridAx === "function" ? gridAx("x", i) : String(i+1)));
+    ys.forEach((y, j)=>tag(xs[0] - off, y, typeof gridAx === "function" ? gridAx("y", j) : String.fromCharCode(65+j)));
+    c.textAlign = "start"; c.textBaseline = "alphabetic"; } }
   // trục X Y Z tại góc
   { const o = pr(x0, y0, z0), L = span*0.12, ax = pr(x0 + L, y0, z0), ay = pr(x0, y0 + L, z0), azp = pr(x0, y0, z0 + L/Math.max(1, kz/4));
     c.lineWidth = 2; [[ax, "#d81b1b", "X"], [ay, "#1d7f3f", "Y"], [azp, "#1d6fd1", "Z"]].forEach(([p, col, t])=>{ c.strokeStyle = col; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(p[0], p[1]); c.stroke(); c.fillStyle = col; c.font = "bold 12px " + css("--sans"); c.fillText(t, p[0] + 3, p[1] - 3); }); }

@@ -100,7 +100,7 @@ function designPoints(){
   return out.sort((a,b)=> (a.y-b.y) || (a.x-b.x));
 }
 // khung K3D có nhiều tầng (DWG.levels): nhân danh sách điểm cho mọi tầng (bắn giả lập 3D)
-function simLevels(list){ const L = DWG.levels; if(!L || L.length < 2) return list; return L.flatMap(z=>list.map(p=>Object.assign({}, p, {h: z}))); }
+function simLevels(list){ const L = frameLevels(); if(!L || L.length < 2) return list; return L.flatMap(z=>list.map(p=>Object.assign({}, p, {h: z}))); }
 function designH(){ const h = $("simH").value.trim(); return h !== "" ? +h : (DEVSET.htk !== "" ? +DEVSET.htk : 0); }
 
 /* ---------- Kịch bản ---------- */
@@ -226,7 +226,7 @@ function simInit(){
   $("btnSimPick").onclick = ()=>{
     if(!DWG.loaded){ simMsg("Chưa có bản vẽ. Nhập X/Y bằng tay hoặc mở DXF.", true); return; }
     startPick((x,y)=>{ $("simX").value = x.toFixed(4); $("simY").value = y.toFixed(4);
-      if(typeof V3 !== "undefined" && V3.on && V3.pick && DWG.levels && DWG.levels.length > 1){ $("simH").value = (V3.pick.z + zBase()).toFixed(3); }   // chọn trong 3D: lấy luôn cao độ tầng
+      if(typeof V3 !== "undefined" && V3.on && V3.pick && frameLevels()){ $("simH").value = (V3.pick.z + zBase()).toFixed(3); }   // chọn trong 3D: lấy luôn cao độ tầng
       endPick(); simMsg(`Đã chọn điểm thiết kế ${x.toFixed(3)}, ${y.toFixed(3)}. Bấm "Bắn 1 điểm".`); }, "Bấm điểm thiết kế trên bản vẽ. Esc để huỷ.");
     simMsg("Bấm vào điểm thiết kế trên bản vẽ (tự bắt tâm/đỉnh). Esc để huỷ.");
   };
