@@ -361,6 +361,10 @@ function frameLevels(){
   const sz = gridInfo().sz || []; if(!sz.length) return null;
   const L = [+GRID.z0 || 0]; sz.forEach(d=>L.push(L[L.length-1] + d/1000)); return L;
 }
+// tầng gần nhất của điểm đo (chỉ số trong frameLevels) – dùng cho 3D màu theo tầng và báo cáo tách sàn
+function levelOf(p, L){ L = L || frameLevels(); if(!L || L.length < 2) return 0; const h = zU(p); if(h == null) return 0; let k = 0; L.forEach((z, i)=>{ if(Math.abs(z - h) < Math.abs(L[k] - h)) k = i; }); return k; }
+const LV_COL = ["#1d6fd1", "#d97706", "#7b3fb5", "#0f9d8a", "#c2185b", "#6d4c41", "#2e7d32", "#455a64"];
+function levelName(i, L){ L = L || frameLevels() || [0]; const z = L[i] || 0; return `Sàn ${i + 1} (Z ${z >= 0 ? "+" : ""}${z.toFixed(3)})`; }
 function zU(p){ return p.H == null ? null : p.H - zBase(); }
 function stationDisp(){ return disp({E:+$("stE").value||0, N:+$("stN").value||0}); }
 

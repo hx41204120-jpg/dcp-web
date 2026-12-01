@@ -52,6 +52,7 @@ function pdsRender(){
     + `</section><section class="pdg"><h3>Nội dung in</h3>`
       + pdsRow("names", "Tên điểm", pdsCb(!!REP.names))
       + pdsRow("onlyBad", "Chỉ in điểm vượt <small>bảng toạ độ trang 2</small>", pdsCb(!!REP.onlyBadRows))
+      + ((typeof frameLevels === "function" && (frameLevels() || []).length > 1) ? pdsRow("byFloor", "Tách báo cáo theo sàn <small>mỗi sàn trang riêng</small>", pdsCb(REP.byFloor !== false)) : "")
       + pdsRow("group", "Nhóm theo trục <small>bảng toạ độ trang 2</small>", pdsCb(!!REP.groupAxis))
       + pdsRow("pick", `Chọn điểm đưa vào báo cáo <small>${nRep}/${pts.length} điểm</small>`, PDS_CHEV)
       + pdsRow("photo", "Trang ảnh hiện trường", PDS_CHEV)
@@ -84,6 +85,7 @@ function pdsAct(k){
     case "info": if(typeof fpRep === "function") fpRep(); break;
     case "names": REP.names = !REP.names; pdsSave(); if(typeof tolRender === "function") tolRender(); pdsRender(); break;
     case "onlyBad": REP.onlyBadRows = !REP.onlyBadRows; pdsSave(); pdsRender(); break;
+    case "byFloor": REP.byFloor = REP.byFloor === false; pdsSave(); pdsRender(); break;
     case "group": REP.groupAxis = !REP.groupAxis; pdsSave(); pdsRender(); break;
     case "pick": dataFilter = "all"; fsvOpen("data"); break;
     case "photo": if(typeof photoPanel === "function") photoPanel(); break;

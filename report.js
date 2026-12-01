@@ -232,7 +232,23 @@ function planSVG(rows, Wmm, Hmm){
 }
 
 /* ---------- HTML báo cáo ---------- */
+// khung nhiều sàn: báo cáo tách riêng từng sàn (mỗi sàn đủ trang mặt bằng + bảng), tiêu đề ghi tên sàn
 function buildReportHTML(){
+  const L = typeof frameLevels === "function" ? frameLevels() : null;
+  if(!L || L.length < 2 || REP.byFloor === false) return buildReportHTML1();
+  const all = pts, item0 = REP.item, groups = L.map(()=>[]);
+  all.forEach(p=>groups[levelOf(p, L)].push(p));
+  const used = groups.map((g, i)=>({g, i})).filter(o=>o.g.length);
+  if(used.length < 2) return buildReportHTML1();
+  let head = "", body = "";
+  try{
+    used.forEach(({g, i})=>{ pts = g; REP.item = (item0 || "Hạng mục") + " · " + levelName(i, L);
+      const h = buildReportHTML1(), b0 = h.indexOf("<body>"), b1 = h.lastIndexOf("</body>");
+      if(!head) head = h.slice(0, b0 + 6); body += h.slice(b0 + 6, b1); });
+  } finally { pts = all; REP.item = item0; }
+  return head + body + "</body></html>";
+}
+function buildReportHTML1(){
   const rows = repRows(), st = repStats(rows), hasDev = DWG.loaded && DEVSET.show;
   const sys = CAL.T ? "Hệ bản vẽ (sau định vị)" : "Hệ toạ độ máy";
   const FORM1 = REP.page1 === "ptsc" && typeof formPage1 === "function";     // trang 1 theo form PTSC
