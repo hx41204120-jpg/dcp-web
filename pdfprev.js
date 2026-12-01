@@ -3,13 +3,13 @@
 const PV = { z: 0, drag: null, undo: [] };
 // quay lại: chụp trạng thái nhãn trước mỗi thay đổi (kéo, ẩn, dời khung, tỉ lệ, đặt lại)
 function pvSnap(){ const st = {pts: pts.map(p=>[p.labR ? JSON.parse(JSON.stringify(p.labR)) : null, p.labHide ? {...p.labHide} : null, p.labTxt ? {...p.labTxt} : null]),
-  labC: JSON.parse(JSON.stringify(REP.labC || {})), pdx: REP.pdx || 0, pdy: REP.pdy || 0, scale: REP.scale, names: !!REP.names, mk: REP.mk, nk: REP.nk, page1: REP.page1, txt: JSON.parse(JSON.stringify(REP.txt || {}))};
+  labC: JSON.parse(JSON.stringify(REP.labC || {})), pdx: REP.pdx || 0, pdy: REP.pdy || 0, scale: REP.scale, names: !!REP.names, mk: REP.mk, nk: REP.nk, page1: REP.page1, txt: JSON.parse(JSON.stringify(REP.edt || {}))};
   PV.undo.push(st); if(PV.undo.length > 60) PV.undo.shift(); pvUndoUi(); }
 function pvUndoUi(){ const b = $("pvUndo"); if(b){ b.disabled = !PV.undo.length; b.textContent = PV.undo.length ? `↶ Quay lại (${PV.undo.length})` : "↶ Quay lại"; } }
 function pvUndo(){
   const st = PV.undo.pop(); if(!st){ toast("Không còn thao tác để quay lại"); return; }
   st.pts.forEach((v, i)=>{ const p = pts[i]; if(!p) return; if(v[0]) p.labR = v[0]; else delete p.labR; if(v[1]) p.labHide = v[1]; else delete p.labHide; if(v[2]) p.labTxt = v[2]; else delete p.labTxt; });
-  REP.labC = st.labC; REP.pdx = st.pdx; REP.pdy = st.pdy; REP.scale = st.scale; REP.names = st.names; REP.mk = st.mk; REP.nk = st.nk; REP.page1 = st.page1; REP.txt = st.txt || {}; if(PV.formUi) PV.formUi();
+  REP.labC = st.labC; REP.pdx = st.pdx; REP.pdy = st.pdy; REP.scale = st.scale; REP.names = st.names; REP.mk = st.mk; REP.nk = st.nk; REP.page1 = st.page1; REP.edt = st.txt || {}; if(PV.formUi) PV.formUi();
   try{ $("pvScale").value = REP.scale || "auto"; $("repScale").value = REP.scale || "auto"; $("pvNames").checked = !!REP.names; }catch(e){}
   pvSaveRep(); save(); pvMk(); draw(); pvUndoUi(); pvRender(true);
 }
@@ -108,7 +108,7 @@ function pvTxName(key){
   if(key.startsWith("dd:")) return "Chữ kích thước [thiết kế]";
   return "Sửa chữ";
 }
-function pvTxEdit(key, cur){
+function pvTxEdit(key, cur, onSave){
   let box = $("pvTx");
   if(!box){ box = document.createElement("div"); box.id = "pvTx"; box.className = "pvtx"; box.hidden = true;
     box.innerHTML = `<div class="pvtxc" role="dialog" aria-label="Sửa chữ"><b id="pvTxT"></b><input id="pvTxV" autocomplete="off"><div class="pvtxb"><button id="pvTxOk" class="pri">Lưu</button><button id="pvTxRs">Mặc định</button><button id="pvTxNo">Huỷ</button></div><small>Chỉ đổi chữ in trên báo cáo, không đổi số đo gốc.</small></div>`;
@@ -117,14 +117,15 @@ function pvTxEdit(key, cur){
     $("pvTxNo").onclick = ()=>{ box.hidden = true; };
     $("pvTxV").addEventListener("keydown", e=>{ e.stopPropagation(); if(e.key === "Enter") $("pvTxOk").click(); else if(e.key === "Escape") box.hidden = true; }); }
   $("pvTxT").textContent = pvTxName(key); $("pvTxV").value = cur || "";
-  $("pvTxOk").onclick = ()=>{ box.hidden = true; pvTxSet(key, $("pvTxV").value.trim()); };
-  $("pvTxRs").onclick = ()=>{ box.hidden = true; pvTxSet(key, null); };
+  const set = onSave || (v=>pvTxSet(key, v));
+  $("pvTxOk").onclick = ()=>{ box.hidden = true; set($("pvTxV").value.trim()); };
+  $("pvTxRs").onclick = ()=>{ box.hidden = true; set(null); };
   box.hidden = false; setTimeout(()=>{ try{ $("pvTxV").focus(); $("pvTxV").select(); }catch(e){} }, 30);
 }
 function pvTxSet(key, v){
   if(key.startsWith("lab:")){ pvSelect(key.slice(4)); if(!PV.sel) return; $("pvSelVal").value = v == null ? "" : v; pvSetVal(v == null); return; }
-  pvSnap(); REP.txt = REP.txt || {};
-  if(v == null || v === "") delete REP.txt[key]; else REP.txt[key] = v.slice(0, 60);
+  pvSnap(); REP.edt = REP.edt || {};
+  if(v == null || v === "") delete REP.edt[key]; else REP.edt[key] = v.slice(0, 60);
   pvSaveRep(); pvRender(true); if(key.startsWith("fl:")) try{ draw(); }catch(e){}
   toast(v == null || v === "" ? "Đã trả về chữ mặc định" : "Đã sửa: " + v, 2000);
 }

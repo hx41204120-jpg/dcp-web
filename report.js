@@ -235,9 +235,9 @@ function planSVG(rows, Wmm, Hmm){
 // khung nhiều sàn: báo cáo tách riêng từng sàn – các trang MẶT BẰNG của mọi sàn đặt trước, các trang BẢNG TOẠ ĐỘ đặt sau; đánh số trang liên tục
 let REP_ALL = null, REP_FLI = null;
 function repIdx(p){ return (REP_ALL || pts).indexOf(p); }
-// chữ sửa tay trên màn xem trước (REP.txt[key]); key: fl:i tên sàn · co:i:cột toạ độ / độ lệch trong bảng · dm:/dd: chữ kích thước
-function repTx(key, def){ const o = REP.txt && REP.txt[key]; return o != null && o !== "" ? esc(o) : def; }
-function repTd(key, def, cls){ return `<td data-tx="${key}"${cls ? ` class="${cls}"` : ""}>${repTx(key, def)}</td>`; }
+// chữ sửa tay trên màn xem trước (REP.edt[key]); key: fl:i tên sàn · co:i:cột toạ độ / độ lệch trong bảng · dm:/dd: chữ kích thước
+function repTx(key, def){ const o = REP.edt && REP.edt[key]; return o != null && o !== "" ? esc(o) : def; }
+function repTd(key, def, cls){ return `<td${cls ? ` class="${cls}"` : ""}>${def}</td>`; }     // 1.38.0: bảng toạ độ giữ chữ mặc định, không sửa tay
 function buildReportHTML(){
   const L = typeof frameLevels === "function" ? frameLevels() : null;
   if(!L || L.length < 2 || REP.byFloor === false) return buildReportHTML1();
@@ -255,6 +255,8 @@ function buildReportHTML(){
       if(secs.length){ plans.push(secs[0]); tables.push(...secs.slice(1)); } });
   } finally { pts = all; REP_ALL = null; REP_FLI = null; }
   const pages = plans.concat(tables), T = pages.length;
+  // ô ký + dòng tác giả chỉ giữ ở trang cuối cùng của cả báo cáo
+  for(let k = 0; k < T - 1; k++){ pages[k] = pages[k].replace(/<div class="sign">[\s\S]*?<\/div><\/div>/, "").replace(/<div class="pfoot last"><span class="credit">[\s\S]*?<\/span>/, `<div class="pfoot"><span>DIMENSIONAL CONTROL PRO · ${today()}</span>`); }
   return head + pages.map((sc, k)=>sc.replace(/Trang \d+\/\d+/g, `Trang ${k + 1}/${T}`)).join("\n") + "</body></html>";
 }
 function buildReportHTML1(){
@@ -298,11 +300,11 @@ function buildReportHTML1(){
   }).join("");
   const thead = `<tr><th rowspan="2">STT</th><th rowspan="2">Tên điểm</th>${hasDev?'<th colspan="2">Thiết kế (mm)</th>':""}${CAL.T?'<th colspan="3">Máy bắn (mm)</th>':""}<th colspan="3">${CAL.T?"Sau set trục (mm)":"Tâm đo thực tế (mm)"}</th>${hasDev?'<th colspan="4">Độ lệch (mm)</th><th rowspan="2">So với</th><th rowspan="2">Kết quả</th>':""}</tr>
     <tr>${hasDev?"<th>X</th><th>Y</th>":""}${CAL.T?"<th>E</th><th>N</th><th>H</th>":""}<th>${CAL.T?"X":"E"}</th><th>${CAL.T?"Y":"N"}</th><th>${CAL.T&&CAL.T.z0?"Z":"H"}</th>${hasDev?"<th>ΔX</th><th>ΔY</th><th>ΔH</th><th>Tổng</th>":""}</tr>`;
-  const strT = typeof strTableHTML === "function" ? strTableHTML() : "";
+  const strT = "";      // 1.38.0: các trang bảng chỉ còn bảng toạ độ + độ lệch (bỏ bảng độ thẳng)
   // trang 2 mở đầu bằng ô tổng hợp + chú thích (dời từ trang 1) → trang 2 chứa ít dòng bảng hơn
   const rowArr = trs.split("</tr>").filter(Boolean).map(x=>x+"</tr>");
   // chia trang: trang đầu bảng 26 dòng (có ô tổng hợp), các trang sau 34 dòng; tiêu đề nhóm trục không nằm lẻ ở cuối trang
-  const NR = rowArr.length, perPage = 34, firstN = 26, PG = [];
+  const NR = rowArr.length, perPage = 34, firstN = 34, PG = [];
   for(let i = 0; i < NR || !PG.length; ){ let e = Math.min(NR, i + (PG.length ? perPage : firstN));
     while(e < NR && e - 1 > i && rowArr[e-1].startsWith('<tr class="grp"')) e--;
     PG.push([i, e]); if(e >= NR) break; i = e; }
@@ -311,7 +313,7 @@ function buildReportHTML1(){
   const phN = typeof photoReportPageCount === "function" ? photoReportPageCount() : 0;
   const total = 1 + tPages + (strOwn ? 1 : 0) + phN;
   let tablePages = "";
-  const footBox = "@@FOOT@@";
+  const footBox = "";      // 1.38.0: bỏ ô tổng hợp thống kê (tổng điểm, đạt, vượt…) ở trang bảng
   for(let i=0;i<tPages;i++){
     tablePages += `<section class="page">${head(i+2,total)}${i === 0 ? footBox : ""}<h2>Bảng toạ độ và độ lệch</h2>
       <table><thead>${thead}</thead><tbody>${rowArr.slice(pgStart(i), pgEnd(i)).join("") || `<tr><td colspan="${nCols}" class="l">${REP.onlyBadRows ? "Không có điểm vượt dung sai." : "—"}</td></tr>`}</tbody></table>

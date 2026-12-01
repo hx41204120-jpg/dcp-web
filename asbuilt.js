@@ -296,7 +296,7 @@ function asBuiltSVG(X, Y){
   const T = (x, y, t, c, rot, tk)=>`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${c}" text-anchor="middle"${rot?` transform="rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})"`:""}${tk ? ` data-tx="${tk}"` : ""}>${tk ? repTx(tk, esc(t)) : esc(t)}</text>`;
   // "thực tế/chênh": chênh vượt dung sai nhịp → phần chênh tô đỏ đậm, phần thực tế giữ màu thường
   const TM = (x, y, sg, c, rot, tk)=>{ const {m, df} = abRound(sg), dt = `${df >= 0 ? "+" : "-"}${Math.abs(df)}`, bad = spanBad(sg);
-    return `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${c}" text-anchor="middle"${rot?` transform="rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})"`:""}${tk ? ` data-tx="${tk}"` : ""}>${tk && REP.txt && REP.txt[tk] ? esc(REP.txt[tk]) : `${m}/${bad ? `<tspan fill="#C0392B" font-weight="bold">${dt}</tspan>` : dt}`}</text>`; };
+    return `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${c}" text-anchor="middle"${rot?` transform="rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})"`:""}${tk ? ` data-tx="${tk}"` : ""}>${tk && REP.edt && REP.edt[tk] ? esc(REP.edt[tk]) : `${m}/${bad ? `<tspan fill="#C0392B" font-weight="bold">${dt}</tspan>` : dt}`}</text>`; };
   const L = (x1,y1,x2,y2,c,w)=>`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${c}" stroke-width="${w||0.2}"/>`;
   const tk = (x,y)=>L(x-0.8, y+0.8, x+0.8, y-0.8, B, 0.25);
   const hd = (x, y, a, c, h)=>`<path d="M${x.toFixed(2)} ${y.toFixed(2)}L${(x-h*Math.cos(a-0.2)).toFixed(2)} ${(y-h*Math.sin(a-0.2)).toFixed(2)}L${(x-h*Math.cos(a+0.2)).toFixed(2)} ${(y-h*Math.sin(a+0.2)).toFixed(2)}Z" fill="${c}"/>`;

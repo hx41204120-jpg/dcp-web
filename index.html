@@ -699,6 +699,11 @@ body.mob-ui .fpan:not(.dock) .fpbody > .row,body.mob-ui .fpan:not(.dock) .fpbody
 body.mob-ui .fpan:not(.dock) .fpbody > .row:first-of-type{border-radius:8px 8px 0 0}
 body.mob-ui .fpan:not(.dock) .fpbody > .row label:first-child{flex:1 1 140px;font-weight:600}
 body.mob-ui .fpan:not(.dock) .fpbody input,body.mob-ui .fpan:not(.dock) .fpbody select{min-height:40px;font-size:16px}
+/* 1.38.0: thanh sàn ở dưới màn hình đo 2D (khung nhiều sàn) */
+.flbar{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:10px;z-index:6;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
+.flbar[hidden]{display:none}.flbar button{min-height:36px;padding:0 10px;font-size:15px}.flbar .flnm{font-weight:700;border-width:2px;background:var(--bg)}
+.flbar .flst{font-size:13px;color:var(--muted);flex-basis:100%;text-align:center}.flbar .ok{color:var(--ok)}.flbar .bad{color:var(--bad)}
+body.mob-ui .flbar{bottom:122px}
 body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--accent)}
 .twoinfo{margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(217,119,6,.12);font-size:13px}.twoinfo.wait{background:rgba(217,119,6,.25)}
 .ph-and{display:none}html.android .ph-and{display:block}html.android .ph-rw,html.android .ph-win{display:none!important}
@@ -714,7 +719,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.37.9</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.38.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -830,7 +835,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
         <label for="nextId">Điểm tiếp</label>
         <input id="nextId" value="1" autocomplete="off" title="Tên điểm cho lần Đo từ app kế tiếp – tự tăng" style="font-family:var(--mono)">
         <select id="memQuick" title="Cấu kiện cho điểm bắn tiếp theo: app tự cộng bán kính/nửa cạnh + offset gương để quy về tâm">
-          <option value="none">Bắn tâm</option><option value="pipe">Ống OD406</option><option value="box">Hộp 300×300</option><option value="flat">Mặt phẳng</option><option value="custom">Tuỳ chỉnh…</option>
+          <option value="none">Bắn tâm</option><option value="box">Hộp 300×300</option><option value="flat">Mặt phẳng</option><option value="custom">Tuỳ chỉnh…</option>
         </select>
         <button class="mobx" id="barHide" type="button" title="Ẩn thanh bắn điểm cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn thanh bắn điểm"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       </div>
@@ -1039,8 +1044,8 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <div id="memPanel" hidden role="dialog" aria-labelledby="memTitle">
   <div class="fhd"><span class="grip">⋮⋮</span><b id="memTitle">Cấu kiện &amp; vẽ khung</b><button class="fx" aria-label="Đóng">×</button></div>
   <h4>Loại cấu kiện (cho phát bắn tiếp theo)</h4>
-  <select id="memType" hidden><option value="none">Bắn tâm</option><option value="pipe">Ống tròn</option><option value="box">Sắt hộp</option><option value="flat">Mặt phẳng</option></select>
-  <div class="seg" id="memSeg"><button data-v="none">Bắn tâm</button><button data-v="pipe">Ống tròn</button><button data-v="box">Sắt hộp</button><button data-v="flat">Mặt phẳng</button></div>
+  <select id="memType" hidden><option value="none">Bắn tâm</option><option value="box">Sắt hộp</option><option value="flat">Mặt phẳng</option></select>
+  <div class="seg" id="memSeg"><button data-v="none">Bắn tâm</button><button data-v="box">Sắt hộp</button><button data-v="flat">Mặt phẳng</button></div>
   <div id="rowPipe">
     <div class="row"><label for="memOd">Đường kính OD (mm)</label><input id="memOd" type="number" step="1" min="0" value="406"></div>
     <div class="chips" id="chipPipe"></div>

@@ -13,6 +13,7 @@ function v3Toggle(on){
   $("cv3").hidden = !V3.on; $("v3Bar").hidden = !V3.on;
   document.body.classList.toggle("v3on", V3.on);
   const b = $("z3d"); if(b) b.setAttribute("aria-pressed", String(V3.on));
+  try{ draw(); }catch(e){}
   if(V3.on){ V3.zoom = 1; V3.panX = V3.panY = 0; v3Ui(); v3Draw(); if(!pts.length && !DWG.loaded) toast("Chưa có bản vẽ / điểm đo để xem 3D"); }
 }
 function v3Ui(){ const B = $("v3Bar"); if(!B) return; B.querySelectorAll("[data-zk]").forEach(b=>b.classList.toggle("on", +b.dataset.zk === V3.k));
@@ -231,6 +232,40 @@ function v3Sym(c, p, P3, LV, dark, txt){
   }
   if(nm){ c.font = "bold 11px " + css("--sans"); c.fillStyle = dark ? "#e6edf3" : "#1d2125"; c.fillText(nm, D[0] + 6, D[1] - 8); }
 }
+/* ---------- Khung nhiều sàn ở chế độ 2D: chỉ hiện điểm + độ lệch của sàn đang bắn; tên sàn + độ lệch của sàn ở dưới cùng ---------- */
+const FL = {cur: 0, n: -1};
+function flMulti(){ const L = typeof frameLevels === "function" ? frameLevels() : null; return L && L.length > 1 ? L : null; }
+function flVisible(p){ const L = flMulti(); return !L || (typeof V3 !== "undefined" && V3.on) || levelOf(p, L) === FL.cur; }
+function flWrapDraw(){
+  const d0 = window.draw; if(typeof d0 !== "function" || d0.__fl) return;
+  const w = function(){
+    const L = flMulti(); if(!L || V3.on){ flBar(L); return d0.apply(this, arguments); }
+    if(pts.length !== FL.n){ if(pts.length > FL.n && pts.length) FL.cur = levelOf(pts[pts.length-1], L); FL.n = pts.length; }   // bắn điểm mới → chuyển về sàn của điểm đó
+    FL.cur = Math.max(0, Math.min(FL.cur, L.length - 1));
+    const all = pts; let r;
+    try{ pts = all.filter(p=>levelOf(p, L) === FL.cur); r = d0.apply(this, arguments); } finally { pts = all; }
+    flBar(L); return r;
+  };
+  w.__fl = true; window.draw = w;
+}
+function flBar(L){
+  let b = $("flBar");
+  // chỉ hiện khi đã có điểm ở ≥ 2 sàn (hoặc đang xem sàn trên); ẩn khi đang định vị (thanh calBar dùng chỗ dưới màn hình)
+  const used = L ? new Set(pts.map(p=>levelOf(p, L))) : null;
+  if(!L || V3.on || !(used.size > 1 || FL.cur > 0) || ($("calBar") && !$("calBar").hidden)){ if(b) b.hidden = true; return; }
+  if(!b){ const W0 = $("wrap"); if(!W0) return; b = document.createElement("div"); b.id = "flBar"; b.className = "flbar"; W0.appendChild(b);
+    b.addEventListener("click", e=>{ const t = e.target.closest("[data-f]"); if(!t) return; const L2 = flMulti(); if(!L2) return;
+      if(t.dataset.f === "p"){ FL.cur = (FL.cur - 1 + L2.length) % L2.length; draw(); }
+      else if(t.dataset.f === "n"){ FL.cur = (FL.cur + 1) % L2.length; draw(); }
+      else if(t.dataset.f === "nm" && typeof pvTxEdit === "function") pvTxEdit("fl:" + FL.cur, levelName(FL.cur, L2), v=>{ REP.edt = REP.edt || {}; if(v == null || v === "") delete REP.edt["fl:" + FL.cur]; else REP.edt["fl:" + FL.cur] = v.slice(0, 60); try{ pvSaveRep(); }catch(err){} draw(); });
+    }); }
+  const P = pts.filter(p=>levelOf(p, L) === FL.cur && !p.noRep); let n = 0, ok = 0, bad = 0, mx = 0;
+  P.forEach(p=>{ const d = (DWG.loaded && DEVSET.show) ? deviation(p) : null; if(!d) return; n++; if(d.ok) ok++; else bad++; if(d.d > mx) mx = d.d; });
+  const col = LV_COL[FL.cur % LV_COL.length];
+  b.innerHTML = `<button type="button" data-f="p" aria-label="Sàn dưới">◀</button><button type="button" class="flnm" data-f="nm" style="color:${col};border-color:${col}" title="Chạm để đổi tên sàn (in vào báo cáo)">${esc(levelName(FL.cur, L))} <span aria-hidden="true">✎</span></button><button type="button" data-f="n" aria-label="Sàn trên">▶</button>`
+    + `<span class="flst">${P.length} điểm${n ? ` · <b class="ok">Đạt ${ok}</b> · <b class="${bad ? "bad" : "ok"}">Vượt ${bad}</b> · lớn nhất ${(mx*1000).toFixed(1)} mm` : ""}</span>`;
+  b.hidden = false;
+}
 function v3Init(){
   const cv = $("cv3"); if(!cv) return;
   const P = new Map(); let pin = null, last = null;
@@ -266,6 +301,7 @@ function v3Init(){
     V3.zoom = 1; V3.panX = V3.panY = 0; v3Save(); v3Draw(); });
   $("z3d").onclick = ()=>v3Toggle();
   window.addEventListener("resize", ()=>{ if(V3.on) v3Draw(); });
-  // vẽ lại khi màn hình đo vẽ lại (điểm mới, đổi cài đặt…)
+  // vẽ lại khi màn hình đo vẽ lại (điểm mới, đổi cài đặt…); bọc lọc sàn (2D) ở trong cùng để 3D vẫn thấy mọi sàn
+  flWrapDraw();
   const d0 = window.draw; if(typeof d0 === "function") window.draw = function(){ const r = d0.apply(this, arguments); if(V3.on) v3Draw(); return r; };
 }

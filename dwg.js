@@ -364,7 +364,7 @@ function frameLevels(){
 // tầng gần nhất của điểm đo (chỉ số trong frameLevels) – dùng cho 3D màu theo tầng và báo cáo tách sàn
 function levelOf(p, L){ L = L || frameLevels(); if(!L || L.length < 2) return 0; const h = zU(p); if(h == null) return 0; let k = 0; L.forEach((z, i)=>{ if(Math.abs(z - h) < Math.abs(L[k] - h)) k = i; }); return k; }
 const LV_COL = ["#1d6fd1", "#d97706", "#7b3fb5", "#0f9d8a", "#c2185b", "#6d4c41", "#2e7d32", "#455a64"];
-function levelName(i, L){ const nm = typeof REP !== "undefined" && REP.txt && REP.txt["fl:" + i]; if(nm) return nm; L = L || frameLevels() || [0]; const z = L[i] || 0; return `Sàn ${i + 1} (Z ${z >= 0 ? "+" : ""}${z.toFixed(3)})`; }
+function levelName(i, L){ const nm = typeof REP !== "undefined" && REP.edt && REP.edt["fl:" + i]; if(nm) return nm; L = L || frameLevels() || [0]; const z = L[i] || 0; return `Sàn ${i + 1} (Z ${z >= 0 ? "+" : ""}${z.toFixed(3)})`; }
 function zU(p){ return p.H == null ? null : p.H - zBase(); }
 function stationDisp(){ return disp({E:+$("stE").value||0, N:+$("stN").value||0}); }
 
@@ -888,7 +888,7 @@ function snapAt(px,py,touch){
     if(w < best){ best = w; hit = {x:wx, y:wy, snap:true, kind}; } };
   if(SNAP.cen && DWG.cents){ const c = DWG.cents; for(let i=0;i<c.length;i+=2) test(c[i], c[i+1], "cen"); }
   if(SNAP.end){ const v = DWG.verts; for(let i=0;i<v.length;i+=2) test(v[i], v[i+1], "end"); }
-  if(SNAP.pts && !pickNoPts){ pts.forEach(p=>{ const q = disp(p); test(q.x, q.y, "pts"); }); }
+  if(SNAP.pts && !pickNoPts){ pts.forEach(p=>{ if(typeof flVisible === "function" && !flVisible(p)) return; const q = disp(p); test(q.x, q.y, "pts"); }); }
   if(SNAP.mid || SNAP.int){
     const g = DWG.segs, rw = Rr*3/view.s, near = [];
     for(let i=0;i<g.length;i+=4){
@@ -1200,7 +1200,7 @@ function renderCal(){
       if(!pts.length){ calMsg("Chưa có điểm đo nào – bắn hoặc nạp file GSI trước.", true); return; }
       startPick((x,y)=>{
         let best = null, bd = Infinity;
-        pts.forEach(p=>{ const q = disp(p), d = Math.hypot(q.x - x, q.y - y); if(d < bd){ bd = d; best = p; } });
+        pts.forEach(p=>{ if(typeof flVisible === "function" && !flVisible(p)) return; const q = disp(p), d = Math.hypot(q.x - x, q.y - y); if(d < bd){ bd = d; best = p; } });
         endPick();
         if(!best || (typeof V3!=="undefined" && V3.on ? bd > 1.0 : bd*view.s > 40)){ calMsg("Không có điểm đo nào gần chỗ chạm – chạm đúng vào chấm điểm đo.", true); return; }
         calAssign(i, best);
@@ -1279,6 +1279,7 @@ function devUiFill(){
 function dwgInit(){
   snapInit(); gridInit();
   try{ Object.assign(DEVSET, JSON.parse(localStorage.getItem("ts16_dev")||"{}")); }catch(e){}
+  if(DEVSET.mem === "pipe") DEVSET.mem = "none";      // 1.38.0: bỏ cấu kiện "Ống tròn" (dời về tâm dùng offset gương); điểm cũ đã gán ống vẫn tính như cũ
   if(DEVSET.tolV !== 2){ DEVSET.tolV = 2; DEVSET.tol = 13; if(DEVSET.strOn == null) DEVSET.strOn = true; DEVSET.strRate = DEVSET.strRate || 3; DEVSET.strMax = DEVSET.strMax || 10; }
   try{ DWG.unitMode = localStorage.getItem("ts16_unitMode") || "auto"; }catch(e){}
   try{ const c = JSON.parse(localStorage.getItem("ts16_cal")||"null"); if(c){ CAL.n=c.n||2; CAL.mode=c.mode||"k"; CAL.flip=!!c.flip; CAL.rot=+c.rot||0; CAL.pairs=c.pairs||[]; CAL.keepScale=c.keepScale!==false; CAL.anchor=c.anchor||"k1"; CAL.zFix=+c.zFix||0; CAL.T=c.T||null; CAL.capturing=!!c.capturing; if(c.open && CAL.pairs.length){ $("calPanel").hidden=false; } } }catch(e){}
