@@ -1,0 +1,184 @@
+"use strict";
+/* =====================================================================
+   Điện thoại: màn hình "Báo cáo PDF" kiểu danh sách cài đặt (giống MAGNET / TopLayout)
+   ① danh sách nhóm: Mẫu báo cáo · Nội dung in · Bản vẽ trên giấy · Nhãn trên trang  → [Xem trước] [Lưu PDF]
+   ② Xem trước toàn màn hình (pdfprev.js) – cột nút bên phải, nút ✋ Chỉnh nhãn bật/tắt
+   ③ hộp chọn kiểu "Vui lòng chọn…" (mpick) – dùng cho chọn giá trị và hộp Xuất file
+   Máy tính: giữ như cũ (nút Báo cáo PDF mở thẳng xem trước).
+   ===================================================================== */
+
+/* ---------- hộp chọn dùng chung ----------
+   mpick({title, items:[{label, sub, ic, on, val}], value, onPick, menu})
+   menu=true: kiểu TopLayout (tiêu đề nền đen, dòng có biểu tượng, nút Hủy) · menu=false: kiểu MAGNET (✕, đánh dấu giá trị đang chọn) */
+function mpick(o){
+  const M = $("mpick"); if(!M) return;
+  const it = o.items.map((x, i)=>`<button type="button" class="mpi${x.val === o.value ? " on" : ""}" data-i="${i}">${x.ic ? `<span class="mpic">${x.ic}</span>` : ""}<span class="mpl">${esc(x.label)}${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span>${!o.menu && x.val === o.value ? '<span class="mpdot">●</span>' : ""}</button>`).join("");
+  M.className = o.menu ? "menu" : "pick";
+  M.innerHTML = `<div class="mpbox" role="dialog" aria-label="${esc(o.title)}"><div class="mph"><b>${esc(o.title)}</b>${o.menu ? "" : '<button type="button" class="mpx" aria-label="Đóng">✕</button>'}</div><div class="mpb">${it}</div>${o.menu ? '<button type="button" class="mpcancel">Hủy.</button>' : ""}</div>`;
+  M.hidden = false;
+  const close = ()=>{ M.hidden = true; M.innerHTML = ""; };
+  M.onclick = e=>{
+    if(e.target === M || e.target.closest(".mpx") || e.target.closest(".mpcancel")){ close(); return; }
+    const b = e.target.closest(".mpi"); if(!b) return;
+    const x = o.items[+b.dataset.i]; close(); if(o.onPick) o.onPick(x.val, x);
+  };
+}
+
+/* ---------- ① màn hình Báo cáo PDF ---------- */
+const PDS = { sub: null };
+function pdsOn(){ return typeof isPhoneUI === "function" && isPhoneUI(); }
+function pdsSave(){ if(typeof pvSaveRep === "function") pvSaveRep(); }
+const PDS_PAGE = [["std", "Mặc định"], ["ptsc", "Form PTSC"]];
+const PDS_ACC = [["auto", "Tự động (theo dung sai)"], ["acc", "ACC ☒"], ["rej", "REJ ☒"], ["", "Để trống"]];
+function pdsScaleOpts(){ return [...$("repScale").options].map(o=>[o.value, o.textContent]); }
+function pdsScaleTxt(){ const v = REP.scale || "auto", o = pdsScaleOpts().find(x=>x[0] === v); let t = o ? o[1] : v;
+  if(v === "auto" && typeof PV !== "undefined" && PV.autoScale) t = "Tự động · 1:" + PV.autoScale; return t.replace(/\s*–.*$/, ""); }
+function pdsAcc(){ return (REP.form && REP.form.result != null) ? REP.form.result : "auto"; }
+function pdsRow(k, label, right, cls){ return `<button type="button" class="pdr${cls ? " " + cls : ""}" data-k="${k}"><span class="pdl">${label}</span>${right}</button>`; }
+const PDS_CHEV = '<span class="pdch" aria-hidden="true">▶</span>';
+function pdsVal(t){ return `<span class="pdv">${esc(t)} ▸</span>`; }
+function pdsCb(on){ return `<span class="pdcb${on ? " on" : ""}" aria-hidden="true">${on ? "✓" : ""}</span>`; }
+function pdsStep(k, v){ return `<span class="pdst" data-st="${k}"><i data-d="-1">−</i><b>${v.toFixed(1)}</b><i data-d="1">+</i></span>`; }
+function pdsRender(){
+  const B = $("pdsBody"); if(!B) return;
+  const ptsc = REP.page1 === "ptsc", nRep = pts.filter(p=>!p.noRep).length;
+  const pdx = +REP.pdx || 0, pdy = +REP.pdy || 0;
+  $("pdsSub").textContent = `${(typeof jobTitle === "function" && jobTitle()) || "Chưa đặt tên job"} · ${nRep}/${pts.length} điểm`;
+  B.innerHTML =
+    `<section class="pdg"><h3>Mẫu báo cáo</h3>`
+      + pdsRow("page1", "Trang 1", pdsVal(ptsc ? "Form PTSC" : "Mặc định"))
+      + (ptsc ? pdsRow("form", "Thông tin form", PDS_CHEV) + pdsRow("acc", "Ô duyệt", pdsVal((PDS_ACC.find(x=>x[0] === pdsAcc()) || PDS_ACC[0])[1].replace(/\s*\(.*\)/, "")))
+              : pdsRow("info", "Thông tin báo cáo", PDS_CHEV))
+    + `</section><section class="pdg"><h3>Nội dung in</h3>`
+      + pdsRow("names", "Tên điểm", pdsCb(!!REP.names))
+      + pdsRow("onlyBad", "Chỉ in điểm vượt <small>bảng toạ độ trang 2</small>", pdsCb(!!REP.onlyBadRows))
+      + pdsRow("group", "Nhóm theo trục <small>bảng toạ độ trang 2</small>", pdsCb(!!REP.groupAxis))
+      + pdsRow("pick", `Chọn điểm đưa vào báo cáo <small>${nRep}/${pts.length} điểm</small>`, PDS_CHEV)
+      + pdsRow("photo", "Trang ảnh hiện trường", PDS_CHEV)
+    + `</section><section class="pdg"><h3>Bản vẽ trên giấy</h3>`
+      + pdsRow("scale", "Tỉ lệ", pdsVal(pdsScaleTxt()))
+      + pdsRow("mk", "Mũi tên", pdsStep("mk", repMK()), "nobtn")
+      + pdsRow("nk", "Cỡ chữ số", pdsStep("nk", repNK()), "nobtn")
+      + pdsRow("pan", `Dời khung <small>${pdx || pdy ? `ngang ${pdx} · dọc ${pdy} mm` : "đang ở giữa trang"}</small>`, `<span class="pdpan"><i data-m="-5,0" aria-label="Trái">◀</i><i data-m="0,-5" aria-label="Lên">▲</i><i data-m="0,5" aria-label="Xuống">▼</i><i data-m="5,0" aria-label="Phải">▶</i><i data-m="c" class="c">Giữa</i></span>`, "nobtn")
+    + `</section><section class="pdg"><h3>Nhãn trên trang</h3>`
+      + pdsRow("auto", "Đặt lại vị trí tự động <small>bỏ các nhãn đã kéo tay</small>", PDS_CHEV)
+      + pdsRow("show", "Hiện lại nhãn đã xoá", PDS_CHEV)
+    + `</section>`;
+}
+function pdsOpen(){
+  if(!pts.length){ toast("Chưa có điểm để xuất báo cáo"); return; }
+  try{ if(!$("home").hidden) homeClose(); if(!$("fpan").hidden) fpanClose(false); }catch(e){}
+  pdsRender(); $("pds").hidden = false;
+}
+function pdsClose(){ $("pds").hidden = true; pdsSubClose(); }
+function pdsSubOpen(title, html){ PDS.sub = title; $("pdsSubT").textContent = title; $("pdsSubBody").innerHTML = html; $("pdsSubPg").hidden = false; }
+function pdsSubClose(){ PDS.sub = null; const s = $("pdsSubPg"); if(s){ s.hidden = true; $("pdsSubBody").innerHTML = ""; } if(!$("pds").hidden) pdsRender(); }
+function pdsAct(k){
+  const kc = v=>Math.round(Math.min(3, Math.max(0.2, v))*10)/10;
+  switch(k){
+    case "page1": mpick({title:"Trang 1", value: REP.page1 === "ptsc" ? "ptsc" : "std", items: PDS_PAGE.map(([v, l])=>({val:v, label:l, sub: v === "ptsc" ? "khung form PETROLEUM TECHNICAL SERVICE CORP." : "khung báo cáo của phần mềm"})),
+      onPick: v=>{ REP.page1 = v; pdsSave(); if(PV.formUi) PV.formUi(); pdsRender(); } }); break;
+    case "acc": mpick({title:"Ô duyệt (ACC / REJ)", value: pdsAcc(), items: PDS_ACC.map(([v, l])=>({val:v, label:l})),
+      onPick: v=>{ REP.form = REP.form || {}; REP.form.result = v; pdsSave(); pdsRender(); } }); break;
+    case "form": pdsSubOpen("Thông tin form", `<p class="pdnote">Chạm vào ô để sửa. Chữ in lên khung form trang 1.</p><div class="pdform">${formPanelHTML()}</div>`); break;
+    case "info": if(typeof fpRep === "function") fpRep(); break;
+    case "names": REP.names = !REP.names; pdsSave(); if(typeof tolRender === "function") tolRender(); pdsRender(); break;
+    case "onlyBad": REP.onlyBadRows = !REP.onlyBadRows; pdsSave(); pdsRender(); break;
+    case "group": REP.groupAxis = !REP.groupAxis; pdsSave(); pdsRender(); break;
+    case "pick": dataFilter = "all"; fsvOpen("data"); break;
+    case "photo": if(typeof photoPanel === "function") photoPanel(); break;
+    case "scale": mpick({title:"Tỉ lệ in", value: REP.scale || "auto", items: pdsScaleOpts().map(([v, l])=>({val:v, label:l})),
+      onPick: v=>{ REP.scale = v; $("repScale").value = v; pdsSave(); pdsRender(); } }); break;
+    case "pan": pdsPan(); break;
+    case "auto": pts.forEach(p=>{ delete p.labR; }); if(REP.labC) Object.keys(REP.labC).forEach(c=>{ if(REP.labC[c] !== "hide") delete REP.labC[c]; }); save(); pdsSave(); toast("Đã đặt lại vị trí tự động cho các nhãn"); break;
+    case "show": pts.forEach(p=>{ delete p.labHide; }); if(REP.labC) Object.keys(REP.labC).forEach(c=>{ if(REP.labC[c] === "hide") delete REP.labC[c]; }); save(); pdsSave(); draw(); toast("Đã hiện lại các nhãn đã xoá"); break;
+    case "mk": case "nk": break;
+  }
+  void kc;
+}
+// dời khung: hộp có 4 mũi tên + Giữa, bấm nhiều lần không phải mở lại
+function pdsPan(){
+  const M = $("mpick"); M.className = "pick";
+  const txt = ()=>{ const x = +REP.pdx || 0, y = +REP.pdy || 0; return x || y ? `Đang dời: ${x} mm ngang, ${y} mm dọc` : "Bản vẽ đang ở giữa trang"; };
+  M.innerHTML = `<div class="mpbox" role="dialog" aria-label="Dời khung bản vẽ"><div class="mph"><b>Dời khung bản vẽ</b><button type="button" class="mpx" aria-label="Đóng">✕</button></div>
+    <div class="mppan"><span></span><button data-m="0,-5">▲</button><span></span><button data-m="-5,0">◀</button><button data-m="c">Giữa</button><button data-m="5,0">▶</button><span></span><button data-m="0,5">▼</button><span></span></div>
+    <p class="mpnote" id="mpPanT">${txt()}</p><p class="mpnote">Mỗi lần bấm dời 5 mm trên giấy. Xem kết quả ở Xem trước.</p></div>`;
+  M.hidden = false;
+  M.onclick = e=>{
+    if(e.target === M || e.target.closest(".mpx")){ M.hidden = true; M.innerHTML = ""; pdsRender(); return; }
+    const b = e.target.closest("[data-m]"); if(!b) return;
+    if(b.dataset.m === "c"){ REP.pdx = 0; REP.pdy = 0; } else { const [dx, dy] = b.dataset.m.split(",").map(Number); REP.pdx = (+REP.pdx || 0) + dx; REP.pdy = (+REP.pdy || 0) + dy; }
+    pdsSave(); $("mpPanT").textContent = txt();
+  };
+}
+async function pdsSavePdf(){
+  if(typeof exportPDF !== "function") return;
+  toast("Đang tạo báo cáo PDF…");
+  await exportPDF();
+}
+function pdsInit(){
+  if(!$("pds")) return;
+  $("pdsBack").onclick = pdsClose;
+  $("pdsSubBack").onclick = pdsSubClose;
+  $("pdsBody").addEventListener("click", e=>{
+    const st = e.target.closest(".pdst i");
+    if(st){ const k = st.parentElement.dataset.st, d = +st.dataset.d*0.1, kc = v=>Math.round(Math.min(3, Math.max(0.2, v))*10)/10;
+      if(k === "mk" && !(+REP.nk > 0)) REP.nk = repNK();
+      REP[k] = kc((k === "mk" ? repMK() : repNK()) + d); pdsSave(); if(typeof pvMk === "function") pvMk(); pdsRender(); return; }
+    const pm = e.target.closest(".pdpan i");          // dời khung ngay trên dòng (mỗi lần 5 mm)
+    if(pm){ if(pm.dataset.m === "c"){ REP.pdx = 0; REP.pdy = 0; } else { const [dx, dy] = pm.dataset.m.split(",").map(Number); REP.pdx = (+REP.pdx || 0) + dx; REP.pdy = (+REP.pdy || 0) + dy; } pdsSave(); pdsRender(); return; }
+    const r = e.target.closest(".pdr"); if(!r || r.classList.contains("nobtn")) return;
+    pdsAct(r.dataset.k);
+  });
+  // ô thông tin form (trang con)
+  let fmT = 0;
+  $("pdsSubBody").addEventListener("input", e=>{ const k = e.target.dataset.fk; if(!k) return; REP.form = REP.form || {}; REP.form[k] = e.target.value; clearTimeout(fmT); fmT = setTimeout(pdsSave, 300); });
+  $("pdsSubBody").addEventListener("change", e=>{ const k = e.target.dataset.fk; if(!k) return; REP.form = REP.form || {}; REP.form[k] = e.target.value; pdsSave(); });
+  $("pdsSubBody").addEventListener("click", e=>{ if(e.target.id === "fmReset"){ REP.form = {}; pdsSave(); $("pdsSubBody").querySelector(".pdform").innerHTML = formPanelHTML(); } });
+  $("pdsPrev").onclick = ()=>{ if(typeof pvOpen === "function") pvOpen(); };
+  $("pdsSave").onclick = pdsSavePdf;
+  // xem trước: thanh trên + cột nút phải (điện thoại)
+  $("pvmBack").onclick = ()=>$("pvClose").click();
+  $("pvmSave").onclick = ()=>$("pvSave").click();
+  $("pvmFit").onclick = ()=>$("pvZf").click();
+  $("pvmZp").onclick = ()=>$("pvZp").click();
+  $("pvmZm").onclick = ()=>$("pvZm").click();
+  $("pvmUndo").onclick = ()=>$("pvUndo").click();
+  $("pvmAuto").onclick = ()=>$("pvAuto").click();
+  $("pvmEdit").onclick = ()=>pvmEdit(!!PV.lock);
+  new MutationObserver(()=>{ $("pvmUndo").disabled = $("pvUndo").disabled; }).observe($("pvUndo"), {attributes:true, attributeFilter:["disabled"]}); $("pvmUndo").disabled = $("pvUndo").disabled;
+  // điện thoại: nút Báo cáo PDF → màn hình ①; máy tính: như cũ
+  const bp = $("btnPdf"), old = bp.onclick;
+  bp.onclick = e=>{ if(pdsOn()){ try{ closeMenu(); }catch(x){} pdsOpen(); } else if(old) old.call(bp, e); };
+  // các bảng con (chọn điểm, ảnh, thông tin báo cáo) đóng lại → cập nhật số liệu trên danh sách
+  ["fsv", "fpan"].forEach(id=>{ const el = $(id); if(el) new MutationObserver(()=>{ if(el.hidden && !$("pds").hidden) pdsRender(); }).observe(el, {attributes:true, attributeFilter:["hidden"]}); });
+  new MutationObserver(()=>{ if($("pv").hidden){ if(!$("pds").hidden) pdsRender(); } else pvmEdit(false); pvmStat(); }).observe($("pv"), {attributes:true, attributeFilter:["hidden"]});
+}
+// ✋ Chỉnh nhãn: tắt = chạm chỉ để cuộn / phóng (không chọn nhầm); bật = chạm chọn, kéo nhãn, bảng nổi ◀▲▼▶
+function pvmEdit(on){
+  if(typeof PV === "undefined") return;
+  const ph = pdsOn();
+  PV.lock = ph && !on;
+  if(PV.lock && PV.sel && typeof pvSelect === "function") pvSelect(null);
+  const b = $("pvmEdit"); if(b){ b.setAttribute("aria-pressed", String(!!on)); }
+  $("pv").classList.toggle("pvm-edit", !!on);
+  pvmStat();
+}
+function pvmStat(){
+  const s = $("pvmStat"); if(!s || typeof PV === "undefined") return;
+  s.innerHTML = `<span>A3 ngang · ${esc(pdsScaleTxt())} · ${REP.page1 === "ptsc" ? "Form PTSC" : "Mặc định"}</span><b>${PV.lock ? "✋ Chỉnh nhãn: TẮT" : "✋ Chỉnh nhãn: BẬT"}</b>`;
+}
+
+/* ---------- Trang chủ (điện thoại): một ô "Xuất file…" mở hộp chọn kiểu TopLayout ---------- */
+function exportMenu(){
+  const I = k=>(typeof ICONS !== "undefined" && ICONS[k]) || "";
+  mpick({menu:true, title:"Vui lòng chọn file để Xuất", items:[
+    {val:"pdf",  ic:I("pdf"),    label:"Báo cáo PDF", sub:"mặt bằng độ lệch + bảng toạ độ"},
+    {val:"dxf",  ic:I("csv"),    label:"DXF hoàn công", sub:"mở bằng AutoCAD"},
+    {val:"xlsx", ic:I("xlsx"),   label:"Excel (.xlsx)"},
+    {val:"csv",  ic:I("csv"),    label:"CSV toạ độ"},
+    {val:"gsi",  ic:I("gsi"),    label:"GSI (Leica)"},
+    {val:"dir",  ic:I("folder"), label:"Thư mục dữ liệu"}],
+    onPick: v=>{ const c = id=>{ const b = $(id); if(b) b.click(); };
+      if(v === "pdf") c("btnPdf"); else if(v === "dxf") c("btnDxfOut"); else if(v === "xlsx") exportXlsx(); else if(v === "csv") c("btnCsv"); else if(v === "gsi") c("btnGsiOut"); else c("btnFolder"); } });
+}

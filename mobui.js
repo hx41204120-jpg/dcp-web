@@ -1,0 +1,316 @@
+"use strict";
+/* =====================================================================
+   Giao diện điện thoại kiểu MAGNET Field / TopLayout (chỉ khi isPhoneUI(); máy tính giữ như cũ)
+   · Menu chính dạng lưới ô lớn (thay Trang chủ 5 tab)     · Trang danh sách dùng chung (#lp) có ◀ quay lại
+   · Cài đặt bản đồ · Cài đặt đo · Thiết bị · Chọn job · Về & kích hoạt · Danh sách điểm
+   · Màn hình đo: cột nút phải, ô Tên điểm / Bắn ✎, nút ĐO tròn
+   ===================================================================== */
+const LP = { stack: [], cur: null };
+const LP_CB = on=>`<span class="pdcb${on ? " on" : ""}" aria-hidden="true">${on ? "✓" : ""}</span>`;
+const LP_CH = '<span class="pdch" aria-hidden="true">▶</span>';
+const LP_V = (t, cls)=>`<span class="pdv${cls ? " " + cls : ""}">${esc(t)} ▸</span>`;
+const LP_T = (t, cls)=>`<span class="pdv${cls ? " " + cls : ""}">${esc(t)}</span>`;
+function lpRow(k, label, right, sub, cls){ return `<button type="button" class="pdr${cls ? " " + cls : ""}" data-k="${k}"><span class="pdl">${label}${sub ? `<small>${sub}</small>` : ""}</span>${right || ""}</button>`; }
+function lpGrp(title, rows){ return `<section class="pdg">${title ? `<h3>${title}</h3>` : ""}${rows.join("")}</section>`; }
+
+/* ---------- trang danh sách dùng chung ----------
+   page = {title, sub, html(), act(k, el), grid:true/false, btm:[[k,label,primary]], onShow()} */
+function lpOpen(page, replace){
+  if(LP.cur && !replace) LP.stack.push(LP.cur);
+  LP.cur = page; $("lp").hidden = false; lpRender();
+}
+function lpRender(){
+  const p = LP.cur; if(!p) return;
+  $("lpT").textContent = typeof p.title === "function" ? p.title() : p.title;
+  $("lpS").textContent = (typeof p.sub === "function" ? p.sub() : p.sub) || "DIMENSIONAL CONTROL PRO";
+  const B = $("lpBody"); B.className = "pdbody" + (p.grid ? " lpgrid" : "");
+  const sy = B.dataset.page === p.title ? B.scrollTop : 0;
+  B.innerHTML = p.html(); B.dataset.page = p.title; B.scrollTop = sy;
+  const bt = $("lpBtm"); bt.hidden = !p.btm; bt.innerHTML = p.btm ? p.btm.map(([k, l, pr])=>`<button type="button" data-k="${k}"${pr ? ' class="primary"' : ""}>${l}</button>`).join("") : "";
+  if(p.onShow) p.onShow();
+}
+function lpBack(){ if(LP.stack.length){ LP.cur = LP.stack.pop(); lpRender(); } else lpClose(); }
+function lpClose(){ $("lp").hidden = true; LP.stack = []; LP.cur = null; $("lpBody").innerHTML = ""; }
+function lpOn(){ return !$("lp").hidden; }
+function lpRefresh(){ if(lpOn()) lpRender(); }
+
+/* ---------- menu chính (lưới) ---------- */
+const tileH = (k, ic, lab, hot, badge)=>`<button type="button" class="mtile${hot ? " hot" : ""}" data-k="${k}">${ICONS[ic] || ""}<span>${esc(lab)}</span>${badge ? `<em>${badge}</em>` : ""}</button>`;
+const MM_ACT = {};
+function mmGrid(items){ return items.map(([k, ic, lab, fn, hot, badge])=>{ MM_ACT[k] = fn; return tileH(k, ic, lab, hot, badge); }).join(""); }
+function mmPage(title, sub, itemsFn){ return { title, sub, grid: true, html: ()=>mmGrid(itemsFn()), act: k=>{ const f = MM_ACT[k]; if(f) f(); } }; }
+const mmGo = fn=>()=>{ lpClose(); setTimeout(fn, 0); };          // đóng menu rồi chạy (về màn hình đo)
+const mmKeep = fn=>()=>fn();                                       // giữ menu bên dưới (bảng mở đè lên, đóng là quay lại menu)
+function mmMain(){
+  const nBad = pts.map(p=>deviation(p)).filter(d=>d && !d.ok).length, ls = typeof licState === "function" && LIC.st ? licState() : null;
+  return mmPage("Menu chính", ()=>`Job: ${(typeof jobTitle === "function" && document.getElementById("jobName").textContent) || "—"} · ${pts.length} điểm`, ()=>[
+    ["job", "jobOpen", "Jobs", mmKeep(jobPage)],
+    ["dev", "conn", "Thiết bị", mmKeep(devPage), false, state === "on" ? "●" : ""],
+    ["cal", "cal4", "Định vị 2P / 4P", mmKeep(()=>lpOpen(mmCal())), false, CAL.T ? "✓" : ""],
+    ["meas", "meas", "Đo điểm", mmGo(()=>{}), true],
+    ["dwg", "dwg", "Bản vẽ", mmKeep(()=>lpOpen(mmDwg()))],
+    ["plist", "data", "Danh sách điểm", mmKeep(plistPage), false, pts.length ? String(pts.length) : ""],
+    ["res", "plan", "Kết quả", mmKeep(()=>lpOpen(mmRes())), false, nBad ? nBad + " vượt" : ""],
+    ["pdf", "pdf", "Báo cáo PDF", mmKeep(()=>{ if(typeof pdsOpen === "function") pdsOpen(); })],
+    ["exp", "folder", "Xuất file", mmKeep(()=>exportMenu())],
+    ["set", "menu", "Cài đặt", mmKeep(()=>lpOpen(mmSet()))],
+    ["sim", "sim", "Giả lập bắn", mmGo(()=>$("btnSimPanel").click())],
+    ["about", "guide", "Về & kích hoạt", mmKeep(()=>aboutOpen()), false, ls && !ls.on ? "!" : ""]]);
+}
+function mmCal(){ return mmPage("Định vị hệ toạ độ", "Reference Line · 4 Point · trạm máy", ()=>[
+  ["ref", "refline", "Reference Line", mmGo(()=>$("btnCal2").click())], ["c4", "cal4", "4 Point", mmGo(()=>$("btnCal4").click())],
+  ["res", "resect", "Giao hội nghịch", mmGo(()=>$("btnResPanel").click())], ["st", "station", "Trạm máy", mmKeep(()=>fpStation())],
+  ["mem", "member", "Cấu kiện ống / hộp", mmGo(()=>$("btnMemPanel").click())], ["prism", "prism", "Gương & offset", mmGo(()=>$("btnMemPanel").click())]]); }
+function mmDwg(){ return mmPage("Bản vẽ & dữ liệu", DWG.loaded ? DWG.name : "chưa mở bản vẽ", ()=>[
+  ["dwg", "dwg", "Mở DXF / DWG", mmGo(()=>$("btnDwgOpen").click())], ["grid", "grid", "Khung lưới trục", mmKeep(()=>fpGrid())],
+  ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())], ["gsi", "gsi", "Nạp file GSI", mmGo(()=>gsiImportOpen())],
+  ["photo", "photo", "Dữ liệu ảnh", mmKeep(()=>photoPanel())]]); }
+function mmRes(){ return mmPage("Kết quả", "độ lệch, độ thẳng, kích thước", ()=>[
+  ["plan", "plan", "Mặt bằng sai số", mmGo(()=>planFull(true)), true], ["v3", "frame", "Xem 3D", mmGo(()=>{ if(typeof v3Toggle === "function") v3Toggle(true); })],
+  ["data", "data", "Số liệu điểm đo", mmKeep(()=>fsvOpen("data"))], ["coords", "coords", "Toạ độ trước / sau", mmKeep(()=>fsvOpen("coords"))],
+  ["str", "straight", "Độ thẳng trục", mmKeep(()=>fsvOpen("straight"))], ["dims", "frame", "Kích thước & đường chéo", mmKeep(()=>fpDims())],
+  ["lab", "devShow", "Chỉnh nhãn độ lệch", mmGo(()=>labEdit(true))], ["last", "lastCard", "Điểm mới nhất", mmGo(()=>mobLastOpen())]]); }
+function mmSet(){ return mmPage("Cài đặt", "", ()=>[
+  ["map", "devShow", "Cài đặt bản đồ", mmKeep(mapSetPage)], ["meas", "meas", "Cài đặt đo", mmKeep(measSetPage)],
+  ["tol", "tol", "Dung sai & độ thẳng", mmKeep(()=>fpTol())], ["theme", "theme", "Sáng / Ngoài trời / Tối", mmKeep(themePick)],
+  ["outk", "outk", "Nét & chữ ngoài trời", mmKeep(()=>fpOutdoor())], ["snap", "snap", "Bắt điểm & kính lúp", mmKeep(()=>fpSnap())],
+  ["qr", "phone", "Điện thoại (QR)", mmKeep(()=>fpQr())], ["feat", "feat", "Bật / tắt tính năng", mmKeep(()=>featPanel())],
+  ["guide", "guide", "Hướng dẫn (PDF)", mmKeep(()=>{ if(bridge && bridge.openGuide) bridge.openGuide(); })]]); }
+function mmOpen(){ lpClose(); lpOpen(mmMain()); }
+
+/* ---------- Cài đặt bản đồ ---------- */
+function chkToggle(id){ const e = $(id); if(!e) return; e.checked = !e.checked; e.dispatchEvent(new Event("change", {bubbles:true})); }
+function chkOn(id){ const e = $(id); return !!(e && e.checked); }
+const THEMES = [["light", "Sáng"], ["outdoor", "Ngoài trời (nắng)"], ["dark", "Tối"]];
+function themeSet(t){ document.documentElement.dataset.theme = t; try{ localStorage.setItem("ts16_theme", t); }catch(e){} applyTheme(); draw(); lpRefresh(); }
+function themePick(){ mpick({title:"Giao diện", value: themeNow(), items: THEMES.map(([v, l])=>({val:v, label:l})), onPick: themeSet}); }
+const LABELS = [["id", "Tên điểm"], ["idh", "Tên + cao độ"], ["none", "Ẩn (ẩn luôn mốc K)"]];
+function mapSetPage(){
+  lpOpen({ title: "Cài đặt bản đồ", sub: "Màn hình đo", html: ()=>{
+    const lb = $("labels").value, th = (THEMES.find(x=>x[0] === themeNow()) || THEMES[0])[1];
+    return lpGrp("Nền", [
+        lpRow("dwgOpen", "Bản vẽ", LP_CH, DWG.loaded ? esc(DWG.name) : "chưa mở – chạm để mở DXF / DWG"),
+        lpRow("dwgShow", "Hiện bản vẽ", LP_CB(chkOn("dwgShowToggle"))),
+        lpRow("theme", "Giao diện", LP_V(th)),
+        lpRow("outk", "Nét & chữ ngoài trời", LP_CH)])
+      + lpGrp("Các điểm", [
+        lpRow("labels", "Tên điểm", LP_V((LABELS.find(x=>x[0] === lb) || LABELS[0])[1])),
+        lpRow("tol:bad", "Chỉ hiện điểm vượt", LP_CB(tolGet("bad")))])
+      + lpGrp("Độ lệch", [
+        lpRow("tol:pos", "Mũi tên ΔX / ΔY", LP_CB(tolGet("pos")), `dung sai ±${+DEVSET.tol || 0} mm`),
+        lpRow("tol:z", "Cao độ ΔZ (vòng)", LP_CB(tolGet("z"))),
+        lpRow("tol:span", "Kích thước nhịp", LP_CB(tolGet("span"))),
+        lpRow("tol:diag", "Đường chéo 4 góc", LP_CB(tolGet("diag"))),
+        lpRow("tol:str", "Độ thẳng trục", LP_CB(tolGet("str"))),
+        lpRow("tol:cloud", "Mây bao số vượt", LP_CB(tolGet("cloud"))),
+        lpRow("tolp", "Dung sai & độ thẳng", LP_CH),
+        lpRow("devp", "Kiểu & cỡ mũi tên, chữ số", LP_CH)])
+      + lpGrp("Thao tác", [
+        lpRow("snap", "Bắt điểm & kính lúp", LP_CH),
+        lpRow("v3", "Xem 3D", LP_CH, "xoay, phóng đại ΔZ")]);
+  }, act: k=>{
+    if(k.startsWith("tol:")){ const t = k.slice(4); tolSet(t, !tolGet(t)); lpRefresh(); return; }
+    ({ dwgOpen: ()=>{ lpClose(); $("btnDwgOpen").click(); }, dwgShow: ()=>{ chkToggle("dwgShowToggle"); lpRefresh(); }, theme: themePick, outk: ()=>fpOutdoor(),
+       labels: ()=>mpick({title:"Tên điểm trên bản vẽ", value: $("labels").value, items: LABELS.map(([v, l])=>({val:v, label:l})),
+         onPick: v=>{ const el = $("labels"); if(v === "none" && el.value !== "none") el.dataset.prev = el.value; el.value = v; try{ localStorage.setItem("ts16_labels", v); }catch(e){} draw(); if(typeof namesUi === "function") namesUi(); if(typeof tolRender === "function") tolRender(); lpRefresh(); } }),
+       tolp: ()=>fpTol(), devp: ()=>fpDev(), snap: ()=>fpSnap(), v3: ()=>{ lpClose(); v3Toggle(true); } }[k] || (()=>{}))();
+  }});
+}
+
+/* ---------- Cài đặt đo ---------- */
+function measCmdTxt(){ const s = $("measCmd"); const t = s && s.selectedOptions[0] ? s.selectedOptions[0].textContent : "—"; return t.length > 24 ? t.slice(0, 23) + "…" : t; }
+function measSetPage(){
+  lpOpen({ title: "Cài đặt đo", sub: "Báo khi bắn · ghi điểm", html: ()=>
+      lpGrp("Báo khi bắn", [
+        lpRow("sound", "Âm báo", LP_CB(DEVSET.sound !== false)),
+        lpRow("vib", "Rung khi điểm vượt", LP_CB(DEVSET.vib !== false), "điện thoại rung 2 lần"),
+        lpRow("flash", "Nhấp nháy đỏ khi vượt", LP_CB(!!DEVSET.flash), "dễ thấy ngoài trời")])
+    + lpGrp("Ghi điểm", [
+        lpRow("next", "Tên điểm tiếp theo", LP_V($("nextId").value || "1")),
+        lpRow("shot", "Bắn", LP_V(memTxt())),
+        lpRow("cmd", "Lệnh Đo", LP_V(measCmdTxt()), "gửi xuống máy khi bấm ĐO"),
+        lpRow("push", "Gửi tên điểm tiếp lên máy", LP_CB(chkOn("pushId"))),
+        lpRow("station", "Trạm máy & nguồn toạ độ", LP_CH),
+        lpRow("prism", "Gương & offset, cấu kiện", LP_CH)]),
+    act: k=>{ ({
+      sound: ()=>{ chkToggle("devSound"); },
+      vib: ()=>{ DEVSET.vib = DEVSET.vib === false; devSave(); if(DEVSET.vib && navigator.vibrate) navigator.vibrate([60, 60, 60]); },
+      flash: ()=>{ DEVSET.flash = !DEVSET.flash; devSave(); },
+      next: nextIdEdit, shot: shotPick,
+      cmd: ()=>{ const s = $("measCmd"); mpick({title:"Lệnh Đo", value: s.value, items:[...s.options].map(o=>({val:o.value, label:o.textContent})), onPick: v=>{ s.value = v; s.dispatchEvent(new Event("change", {bubbles:true})); lpRefresh(); }}); },
+      push: ()=>chkToggle("pushId"), station: ()=>fpStation(), prism: ()=>{ lpClose(); $("btnMemPanel").click(); }
+    }[k] || (()=>{}))(); lpRefresh(); }});
+}
+function memTxt(){ const s = $("memQuick"); return s && s.selectedOptions[0] ? s.selectedOptions[0].textContent.replace(/\s*\(.*$/, "") : "Tâm"; }
+function shotPick(){ const s = $("memQuick"); if(!s) return;
+  mpick({title:"Bắn điểm", value: s.value, items:[...s.options].map(o=>({val:o.value, label:o.textContent})), onPick: v=>{ s.value = v; s.dispatchEvent(new Event("change", {bubbles:true})); mfldRender(); lpRefresh(); }}); }
+function nextIdEdit(){
+  const M = $("mpick"); M.className = "pick";
+  M.innerHTML = `<div class="mpbox" role="dialog"><div class="mph"><b>Tên điểm tiếp theo</b><button type="button" class="mpx" aria-label="Đóng">✕</button></div>
+    <div class="mpin"><input id="mpNext" value="${esc($("nextId").value)}" autocomplete="off" inputmode="text"></div><div class="mp2"><button type="button" class="mpok primary">OK</button><button type="button" class="mpcancel">Hủy.</button></div></div>`;
+  M.hidden = false; const inp = $("mpNext"); setTimeout(()=>{ inp.focus(); inp.select(); }, 30);
+  const done = ok=>{ if(ok){ const v = inp.value.trim(); if(v){ setNextId(v); if($("pushId").checked && typeof pushIdToInstrument === "function") pushIdToInstrument(v); } } M.hidden = true; M.innerHTML = ""; mfldRender(); lpRefresh(); };
+  M.onclick = e=>{ if(e.target === M || e.target.closest(".mpx") || e.target.closest(".mpcancel")) done(false); else if(e.target.closest(".mpok")) done(true); };
+  inp.onkeydown = e=>{ e.stopPropagation(); if(e.key === "Enter") done(true); };
+}
+
+/* ---------- Thiết bị ---------- */
+function autoConnOn(){ try{ return localStorage.getItem("ts16_autoconn") === "1"; }catch(e){ return false; } }
+function devPage(){
+  lpOpen({ title: "Thiết bị", sub: "Kết nối máy toàn đạc", html: ()=>{
+    const on = state === "on", rt = state === "retry", port = savedPort();
+    return `<section class="pdg"><div class="devconn"><span class="dvic">${ICONS.phone}</span><button type="button" class="dvsl${on ? " on" : rt ? " rt" : ""}" data-k="conn" aria-label="Kết nối / ngắt"><i></i></button><span class="dvic">${ICONS.conn}</span></div>
+      <div class="dvst ${on ? "ok" : rt ? "rt" : "off"}">${esc($("stText").textContent)}</div>`
+      + lpRow("conn", on || rt ? "Ngắt kết nối" : "Kết nối máy", LP_CH, port ? "máy lần trước: " + esc(port) : "chọn máy Bluetooth đã ghép đôi")
+      + lpRow("auto", "Tự kết nối khi mở app", LP_CB(autoConnOn()), "dùng máy lần trước") + `</section>`
+      + lpGrp("Máy đang dùng", [
+        lpRow("cmd", "Lệnh Đo", LP_V(measCmdTxt())),
+        lpRow("push", "Gửi tên điểm tiếp lên máy", LP_CB(chkOn("pushId"))),
+        lpRow("prism", "Gương & offset", LP_CH, `offset gương ${+DEVSET.off || 0} mm`),
+        lpRow("station", "Trạm máy", LP_CH)]);
+  }, act: k=>{ ({
+      conn: ()=>{ lpClose(); connect(); },
+      auto: ()=>{ try{ localStorage.setItem("ts16_autoconn", autoConnOn() ? "0" : "1"); }catch(e){} lpRefresh(); },
+      cmd: ()=>{ const s = $("measCmd"); mpick({title:"Lệnh Đo", value: s.value, items:[...s.options].map(o=>({val:o.value, label:o.textContent})), onPick: v=>{ s.value = v; s.dispatchEvent(new Event("change", {bubbles:true})); lpRefresh(); }}); },
+      push: ()=>{ chkToggle("pushId"); lpRefresh(); }, prism: ()=>{ lpClose(); $("btnMemPanel").click(); }, station: ()=>fpStation()
+    }[k] || (()=>{}))(); }});
+}
+
+/* ---------- Chọn job + nhập dữ liệu ---------- */
+async function jobPage(){
+  let list = null;
+  const fmtT = t=>{ const d = new Date(t); return isNaN(d) ? (t || "") : d.toLocaleString("vi-VN", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"}); };
+  const page = { title: "Chọn job", sub: ()=>"Đang mở: " + ($("jobName").textContent || "—"), html: ()=>{
+      const L = (list || []).filter(j=>!j.auto);
+      return `<section class="pdg"><button type="button" class="pdr jnew" data-k="new"><span class="pdl">＋ Tạo mới</span></button>`
+        + lpRow("cur", "Job hiện tại: " + esc($("jobName").textContent || "—"), LP_CH, `${pts.length} điểm · ${DWG.loaded ? esc(DWG.name) : "chưa có bản vẽ"} · chạm để nhập dữ liệu`) + `</section>`
+        + `<section class="pdg"><h3>Job đã lưu</h3>` + (list == null ? `<p class="pdnote">Đang đọc danh sách…</p>`
+          : L.length ? L.map(j=>lpRow("open:" + list.indexOf(j), `<b>${esc(j.proj || "(chưa đặt tên)")}</b>${j.item ? " – " + esc(j.item) : ""}`, LP_CH, `${j.npts} điểm · ${fmtT(j.time)}${j.drawing ? " · " + esc(j.drawing) : ""}`)).join("")
+          : `<p class="pdnote">Chưa có job nào được lưu.</p>`) + lpRow("file", "Mở file job khác…", LP_CH) + `</section>`;
+    }, act: async k=>{
+      if(k === "new"){ lpClose(); jobNew(); return; }
+      if(k === "cur"){ importMenu(); return; }
+      if(k === "file"){ lpClose(); jobOpen(); return; }
+      if(k.startsWith("open:")){ const j = list[+k.slice(5)]; if(!j) return;
+        mpick({menu:true, title:`Mở job "${j.proj || j.name}"?`, items:[{val:"y", label:"Mở job này", sub: pts.length ? "job hiện tại được sao lưu tự động" : ""}], onPick: async ()=>{ lpClose(); await jobOpen(j.file); }}); }
+    }};
+  lpOpen(page);
+  if(bridge && bridge.jobList){ try{ list = await bridge.jobList(); }catch(e){ list = []; } } else list = [];
+  if(LP.cur === page) lpRender();
+}
+function importMenu(){
+  mpick({menu:true, title:"Vui lòng chọn phương thức nhập dữ liệu.", items:[
+    {val:"dwg", ic: ICONS.dwg, label:"Bản vẽ DXF / DWG", sub:"khung, trục thiết kế"},
+    {val:"grid", ic: ICONS.grid, label:"Tạo khung lưới trục", sub:"nhập số nhịp, khoảng cách"},
+    {val:"gsi", ic: ICONS.gsi, label:"File GSI của máy", sub:"điểm đã đo trên máy toàn đạc"},
+    {val:"photo", ic: ICONS.photo, label:"Ảnh hiện trường"}],
+    onPick: v=>{ lpClose(); ({dwg: ()=>$("btnDwgOpen").click(), grid: ()=>fpGrid(), gsi: ()=>gsiImportOpen(), photo: ()=>photoPanel()})[v](); } });
+}
+
+/* ---------- Về & kích hoạt ---------- */
+function aboutOpen(fromGate){
+  const ver = (document.querySelector(".brand small") || {}).textContent || "";
+  const page = { title: "Về & kích hoạt", sub: "DIMENSIONAL CONTROL PRO", html: ()=>{
+      const s = licState(), inf = LIC.info || {};
+      return `<section class="pdg"><h3 class="abt"><img src="logo.png" alt="" width="18" height="28"> DIMENSIONAL CONTROL PRO ${esc(ver)}</h3>`
+        + lpRow("x", "Thiết bị", LP_T(inf.model || "—"), esc(inf.os || ""), "nobtn")
+        + lpRow("copy", "ID thiết bị", `<span class="pdv mono idv">${esc(LIC.id)}</span>`, "chạm để sao chép")
+        + lpRow("x", "Giấy phép", LP_T(s.on ? "Đã kích hoạt" : "Chưa kích hoạt", s.on ? "ok" : "bad"), esc(s.txt), "nobtn")
+        + `</section><section class="pdg"><h3>Nhập key kích hoạt</h3><div class="lickey"><input id="licIn" placeholder="DCP-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${s.on ? esc(s.key) : ""}"><button type="button" class="primary" id="licGo">KÍCH HOẠT</button></div><p class="pdnote" id="licMsg">${fromGate && !s.on ? "Hết hạn dùng thử – nhập key để tiếp tục lưu báo cáo và xuất file." : "Gửi ID thiết bị cho tác giả để nhận key (có hạn hoặc vĩnh viễn)."}</p></section>`
+        + lpGrp("Liên hệ", [lpRow("share", "Gửi ID thiết bị cho tác giả", LP_CH, "Zalo / tin nhắn"), lpRow("x", "Tác giả", LP_T("P.Q. Tuan"), "", "nobtn"), lpRow("call", "Hotline", LP_T("0898 679 769"), "chạm để gọi"), lpRow("guide", "Hướng dẫn sử dụng", LP_CH)]);
+    }, act: k=>{ ({
+      copy: async ()=>{ try{ await navigator.clipboard.writeText(LIC.id); toast("Đã sao chép ID thiết bị: " + LIC.id); }catch(e){ toast("ID thiết bị: " + LIC.id, 5000); } },
+      share: async ()=>{ const t = `DIMENSIONAL CONTROL PRO ${ver}\nID thiết bị: ${LIC.id}\nMáy: ${(LIC.info || {}).model || ""}`; try{ if(navigator.share){ await navigator.share({title:"ID thiết bị", text:t}); return; } }catch(e){} try{ await navigator.clipboard.writeText(t); toast("Đã sao chép – dán vào Zalo gửi tác giả"); }catch(e){ toast(t, 6000); } },
+      call: ()=>{ location.href = "tel:0898679769"; },
+      guide: ()=>{ if(bridge && bridge.openGuide) bridge.openGuide(); }
+    }[k] || (()=>{}))(); },
+    onShow: ()=>{ const go = ()=>{ const r = licActivate($("licIn").value); if(r.ok){ toast("Đã kích hoạt bản quyền"); lpRender(); } else { $("licMsg").textContent = "⚠ " + r.why; $("licMsg").classList.add("bad"); } };
+      $("licGo").onclick = go; $("licIn").onkeydown = e=>{ e.stopPropagation(); if(e.key === "Enter") go(); }; } };
+  if(lpOn()) lpOpen(page); else { lpClose(); lpOpen(page); }
+}
+
+/* ---------- Danh sách điểm ---------- */
+const PL = { q: "", f: "all" };
+function plistPage(){
+  const mm = v=>v == null ? "—" : (v > 0 ? "+" : "") + Math.round(v*1000);
+  const kset = ()=>new Set((CAL.pairs || []).map(q=>q.pid).filter(Boolean));
+  lpOpen({ title: "Danh sách điểm", sub: ()=>{ const b = pts.map(p=>deviation(p)).filter(d=>d && !d.ok).length; return `${pts.length} điểm · ${b} vượt`; }, html: ()=>{
+      const K = kset(), rows = pts.map((p, i)=>({p, i, d: deviation(p), k: K.has(p.id)}));
+      const cnt = {all: rows.length, ok: rows.filter(r=>r.d && r.d.ok).length, bad: rows.filter(r=>r.d && !r.d.ok).length, k: rows.filter(r=>r.k).length};
+      const q = PL.q.trim().toLowerCase();
+      const L = rows.filter(r=>(PL.f === "all" || (PL.f === "ok" && r.d && r.d.ok) || (PL.f === "bad" && r.d && !r.d.ok) || (PL.f === "k" && r.k)) && (!q || String(r.p.id).toLowerCase().includes(q))).reverse();
+      return `<div class="plsrch"><input id="plQ" type="search" placeholder="🔍 Tìm tên điểm…" value="${esc(PL.q)}" autocomplete="off"></div>
+        <div class="plflt">${[["all","Tất cả"],["ok","Đạt"],["bad","Vượt"],["k","Mốc K"]].map(([f, l])=>`<button type="button" class="${PL.f === f ? "on" : ""}${f === "bad" ? " b" : ""}" data-f="${f}">${l} ${cnt[f]}</button>`).join("")}</div>
+        <div class="plt"><div class="plh"><b>Điểm</b><span>ΔX</span><span>ΔY</span><span>ΔZ</span><em>mm</em></div>`
+        + (L.length ? L.map(r=>`<button type="button" class="plr${r.d && !r.d.ok ? " bad" : ""}${r.p.noRep ? " norep" : ""}" data-i="${r.i}"><b>${esc(r.p.id)}${r.k ? '<i class="kt">K</i>' : ""}</b><span>${r.d && r.d.na !== "x" ? mm(r.d.dx) : "—"}</span><span>${r.d && r.d.na !== "y" ? mm(r.d.dy) : "—"}</span><span>${r.d ? mm(r.d.dh) : "—"}</span><em>${r.d ? (r.d.ok ? "Đạt" : "Vượt") : ""}${r.p.noRep ? "<small>không BC</small>" : ""}</em></button>`).join("")
+          : `<p class="pdnote">Không có điểm nào.</p>`) + `</div><p class="pdnote">Chạm 1 điểm: phóng tới trên bản vẽ · Giữ: Đổi tên / Bỏ khỏi báo cáo / Xoá.</p>`;
+    }, act: ()=>{}, onShow: ()=>{
+      const B = $("lpBody");
+      const inp = $("plQ"); inp.oninput = ()=>{ PL.q = inp.value; const pos = inp.selectionStart; lpRender(); const n = $("plQ"); n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} };
+      inp.onkeydown = e=>e.stopPropagation();
+      B.querySelectorAll(".plflt button").forEach(b=>b.onclick = ()=>{ PL.f = b.dataset.f; lpRender(); });
+      B.querySelectorAll(".plr").forEach(b=>{ let t = 0, long = false;
+        b.addEventListener("pointerdown", ()=>{ long = false; t = setTimeout(()=>{ long = true; plMenu(+b.dataset.i); }, 550); });
+        ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev, ()=>clearTimeout(t)));
+        b.addEventListener("click", ()=>{ if(long) return; plZoom(+b.dataset.i); });
+        b.addEventListener("contextmenu", e=>{ e.preventDefault(); plMenu(+b.dataset.i); }); });
+    }});
+}
+function plZoom(i){
+  const p = pts[i]; if(!p) return; const q = disp(p);
+  lpClose(); if(typeof v3Toggle === "function" && V3.on) v3Toggle(false);
+  view.cx = q.x; view.cy = q.y; view.s = Math.max(view.s, Math.min(W(), H()) / 3); draw(); showLast(p); toast("Điểm " + p.id);
+}
+function plMenu(i){
+  const p = pts[i]; if(!p) return;
+  mpick({menu:true, title:"Điểm " + p.id, items:[
+    {val:"zoom", ic: ICONS.plan, label:"Phóng tới trên bản vẽ"},
+    {val:"edit", ic: ICONS.data, label:"Đổi tên / sửa toạ độ"},
+    {val:"rep", ic: ICONS.pdf, label: p.noRep ? "Đưa lại vào báo cáo" : "Bỏ khỏi báo cáo"},
+    {val:"del", ic: ICONS.trim, label:"Xoá điểm"}],
+    onPick: v=>{
+      if(v === "zoom") plZoom(i);
+      else if(v === "edit") pointEdit(i);
+      else if(v === "rep"){ if(p.noRep) delete p.noRep; else p.noRep = true; save(); DEVVER++; renderTable(); draw(); lpRefresh(); toast(p.noRep ? `Đã bỏ ${p.id} khỏi báo cáo` : `Đã đưa ${p.id} vào báo cáo`); }
+      else if(v === "del") mpick({menu:true, title:`Xoá điểm ${p.id}?`, items:[{val:"y", label:"Xoá – có thể Hoàn tác"}], onPick: ()=>{ if(typeof undoPush === "function") try{ undoPush(); }catch(e){}
+        pts.splice(i, 1); save(); DEVVER++; renderTable(); draw(); if(pts.length) showLast(pts[pts.length-1]); lpRefresh(); toast("Đã xoá điểm " + p.id); }});
+    }});
+}
+
+/* ---------- Màn hình đo (điện thoại): ô Tên điểm / Bắn ✎ + nút ĐO ---------- */
+function mfldRender(){
+  const F = $("mFlds"); if(!F) return;
+  F.innerHTML = `<button type="button" class="mfld" data-k="next">Tên điểm <b>${esc($("nextId").value || "1")}</b> ✎</button><button type="button" class="mfld" data-k="shot">Bắn <b>${esc(memTxt())}</b> ✎</button>`;
+}
+// báo khi điểm vượt: rung + nhấp nháy đỏ (điện thoại)
+function shotAlert(dv){
+  if(!dv || dv.ok || dv.warn) return;
+  if(DEVSET.vib !== false && navigator.vibrate) try{ navigator.vibrate([90, 70, 90]); }catch(e){}
+  if(DEVSET.flash){ const f = $("mFlash"); if(f){ f.classList.remove("on"); void f.offsetWidth; f.classList.add("on"); } }
+}
+
+function mobUiInit(){
+  if(!$("lp")) return;
+  $("lpBack").onclick = lpBack;
+  $("lpBody").addEventListener("click", e=>{ const r = e.target.closest("[data-k]"); if(!r || r.classList.contains("nobtn") || !LP.cur) return; if(r.closest(".plt") || r.closest(".plflt")) return; LP.cur.act && LP.cur.act(r.dataset.k, r); });
+  $("lpBtm").addEventListener("click", e=>{ const r = e.target.closest("[data-k]"); if(r && LP.cur && LP.cur.act) LP.cur.act(r.dataset.k, r); });
+  // điện thoại: nút Trang chủ / ☰ → menu chính dạng lưới
+  const ho = homeOpen;
+  window.homeOpen = function(){ if(isPhoneUI()){ mmOpen(); return; } return ho.apply(this, arguments); };
+  $("btnMM").onclick = ()=>{ if(lpOn()) lpClose(); else mmOpen(); };
+  $("mMeas").onclick = ()=>{ const b = $("btnMeas"); if(b && !b.disabled) b.click(); else measure(); };
+  $("mFlds").addEventListener("click", e=>{ const b = e.target.closest("[data-k]"); if(!b) return; if(b.dataset.k === "next") nextIdEdit(); else shotPick(); });
+  $("zMap").onclick = mapSetPage; $("zNames").onclick = ()=>$("railNames").click(); $("zUndo").onclick = ()=>$("railUndo").click();
+  // tên điểm / bắn đổi ở nơi khác → cập nhật ô
+  ["nextId", "memQuick"].forEach(id=>{ const el = $(id); if(el){ el.addEventListener("change", mfldRender); el.addEventListener("input", mfldRender); } });
+  const sn = window.setNextId; if(typeof sn === "function") window.setNextId = function(){ const r = sn.apply(this, arguments); mfldRender(); return r; };
+  mfldRender();
+  // job mới xong (điện thoại) → hỏi nhập dữ liệu như TopLayout
+  const jw = window.jobWelcome; if(typeof jw === "function") window.jobWelcome = function(){ const r = jw.apply(this, arguments); if(isPhoneUI()) setTimeout(importMenu, 300); return r; };
+  // bản mới kiểu MAGNET: lần đầu trên điện thoại ẩn thanh bắn điểm (đã có ô Tên điểm / Bắn ✎ và nút ĐO)
+  try{ if(!localStorage.getItem("ts16_mob2")){ localStorage.setItem("ts16_mob2", "1"); if(isPhoneUI() && typeof MOB !== "undefined"){ MOB.barOff = true; mobSave(); mobApply(); } } }catch(e){}
+  // tự kết nối máy lần trước
+  if(autoConnOn() && bridge && savedPort()) setTimeout(()=>{ if(state === "off") try{ doOpen(savedPort()); }catch(e){} }, 1500);
+  // trạng thái kết nối đổi → cập nhật trang Thiết bị / menu
+  new MutationObserver(()=>{ if(lpOn() && LP.cur && /Thiết bị|Menu chính/.test(LP.cur.title)) lpRender(); }).observe($("stText"), {childList:true, characterData:true, subtree:true});
+}

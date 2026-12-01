@@ -1,0 +1,107 @@
+"use strict";
+/* =====================================================================
+   Bản quyền / kích hoạt (giống ý tưởng DIMKEY của DIM TOOLS)
+   · ID thiết bị 15 ký tự XXXXX-XXXXX-XXXXX = băm thông tin máy (Windows: MachineGuid + ổ đĩa hệ thống; Android: ANDROID_ID + hãng + kiểu máy)
+   · Key DCP-XXXXX-XXXXX-XXXXX-XXXXX (20 ký tự = 100 bit): 16 bit hạn dùng + 84 bit chữ ký HMAC-SHA256(ID | hạn)
+     hạn dùng = số ngày tính từ 01/01/2026 (0 = vĩnh viễn). Kiểm tra không cần mạng.
+   · Chưa kích hoạt: dùng đủ chức năng LIC_TRIAL ngày; hết hạn dùng thử thì chặn lưu PDF / DXF / GSI / Excel / CSV.
+   · Công cụ tạo key: dcp-keygen.html (giữ riêng, KHÔNG đưa lên repo).
+   ===================================================================== */
+const LIC_TRIAL = 15;
+const LIC_EPOCH = Date.UTC(2026, 0, 1);
+const LIC_B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";          // Crockford: bỏ I L O U cho dễ đọc
+const LIC_K = ["8a736045ce6fac68", "adb3856cbcc51efa", "3deabcdfed7d1a7d", "2db153fd6ca7ea08"];
+const LIC = { id: "", info: null, st: null, ready: null };
+
+/* ---- SHA-256 + HMAC (tự viết, không cần thư viện / crypto.subtle) ---- */
+function licSha256(bytes){
+  const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  const H = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  const n = bytes.length, L = ((n + 9 + 63) >> 6) << 6, m = new Uint8Array(L); m.set(bytes); m[n] = 0x80;
+  const bits = n * 8; for(let i = 0; i < 8; i++) m[L - 1 - i] = Math.floor(bits / Math.pow(2, 8*i)) & 255;
+  const W = new Uint32Array(64), r = (x, k)=>(x >>> k) | (x << (32 - k));
+  for(let o = 0; o < L; o += 64){
+    for(let i = 0; i < 16; i++) W[i] = (m[o+4*i] << 24) | (m[o+4*i+1] << 16) | (m[o+4*i+2] << 8) | m[o+4*i+3];
+    for(let i = 16; i < 64; i++){ const s0 = r(W[i-15],7) ^ r(W[i-15],18) ^ (W[i-15] >>> 3), s1 = r(W[i-2],17) ^ r(W[i-2],19) ^ (W[i-2] >>> 10); W[i] = (W[i-16] + s0 + W[i-7] + s1) | 0; }
+    let [a,b,c,d,e,f,g,h] = H;
+    for(let i = 0; i < 64; i++){ const t1 = (h + (r(e,6) ^ r(e,11) ^ r(e,25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0, t2 = ((r(a,2) ^ r(a,13) ^ r(a,22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0; }
+    H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+  }
+  const out = new Uint8Array(32); for(let i = 0; i < 8; i++){ out[4*i] = H[i] >>> 24; out[4*i+1] = (H[i] >>> 16) & 255; out[4*i+2] = (H[i] >>> 8) & 255; out[4*i+3] = H[i] & 255; }
+  return out;
+}
+function licHmac(keyBytes, msgBytes){
+  let k = keyBytes.length > 64 ? licSha256(keyBytes) : keyBytes; const K0 = new Uint8Array(64); K0.set(k);
+  const ip = new Uint8Array(64 + msgBytes.length), op = new Uint8Array(64 + 32);
+  for(let i = 0; i < 64; i++){ ip[i] = K0[i] ^ 0x36; op[i] = K0[i] ^ 0x5c; }
+  ip.set(msgBytes, 64); op.set(licSha256(ip), 64); return licSha256(op);
+}
+const licU8 = s=>new TextEncoder().encode(s);
+function licHex(h){ const u = new Uint8Array(h.length/2); for(let i = 0; i < u.length; i++) u[i] = parseInt(h.substr(2*i, 2), 16); return u; }
+// lấy nbits đầu của mảng byte → chuỗi base32
+function licB32(bytes, nchar){ let s = "", acc = 0, nb = 0, i = 0; while(s.length < nchar){ if(nb < 5){ acc = (acc << 8) | (i < bytes.length ? bytes[i++] : 0); nb += 8; } nb -= 5; s += LIC_B32[(acc >>> nb) & 31]; acc &= (1 << nb) - 1; } return s; }
+function licFromB32(str){ const out = []; let acc = 0, nb = 0; for(const ch of str){ const v = LIC_B32.indexOf(ch); if(v < 0) return null; acc = (acc << 5) | v; nb += 5; if(nb >= 8){ nb -= 8; out.push((acc >>> nb) & 255); acc &= (1 << nb) - 1; } } return {bytes: out, rest: acc, nb}; }
+function licNorm(s){ return String(s || "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1").replace(/U/g, "V"); }
+function licGroup(s, n){ return s.match(new RegExp(".{1," + n + "}", "g")).join("-"); }
+
+/* ---- ID thiết bị ---- */
+function licDeviceId(raw){ return licGroup(licB32(licSha256(licU8("DCP-DEV|" + raw)), 15), 5); }
+/* ---- tạo / kiểm tra key (dùng chung với công cụ tạo key) ---- */
+function licSig(id, days){ return licHmac(licHex(LIC_K.join("")), licU8(licNorm(id) + "|" + days)); }
+function licMake(id, days){   // days: số ngày từ 01/01/2026, 0 = vĩnh viễn
+  const sig = licSig(id, days), b = new Uint8Array(13);
+  b[0] = (days >>> 8) & 255; b[1] = days & 255; b.set(sig.subarray(0, 11), 2);
+  return "DCP-" + licGroup(licB32(b, 20), 5);
+}
+function licCheck(id, key){
+  const k = licNorm(key).replace(/^DCP/, ""); if(k.length !== 20) return {ok:false, why:"Key phải có 20 ký tự (sau chữ DCP)"};
+  const d = licFromB32(k); if(!d || d.bytes.length < 12) return {ok:false, why:"Key có ký tự không hợp lệ"};
+  const days = (d.bytes[0] << 8) | d.bytes[1];
+  if(licMake(id, days).replace(/-/g, "") !== "DCP" + k) return {ok:false, why:"Key không đúng với ID thiết bị này"};
+  const exp = days ? LIC_EPOCH + days*86400000 : 0;
+  if(exp && Date.now() > exp + 86400000) return {ok:false, why:"Key đã hết hạn ngày " + new Date(exp).toLocaleDateString("vi-VN"), exp};
+  return {ok:true, days, exp};
+}
+
+/* ---- trạng thái ---- */
+async function licInit(){
+  let info = null;
+  try{ if(bridge && bridge.deviceInfo) info = await bridge.deviceInfo(); }catch(e){}
+  if(!info || !info.raw){ let r = ""; try{ r = localStorage.getItem("ts16_devraw") || ""; if(!r){ r = "web-" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("ts16_devraw", r); } }catch(e){ r = "web"; }
+    info = Object.assign({platform:"web", model:navigator.platform || "Trình duyệt", os:""}, info || {}, {raw: r}); }
+  LIC.info = info; LIC.id = licDeviceId(info.raw);
+  let st = {}; try{ st = JSON.parse((bridge && bridge.licLoad ? await bridge.licLoad() : "") || localStorage.getItem("ts16_lic") || "{}") || {}; }catch(e){ st = {}; }
+  if(!st.first){ let f = 0; try{ f = +localStorage.getItem("ts16_first") || 0; }catch(e){} st.first = f || Date.now(); licStore(st); }
+  try{ localStorage.setItem("ts16_first", String(st.first)); }catch(e){}
+  LIC.st = st;
+  return licState();
+}
+function licStore(st){ const j = JSON.stringify(st); try{ localStorage.setItem("ts16_lic", j); }catch(e){} try{ if(bridge && bridge.licSave) bridge.licSave(j); }catch(e){} }
+function licState(){
+  const st = LIC.st || {}, now = Date.now();
+  if(st.key){ const c = licCheck(LIC.id, st.key); if(c.ok) return {on:true, key:st.key, exp:c.exp, txt: c.exp ? "Đã kích hoạt · hết hạn " + new Date(c.exp).toLocaleDateString("vi-VN") : "Đã kích hoạt · vĩnh viễn"};
+    return {on:false, trial:false, left:0, txt:c.why, bad:true}; }
+  const left = Math.ceil(LIC_TRIAL - (now - (st.first || now)) / 86400000);
+  return left > 0 ? {on:false, trial:true, left, txt:`Chưa kích hoạt · dùng thử còn ${left} ngày`} : {on:false, trial:false, left:0, txt:"Chưa kích hoạt · đã hết hạn dùng thử", bad:true};
+}
+function licActivate(key){
+  const c = licCheck(LIC.id, key); if(!c.ok) return c;
+  LIC.st = Object.assign({}, LIC.st, {key: "DCP-" + licGroup(licNorm(key).replace(/^DCP/, ""), 5), at: Date.now()}); licStore(LIC.st);
+  return c;
+}
+function licAllowed(){ const s = licState(); return s.on || s.trial; }
+// chặn lưu file khi hết hạn dùng thử
+function licGate(what){
+  if(!LIC.st || licAllowed()) return true;
+  toast(`Hết hạn dùng thử – cần kích hoạt để ${what}`, 3500);
+  if(typeof aboutOpen === "function") aboutOpen(true);
+  return false;
+}
+function licWrapExports(){
+  const wrap = (name, what)=>{ const f = window[name]; if(typeof f !== "function" || f._lic) return; const g = function(){ if(!licGate(what)) return; return f.apply(this, arguments); }; g._lic = true; window[name] = g; };
+  wrap("exportPDF", "lưu báo cáo PDF"); wrap("exportDXF", "xuất DXF"); wrap("exportGSI", "xuất GSI"); wrap("exportXlsx", "xuất Excel");
+  const csv = $("btnCsv"); if(csv) csv.addEventListener("click", e=>{ if(!licGate("xuất CSV")){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
+// exportXlsx nằm ở jobs.js (nạp sau) → bọc lại khi trang tải xong
+window.addEventListener("load", ()=>{ try{ licWrapExports(); }catch(e){} });

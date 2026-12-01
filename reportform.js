@@ -1,0 +1,95 @@
+/* ---------- Trang 1 báo cáo theo form PTSC (khung giữ nguyên theo mẫu người dùng gửi; vùng giữa = mặt bằng độ lệch) ----------
+   Toạ độ khung theo tờ 1561 × 1080 px của form gốc; in ra khổ A3 ngang (420 mm rộng). */
+const FORM_DEF = {title1:"PETROLEUM TECHNICAL SERVICE CORPORATION", title2:"MECHANICAL & CONSTRUCTION", title3:"DIMENSIONAL DRAFT REPORT",
+  client:"PVEP-CUU LONG", project:"SU TU TRANG PHASE 2B", contract:"", dwg:"", rev:"", location:"PTSC YARD", item:"", status:"", date:"", checkloc:"",
+  result:"auto", refer:"", ambient:"30", equip:"",
+  issCompany:"PTSC QA/QC", issName:"", issSign:"", issDate:"", appCompany:"PTSC QA/QC", appName:"", appSign:"", appDate:""};
+const FORM_K = 420/1561, FORM_TOP = 3.2;                          // mm / px, lề trên
+// vùng vẽ mặt bằng bên trong khung (mm trên trang)
+const FORM_PLOT = {x: 30*FORM_K, y: FORM_TOP + 232*FORM_K, w: (1528-30)*FORM_K, h: (860-232)*FORM_K};
+function formVals(nBad){
+  const v = {...FORM_DEF, ...(REP.form || {})};
+  const d = s=>{ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? `${m[3]}/${m[2]}/${m[1]}` : s; };
+  // tự điền những gì app đã biết (người dùng nhập thì ưu tiên)
+  // SURVEY DATE: để trống → ngày + giờ bắn điểm đầu tiên (không có giờ bắn thì lấy hôm nay)
+  if(!v.date){ const t0 = pts.reduce((m, p)=>p.t > 0 && (!m || p.t < m) ? p.t : m, 0);
+    if(t0){ const D = new Date(t0), z = n=>String(n).padStart(2, "0"); const hh = D.getHours(); v.date = `${z(hh % 12 || 12)}:${z(D.getMinutes())} ${hh < 12 ? "AM" : "PM"} ${z(D.getDate())}/${z(D.getMonth()+1)}/${D.getFullYear()}`; } else v.date = today(); }   // giờ (AM/PM) trước, ngày sau
+  else v.date = d(v.date);
+  v.issDate = d(v.issDate); v.appDate = d(v.appDate);
+  if(!v.dwg && DWG.loaded) v.dwg = String(DWG.name || "").replace(/\.(dxf|dwg)$/i, "");
+  if(!v.equip) v.equip = REP.inst || "";
+  if(!v.item && REP.proj) v.item = REP.proj;
+  if(v.result === "auto") v.result = nBad == null ? "" : nBad > 0 ? "rej" : "acc";
+  return v;
+}
+function formFrameSVG(v){
+  const e = s=>String(s ?? "").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const F = `font-family="Arial, Helvetica, sans-serif" fill="#000"`;
+  let FS = 16.5, VX = 0.8;
+  const T = (x,y,s)=>`<text transform="translate(${x},${y}) scale(${VX},1)" ${F} font-size="${FS}" letter-spacing="0.3">${e(s)}</text>`;
+  const TL = (x,y,s,len,o="")=>`<text x="${x}" y="${y}" ${F} font-size="${FS}" textLength="${len}" lengthAdjust="spacingAndGlyphs" ${o}>${e(s)}</text>`;
+  const L = (x1,y1,x2,y2,w=1.3)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${w}"/>`;
+  const X0 = 23, X1 = 1535; let g = "";
+  g += `<rect x="${X0}" y="17" width="${X1-X0}" height="${1064-17}" fill="none" stroke="#000" stroke-width="1.6"/>`;
+  g += `<text x="763.5" y="50" ${F} font-size="19" text-anchor="middle" textLength="${Math.min(700, Math.max(80, String(v.title1).length*9.4))}" lengthAdjust="spacingAndGlyphs">${e(v.title1)}</text>`;
+  g += `<text x="763.5" y="72" ${F} font-size="19" text-anchor="middle" textLength="${Math.min(700, Math.max(60, String(v.title2).length*9.4))}" lengthAdjust="spacingAndGlyphs">${e(v.title2)}</text>`;
+  g += `<text x="762" y="109" ${F} font-size="23" text-anchor="middle" textLength="${Math.min(800, Math.max(60, String(v.title3).length*11.3))}" lengthAdjust="spacingAndGlyphs">${e(v.title3)}</text>`;
+  [125.5,150.5,175,199.5,224].forEach(y=>g += L(X0,y,X1,y));
+  g += L(659.5,125.5,659.5,224);
+  const rowY = [144,169,194,217];
+  const lab = (x,y,label,lw,val)=>TL(x,y,label,lw) + (val ? T(x+lw+9,y,val) : "");
+  g += lab(34,rowY[0],"CLIENT:",54,v.client) + lab(33,rowY[1],"PROJECT:",63,v.project) + lab(33,rowY[2],"CONTRACT NO:",97,v.contract) + lab(33,rowY[3],"DWG NO:",58,v.dwg) + lab(593,rowY[3],"REV:",25,v.rev);
+  g += lab(669,rowY[0],"LOCATION:",73,v.location) + lab(669,rowY[1],"ITEM CHECK:",83,v.item) + lab(667,rowY[2],"STATUS:",49,v.status) + lab(667,rowY[3],"SURVEY DATE:",93,v.date) + lab(965,rowY[3],"CHECKING LOCATION:",140,v.checkloc);
+  FS = 13.5; VX = 1;
+  g += TL(30,881,"Approved to proceed:",151);
+  g += TL(230,881,"ACC",27) + `<rect x="261.5" y="868.5" width="17.5" height="16" fill="none" stroke="#000" stroke-width="1.2"/>`;
+  g += TL(322,881,"REJ",27) + `<rect x="353.5" y="868.5" width="17.5" height="16" fill="none" stroke="#000" stroke-width="1.2"/>`;
+  const XX = x=>`<path d="M${x+2.5} 870.5 L${x+15} 882.5 M${x+15} 870.5 L${x+2.5} 882.5" stroke="${v.result === "rej" ? "#c0261e" : "#1d7f3f"}" stroke-width="2.4" stroke-linecap="round"/>`;
+  if(v.result === "acc") g += XX(261.5); if(v.result === "rej") g += XX(353.5);
+  [891,916,940.5].forEach(y=>g += L(X0,y,X1,y));
+  g += L(473.5,891,473.5,916) + L(827.5,891,827.5,916) + L(1181.5,891,1181.5,916);
+  g += lab(31,908.5,"Refer to:",60,v.refer);
+  g += TL(488,908.5,"All dimensions are in mm",187);
+  g += lab(842,908.5,"Ambient Condition:",138,v.ambient + (v.ambient !== "" && /^-?[\d.,]+$/.test(v.ambient) ? "°C" : ""));
+  g += lab(1197,908.5,"Measuring Equipment:",152,v.equip);
+  g += L(899.5,916,899.5,940.5);
+  g += TL(31,933.5,"Legend:",53);
+  g += `<path d="M93 935 c-5 0 -6 -6 -2 -7 c-3 -4 2 -8 6 -6 c1 -4 8 -5 10 -1 c3 -3 9 -1 9 3 c4 0 5 6 1 7 c3 3 -1 7 -5 5 c-1 3 -7 4 -9 1 c-3 2 -8 1 -10 -2z" fill="none" stroke="#d9302b" stroke-width="1.1"/>`;
+  g += TL(127,933.5,"Out Of Tolerance; xxxx  Actual dimension; [xxxx] Required dimension; +/−xxx Variances(differences)",745,'xml:space="preserve"');
+  g += `<circle cx="924.5" cy="930" r="7" fill="none" stroke="#178a3a" stroke-width="1"/><text x="924.5" y="933" font-family="Arial" fill="#178a3a" font-size="8" text-anchor="middle">±z</text>`;
+  g += `<path d="M936 924 V936 H953" fill="none" stroke="#d01c1c" stroke-width="1.6"/><text x="938" y="926" ${F} font-size="8">Y</text><text x="944" y="937" ${F} font-size="11">x</text>`;
+  g += TL(969,933.5,"Arrows indicate differences from original point(0,0,0)",383);
+  FS = 16; VX = 0.8;
+  [965,989.5,1014.5,1039].forEach(y=>g += L(X0,y,X1,y));
+  g += L(119.5,940.5,119.5,1064) + L(813.5,940.5,813.5,1064);
+  const sy = [959,983.5,1008,1033,1057.5];
+  g += TL(32,sy[0],"Rev.",24) + TL(32,sy[1],"Company:",63) + TL(32,sy[2],"Name:",39) + TL(32,sy[3],"Sign:",29) + TL(32,sy[4],"Date:",31);
+  g += `<text x="426.5" y="${sy[0]}" ${F} font-size="16" text-anchor="middle" textLength="65" lengthAdjust="spacingAndGlyphs">Issued by</text>`;
+  g += `<text x="1164.5" y="957" ${F} font-size="16" text-anchor="middle" textLength="85" lengthAdjust="spacingAndGlyphs">Approved by</text>`;
+  const C = (x,y,s)=>s ? `<text x="${x}" y="${y}" ${F} font-size="16" letter-spacing="0.3" text-anchor="middle" transform="translate(${x},0) scale(0.8,1) translate(${-x},0)">${e(s)}</text>` : "";
+  g += C(426.5,sy[1],v.issCompany) + C(426.5,sy[2],v.issName) + C(426.5,sy[3],v.issSign) + C(426.5,sy[4],v.issDate);
+  g += C(1164.5,sy[1],v.appCompany) + C(1164.5,sy[2],v.appName) + C(1164.5,sy[3],v.appSign) + C(1164.5,sy[4],v.appDate);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1561 1080" width="420mm" height="${(1080*FORM_K).toFixed(2)}mm" style="position:absolute;left:0;top:${FORM_TOP}mm">${g}</svg>`;
+}
+// trang 1 kiểu form: khung + mặt bằng đặt vào vùng giữa
+function formPage1(plot, nBad, total, side, sideW){
+  const v = formVals(nBad), P = FORM_PLOT, SW = side ? (sideW || 88.8) : 0, PW = P.w - (SW ? SW + 1.5 : 0);
+  return `<section class="page formp">${formFrameSVG(v)}
+    <div class="fplot" style="left:${P.x.toFixed(2)}mm;top:${P.y.toFixed(2)}mm;width:${PW.toFixed(2)}mm;height:${P.h.toFixed(2)}mm">${plot.svg}</div>
+    ${SW ? `<div class="fside" style="left:${(P.x + PW + 1.5).toFixed(2)}mm;top:${(P.y + 1).toFixed(2)}mm;width:${(SW - 1).toFixed(2)}mm;height:${(P.h - 2).toFixed(2)}mm">${side}</div>` : ""}
+    <div class="fscale" style="left:${(P.x+2).toFixed(2)}mm;top:${(P.y+1.5).toFixed(2)}mm">Scale 1:${plot.scale} (A3)</div>
+    <div class="pfoot fpf"><span>DIMENSIONAL CONTROL PRO · ${today()}</span><span>Trang 1/${total || 1}</span></div></section>`;
+}
+/* ---------- bảng nhập thông tin form trong màn xem trước ---------- */
+const FORM_FIELDS = [["① Tiêu đề", [["title1","Dòng 1"],["title2","Dòng 2"],["title3","Tên báo cáo"]]],
+  ["② Thông tin", [["client","CLIENT"],["location","LOCATION"],["project","PROJECT"],["item","ITEM CHECK (trống = tên công trình)"],["contract","CONTRACT NO"],["status","STATUS","list:DRAFT|FINAL|FOR INFORMATION|RE-INSPECTION"],["dwg","DWG NO (trống = tên bản vẽ)"],["date","SURVEY DATE (trống = ngày giờ bắn điểm đầu tiên)","date"],["rev","REV"],["checkloc","CHECKING LOCATION"]]],
+  ["③ Duyệt & điều kiện đo", [["result","Approved to proceed","sel:auto=Tự động theo kết quả (Đạt → ACC, Vượt → REJ)|=Để trống (ký tay)|acc=Đánh dấu ACC|rej=Đánh dấu REJ"],["refer","Refer to"],["ambient","Ambient Condition (°C)"],["equip","Measuring Equipment (trống = máy đo)","list:Leica TS16|Leica TS09|Steel tape|Leica TS16 + Steel tape"]]],
+  ["④ Ô ký", [["issCompany","Issued by – Company"],["issName","Issued by – Name"],["issSign","Issued by – Sign"],["issDate","Issued by – Date","date"],["appCompany","Approved by – Company"],["appName","Approved by – Name"],["appSign","Approved by – Sign"],["appDate","Approved by – Date","date"]]]];
+function formPanelHTML(){
+  const v = {...FORM_DEF, ...(REP.form || {})}, e = s=>String(s ?? "").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  return FORM_FIELDS.map(([t, fs], gi)=>`<details ${gi < 2 ? "open" : ""}><summary>${t}</summary>` + fs.map(([k, l, ty])=>{
+    if(ty && ty.startsWith("sel:")) return `<label>${l}<select data-fk="${k}">${ty.slice(4).split("|").map(o=>{ const [a, b] = o.split("="); return `<option value="${a}" ${v[k] === a ? "selected" : ""}>${b}</option>`; }).join("")}</select></label>`;
+    if(ty && ty.startsWith("list:")) return `<label>${l}<input data-fk="${k}" list="fl_${k}" value="${e(v[k])}"><datalist id="fl_${k}">${ty.slice(5).split("|").map(o=>`<option>${o}`).join("")}</datalist></label>`;
+    return `<label>${l}<input data-fk="${k}" type="${ty === "date" ? "date" : "text"}" value="${e(v[k])}"></label>`; }).join("") + `</details>`).join("")
+    + `<div class="fpbtns"><button id="fmReset">Về mặc định</button></div>`;
+}
