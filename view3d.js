@@ -74,23 +74,28 @@ function v3Draw(){
     c.stroke();
     c.font = "11px " + css("--sans"); c.fillStyle = dark ? "#9fb0c0" : "#56636f";
     LV.forEach(lz=>{ const q = pr(x0, y0, lz); c.fillText(`Z ${lz.toFixed(3)}`, q[0] - 58, q[1] + 4); }); }
-  // tên trục (1,2,3… / A,B,C…) ở tầng trên cùng, ngoài đầu đường trục
+  // tên trục (1,2,3… / A,B,C…) ở tầng dưới cùng, ngoài đầu đường trục
   if(/^Khung /.test(DWG.name || "") && typeof gridInfo === "function"){ const gi = gridInfo(); if(gi.sx.length || gi.sy.length){
     const xs = [+GRID.x0 || 0], ys = [+GRID.y0 || 0]; gi.sx.forEach(d=>xs.push(xs[xs.length-1] + d/1000)); gi.sy.forEach(d=>ys.push(ys[ys.length-1] + d/1000));
-    const zt = LV[LV.length-1], off = 2.0;
+    const zt = LV[0], off = 2.0;   // 1.37.5: tên trục ở tầng dưới cùng
     c.font = "bold 13px " + css("--sans"); c.textAlign = "center"; c.textBaseline = "middle";
     const tag = (x, y, t)=>{ const q = pr(x, y, zt); c.fillStyle = dark ? "#11161b" : "#fff"; c.beginPath(); c.arc(q[0], q[1], 10, 0, Math.PI*2); c.fill(); c.strokeStyle = dark ? "#7f9cc0" : "#2c5a91"; c.lineWidth = 1.5; c.stroke(); c.fillStyle = dark ? "#e6edf3" : "#1d2125"; c.fillText(t, q[0], q[1] + 0.5); };
     xs.forEach((x, i)=>tag(x, ys[0] - off, typeof gridAx === "function" ? gridAx("x", i) : String(i+1)));
     ys.forEach((y, j)=>tag(xs[0] - off, y, typeof gridAx === "function" ? gridAx("y", j) : String.fromCharCode(65+j)));
     c.textAlign = "start"; c.textBaseline = "alphabetic"; } }
   // trục X Y Z tại góc
-  { const o = pr(x0, y0, z0), L = span*0.12, ax = pr(x0 + L, y0, z0), ay = pr(x0, y0 + L, z0), azp = pr(x0, y0, z0 + L/Math.max(1, kz/4));
+  // gốc toạ độ: 2P/Reference Line → K1, 4 Point → giao 2 đường chéo (giống bản vẽ 2D / báo cáo)
+  { const OR = typeof repOrigin === "function" ? repOrigin() : null, K1 = (CAL.pairs || []).find(k=>k.X != null);
+    const gx = OR ? OR[0] : x0, gy = OR ? OR[1] : y0, gz = K1 && K1.Z != null ? K1.Z : (LV.length > 1 ? LV[0] : z0);
+    const o = pr(gx, gy, gz), L = span*0.12, ax = pr(gx + L, gy, gz), ay = pr(gx, gy + L, gz), azp = pr(gx, gy, gz + L/Math.max(1, kz/4));
     c.lineWidth = 2; [[ax, "#d81b1b", "X"], [ay, "#1d7f3f", "Y"], [azp, "#1d6fd1", "Z"]].forEach(([p, col, t])=>{ c.strokeStyle = col; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(p[0], p[1]); c.stroke(); c.fillStyle = col; c.font = "bold 12px " + css("--sans"); c.fillText(t, p[0] + 3, p[1] - 3); }); }
   // nút chọn được (giao trục × tầng): dùng khi gán mốc K / chọn điểm giả lập trong 3D
   V3.nodes = [];
   for(let i = 0; i < I.length && i < 20000; i += 2) LV.forEach(lz=>{ const q = pr(I[i], I[i+1], lz); V3.nodes.push({x:I[i], y:I[i+1], z:lz, sx:q[0], sy:q[1]}); });
   if(typeof pickCb !== "undefined" && pickCb){ c.fillStyle = dark ? "rgba(255,193,7,.55)" : "rgba(180,83,9,.45)"; V3.nodes.forEach(n=>{ c.beginPath(); c.arc(n.sx, n.sy, 4, 0, Math.PI*2); c.fill(); });
     if(V3.hover){ const q = pr(V3.hover.x, V3.hover.y, V3.hover.z); c.strokeStyle = "#ff8f00"; c.lineWidth = 3; c.beginPath(); c.arc(q[0], q[1], 11, 0, Math.PI*2); c.stroke(); } }
+  v3Dims(c, pr, LV, z0, dark);
+  v3Station(c, pr, LV, z0, dark);
   // mốc K đã gán
   (CAL.pairs || []).forEach((k, i)=>{ if(k.X == null) return; const q = pr(k.X, k.Y, LV[0] === LV[LV.length-1] ? z0 : (k.Z != null ? k.Z : z0)); c.strokeStyle = "#d97706"; c.lineWidth = 2; c.beginPath(); c.moveTo(q[0], q[1]-9); c.lineTo(q[0]-8, q[1]+6); c.lineTo(q[0]+8, q[1]+6); c.closePath(); c.stroke(); c.fillStyle = "#d97706"; c.font = "bold 12px " + css("--sans"); c.fillText("K" + (i+1), q[0] - 24, q[1] + 18); });
   // điểm đo: tâm thiết kế (vòng rỗng) → điểm đo thật, độ lệch ΔX ΔY ΔZ phóng đại ×k (mũi tên 3D), sắp theo độ sâu
@@ -120,6 +125,56 @@ function v3Draw(){
   // ghi chú góc dưới
   c.font = "12px " + css("--sans"); c.fillStyle = dark ? "#9fb0c0" : "#56636f";
   c.fillText(`3D · nghiêng ${Math.round(V3.el*180/Math.PI)}° · độ lệch phóng đại ×${kz}${typeof pickCb !== "undefined" && pickCb ? " · chạm vào nút khung để chọn" : ""}`, 10, h - 10);
+}
+// kích thước (chuỗi khoang theo trục biên + đường chéo) như bản vẽ 2D, tính riêng từng tầng
+const V3AB = {key:"", list:[]};
+function v3DimsCalc(LV, z0){
+  if(typeof asBuiltCalc !== "function" || !DWG.loaded || !DEVSET.show || DEVSET.style === "line" || !DEVSET.lines) return [];
+  const key = (typeof abKey === "function" ? abKey() : pts.length) + "|" + LV.join(",");
+  if(V3AB.key === key) return V3AB.list;
+  const all = pts, groups = new Map();
+  all.forEach(p=>{ let z = z0; if(LV.length > 1){ const h = zU(p); z = h == null ? LV[0] : LV.reduce((a, b)=>Math.abs(b - h) < Math.abs(a - h) ? b : a); }
+    if(!groups.has(z)) groups.set(z, []); groups.get(z).push(p); });
+  const list = [];
+  try{ groups.forEach((g, z)=>{ pts = g; let ab = null; try{ ab = asBuiltCalc(); }catch(e){} if(ab) list.push({z, ab}); }); }
+  finally{ pts = all; }
+  V3AB.key = key; V3AB.list = list; return list;
+}
+function v3Dims(c, pr, LV, z0, dark){
+  const L = v3DimsCalc(LV, z0); if(!L.length) return;
+  const G = css("--dpg") || "#1d7f3f", Pp = css("--dpp") || "#7b3fb5", bg = dark ? "#11161b" : "#f7f9fb", off = 0.9;
+  const lab = (q, t, col)=>{ c.font = "bold 10px " + css("--mono"); const w = c.measureText(t).width + 6; c.fillStyle = bg; c.fillRect(q[0] - w/2, q[1] - 7, w, 13); c.fillStyle = col; c.textAlign = "center"; c.fillText(t, q[0], q[1] + 3); c.textAlign = "start"; };
+  L.forEach(({z, ab})=>{
+    const cmin = Math.min(...ab.cols), cmax = Math.max(...ab.cols), rmin = Math.min(...ab.rows), rmax = Math.max(...ab.rows);
+    c.lineWidth = 1; c.setLineDash([]);
+    ab.chains.forEach(ch=>{
+      const pos = ch.dir === "h" ? (ch.side === "top" ? rmax + off : rmin - off) : (ch.side === "right" ? cmax + off : cmin - off);
+      ch.spans.forEach(s=>{
+        const a = ch.dir === "h" ? [s.a.tx, pos] : [pos, s.a.ty], b = ch.dir === "h" ? [s.b.tx, pos] : [pos, s.b.ty];
+        const A = pr(a[0], a[1], z), B = pr(b[0], b[1], z), PA = pr(s.a.tx, s.a.ty, z), PB = pr(s.b.tx, s.b.ty, z);
+        c.strokeStyle = G; c.globalAlpha = 0.45; c.beginPath(); c.moveTo(PA[0], PA[1]); c.lineTo(A[0], A[1]); c.moveTo(PB[0], PB[1]); c.lineTo(B[0], B[1]); c.stroke(); c.globalAlpha = 1;
+        c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke();
+        [A, B].forEach(q=>{ c.beginPath(); c.moveTo(q[0] - 3, q[1] + 3); c.lineTo(q[0] + 3, q[1] - 3); c.stroke(); });
+        const bad = typeof spanBad === "function" && spanBad(s);
+        lab([(A[0] + B[0])/2, (A[1] + B[1])/2], abTxt(s).m, bad ? "#c0261e" : G);
+      });
+    });
+    ab.diags.forEach(s=>{ const A = pr(s.a.tx, s.a.ty, z), B = pr(s.b.tx, s.b.ty, z);
+      c.strokeStyle = Pp; c.lineWidth = 1.2; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); c.setLineDash([]);
+      lab([A[0] + (B[0] - A[0])*0.35, A[1] + (B[1] - A[1])*0.35], abTxt(s).m, Pp); });
+  });
+}
+// trạm máy: hình máy toàn đạc tại toạ độ trạm (cao độ trạm nếu có), cột đứng xuống tầng dưới cùng, tia ngắm tới điểm vừa bắn
+function v3Station(c, pr, LV, z0, dark){
+  const s = typeof stnCurrent === "function" ? stnCurrent() : null; if(!s) return;
+  const q = disp(s), zs = s.H != null && isFinite(s.H) && s.H !== 0 ? s.H - zBase() : (LV.length > 1 ? LV[0] : z0);
+  const P = pr(q.x, q.y, zs), G0 = pr(q.x, q.y, LV.length > 1 ? LV[0] : z0);
+  c.strokeStyle = dark ? "#9fb0c0" : "#56636f"; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(P[0], P[1]); c.lineTo(G0[0], G0[1]); c.stroke();
+  const last = pts[pts.length - 1]; if(last){ const d = disp(last), zl = zU(last); const M = pr(d.x, d.y, zl == null ? z0 : zl); c.strokeStyle = "#d97706"; c.globalAlpha = 0.6; c.beginPath(); c.moveTo(P[0], P[1]); c.lineTo(M[0], M[1]); c.stroke(); c.globalAlpha = 1; }
+  c.setLineDash([]);
+  const H = 34, W = typeof STN_IMG !== "undefined" && STN_IMG.complete && STN_IMG.naturalWidth ? H * STN_IMG.naturalWidth / STN_IMG.naturalHeight : 0;
+  if(W) c.drawImage(STN_IMG, P[0] - W/2, P[1] - H, W, H); else { c.fillStyle = "#d97706"; c.beginPath(); c.arc(P[0], P[1] - 8, 7, 0, Math.PI*2); c.fill(); }
+  c.font = "bold 11px " + css("--sans"); c.fillStyle = dark ? "#e6edf3" : "#1d2125"; c.fillText(String(s.id || "Trạm"), P[0] + (W/2 || 8) + 3, P[1] - 6);
 }
 function v3Init(){
   const cv = $("cv3"); if(!cv) return;
