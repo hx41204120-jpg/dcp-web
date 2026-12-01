@@ -57,6 +57,13 @@ function simShot(design, dev, opts={}){
     line = `*110001+${id.padStart(16,"0")} ${w16("21",g(hz),".322",1e5)} ${w16("22",g(v),".322",1e5)} ${w16("31",sd)} ${w16("81",I.E)} ${w16("82",I.N)} ${w16("83",H)} 87..10+0000000000000000`;
   }
   const before = pts.length;
+  // Bắn 2 lần (offset): lần 1 gương lệch theo Y (X đúng), lần 2 lệch theo X (Y đúng) → app ghép lại thành 1 điểm
+  if(typeof TWO !== "undefined" && TWO.on && !CAL.capturing && !opts.exact){
+    const off = 0.08 + Math.random()*0.1, sgn = ()=>Math.random() < 0.5 ? -1 : 1;
+    const I1 = simToInst(mx, my + sgn()*off), I2 = simToInst(mx + sgn()*off, my), H1 = H + rnd(-0.002, 0.002), H2 = 2*H - H1;
+    handleLine(`*110001+${id.padStart(16,"0")} ${w16("81",I1.E)} ${w16("82",I1.N)} ${w16("83",H1)}`);
+    line = `*110001+${id.padStart(16,"0")} ${w16("81",I2.E)} ${w16("82",I2.N)} ${w16("83",H2)}`;
+  }
   handleLine(line);
   if(pts.length === before) return null;
   const p = pts[pts.length-1]; p.sim = true; save();
@@ -92,6 +99,8 @@ function designPoints(){
   for(let i=0;i<c.length;i+=2) out.push({x:c[i], y:c[i+1]});
   return out.sort((a,b)=> (a.y-b.y) || (a.x-b.x));
 }
+// khung K3D có nhiều tầng (DWG.levels): nhân danh sách điểm cho mọi tầng (bắn giả lập 3D)
+function simLevels(list){ const L = DWG.levels; if(!L || L.length < 2) return list; return L.flatMap(z=>list.map(p=>Object.assign({}, p, {h: z}))); }
 function designH(){ const h = $("simH").value.trim(); return h !== "" ? +h : (DEVSET.htk !== "" ? +DEVSET.htk : 0); }
 
 /* ---------- Kịch bản ---------- */
@@ -100,7 +109,7 @@ async function simRunAll(list, label){
   SIM.running = true; SIM.stop = false; simBusy(true);
   simMsg(`${label}: ${list.length} điểm…`);
   for(let i=0;i<list.length && !SIM.stop;i++){
-    simShot({x:list[i].x, y:list[i].y, h:designH()}, list[i].dev || simRandomDev(), {exact:list[i].exact});
+    simShot({x:list[i].x, y:list[i].y, h: list[i].h != null ? list[i].h : designH()}, list[i].dev || simRandomDev(), {exact:list[i].exact});
     await sleep(+SIM.delay || 0);
   }
   SIM.running = false; simBusy(false);
@@ -142,13 +151,13 @@ async function simScenario(nK){
   if(CAL.T){
     const K = preset ? CAL.pairs : [];
     simMsg(`Đang dùng hệ đã định vị (${calModeName(CAL.n)}) – bắn ${K.length ? K.length + " mốc K trước, rồi " : ""}các điểm theo hàng.`);
-    await simRunAll(K.map(kShot).concat(rowOrder(P.filter(p=>!K.some(q=>near(p, q))))), `Giả lập theo hệ ${calModeName(CAL.n)}`); return;
+    await simRunAll(K.map(kShot).concat(simLevels(rowOrder(P.filter(p=>!K.some(q=>near(p, q)))))), `Giả lập theo hệ ${calModeName(CAL.n)}`); return;
   }
   // 2) đã gán mốc K trên bản vẽ (2P / 4P) mà chưa bắn đủ → bắn đúng các mốc đã gán (theo thứ tự K1, K2…), rồi các điểm còn lại
   if(preset){
     CAL.capturing = true; calSave(); simApplyStation();
     const j0 = Math.max(0, calNextField());
-    const rest0 = rowOrder(P.filter(p=>!CAL.pairs.some(q=>near(p, q))));
+    const rest0 = simLevels(rowOrder(P.filter(p=>!CAL.pairs.some(q=>near(p, q)))));
     simMsg(`Dùng ${CAL.pairs.length} mốc K đã gán (${calModeName(CAL.pairs.length)}) – bắn K${j0+1}…K${CAL.pairs.length} trước.`);
     await simRunAll(CAL.pairs.slice(j0).map(kShot).concat(rest0), `Kịch bản ${calModeName(CAL.pairs.length)} (mốc đã gán)`); return;
   }
@@ -169,7 +178,7 @@ async function simScenario(nK){
   uniq.forEach((k,i)=>{ CAL.pairs[i].X = k.x; CAL.pairs[i].Y = k.y; });
   renderCal(); calSave(); draw();
   simApplyStation();
-  const rest = rowOrder(P.filter(p=>!uniq.includes(p)));
+  const rest = simLevels(rowOrder(P.filter(p=>!uniq.includes(p))));
   // mốc K ngoài thực tế cũng có sai số thi công: bắn lệch ngẫu nhiên ± "Lệch tại mốc K" (0 = bắn đúng mốc)
   const kd = Math.max(0, +SIM.kdev || 0), kr = ()=>Math.round(rnd(-kd, kd)*10)/10;
   const list = uniq.map(k=>({x:k.x, y:k.y, exact:true, dev: kd ? {dx:kr(), dy:kr(), dh:kr()} : {dx:0,dy:0,dh:0}})).concat(rest);
@@ -216,7 +225,9 @@ function simInit(){
   $("btnSimPresetOff").onclick = ()=>{ Object.assign(SIM,{rot:27.5,E0:5000,N0:8000}); $("simRot").value=27.5; $("simE0").value=5000; $("simN0").value=8000; simSave(); simMsg("Hệ máy lệch hệ bản vẽ (xoay 27.5°, dời 5000/8000 m): phải định vị 2P/4 Point mới khớp."); };
   $("btnSimPick").onclick = ()=>{
     if(!DWG.loaded){ simMsg("Chưa có bản vẽ. Nhập X/Y bằng tay hoặc mở DXF.", true); return; }
-    startPick((x,y)=>{ $("simX").value = x.toFixed(4); $("simY").value = y.toFixed(4); endPick(); simMsg(`Đã chọn điểm thiết kế ${x.toFixed(3)}, ${y.toFixed(3)}. Bấm "Bắn 1 điểm".`); }, "Bấm điểm thiết kế trên bản vẽ. Esc để huỷ.");
+    startPick((x,y)=>{ $("simX").value = x.toFixed(4); $("simY").value = y.toFixed(4);
+      if(typeof V3 !== "undefined" && V3.on && V3.pick && DWG.levels && DWG.levels.length > 1){ $("simH").value = (V3.pick.z + zBase()).toFixed(3); }   // chọn trong 3D: lấy luôn cao độ tầng
+      endPick(); simMsg(`Đã chọn điểm thiết kế ${x.toFixed(3)}, ${y.toFixed(3)}. Bấm "Bắn 1 điểm".`); }, "Bấm điểm thiết kế trên bản vẽ. Esc để huỷ.");
     simMsg("Bấm vào điểm thiết kế trên bản vẽ (tự bắt tâm/đỉnh). Esc để huỷ.");
   };
   $("btnSimOne").onclick = ()=>{
@@ -231,7 +242,7 @@ function simInit(){
   $("btnSimAll").onclick = ()=>{
     if(!DWG.loaded){ simMsg("Mở bản vẽ DXF trước.", true); return; }
     if(SIM.face && memSnapshot()) simApplyStation();
-    simRunAll(designPoints(), "Bắn tất cả tâm thiết kế");
+    simRunAll(simLevels(designPoints()), "Bắn tất cả tâm thiết kế");
   };
   $("btnSim2P").onclick = ()=>simScenario(2);
   $("btnSim4P").onclick = ()=>simScenario(4);

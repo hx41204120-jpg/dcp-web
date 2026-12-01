@@ -334,7 +334,7 @@ function twoMerge(a, b){
   log(`  Bắn 2 lần → điểm ghép: X lần 1, Y lần 2, cao độ ${(TWO_Z.find(z=>z[0] === TWO.z) || TWO_Z[0])[1].toLowerCase()}`);
   return p;
 }
-function twoUi(){ mfldRender(); lpRefresh(); }
+function twoUi(){ mfldRender(); lpRefresh(); try{ draw(); if(pts.length) showLast(pts[pts.length-1]); }catch(e){} }
 function twoSet(on){ TWO.on = !!on; TWO.first = null; twoSave(); twoUi(); toast(TWO.on ? "Bắn 2 lần: lần 1 lấy X, lần 2 lấy Y" : "Đã tắt bắn 2 lần"); }
 function twoPage(){
   lpOpen({ title: "Bắn 2 lần cho 1 điểm", sub: "lấy X lần 1 · lấy Y lần 2", html: ()=>

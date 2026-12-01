@@ -129,7 +129,7 @@ button:disabled{opacity:.45;cursor:default}
 .ucsrow input{width:80px;padding:4px 6px;font:12px var(--mono)}
 .calrow input,.calrow select{padding:4px 6px;font:12px var(--mono);min-width:0;width:100%}
 .calrow button{padding:4px 8px}
-body.picking #calPanel,body.picking #fpan,body.picking #last{opacity:.18;pointer-events:none;transition:opacity .15s}
+body.picking #calPanel,body.picking #simPanel,body.picking #fpan,body.picking #last,body.picking #lp,body.picking #pds{opacity:.18;pointer-events:none;transition:opacity .15s}
 .calrow .ptsel{display:flex;gap:3px;min-width:0}.calrow .ptsel select{flex:1}.calrow .ptsel button{padding:2px 7px;font-size:15px;line-height:1}
 .calrow .res{font:12px var(--mono);text-align:right}
 .ok{color:var(--ok)} .bad{color:var(--bad)}
@@ -696,6 +696,7 @@ body.mob-ui .fpan:not(.dock) .fpbody > .row:first-of-type{border-radius:8px 8px 
 body.mob-ui .fpan:not(.dock) .fpbody > .row label:first-child{flex:1 1 140px;font-weight:600}
 body.mob-ui .fpan:not(.dock) .fpbody input,body.mob-ui .fpan:not(.dock) .fpbody select{min-height:40px;font-size:16px}
 body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--accent)}
+.twoinfo{margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(217,119,6,.12);font-size:13px}.twoinfo.wait{background:rgba(217,119,6,.25)}
 .ph-and{display:none}html.android .ph-and{display:block}html.android .ph-rw,html.android .ph-win{display:none!important}
 @media (max-width:760px){body>main{grid-template-columns:1fr;grid-template-rows:58vh auto}aside{border-left:0;border-top:1px solid var(--line)}.tbl{max-height:40vh}}
 </style>
@@ -703,7 +704,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.37.2</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.37.3</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -1250,7 +1251,7 @@ function handleLine(line){
   // Bắn 2 lần cho 1 điểm: lần 1 lấy X, lần 2 lấy Y (theo hệ bản vẽ), cao độ = lần X / lần Y / trung bình
   if(typeof TWO !== "undefined" && TWO.on && !CAL.capturing){
     if(!TWO.first){ TWO.first = p; measPending = 0; log(`  Bắn 2 lần: đã có lần 1 (lấy X) – bắn lần 2 để lấy Y`); measSt("Lần 1 xong (lấy X) – bắn lần 2 để lấy Y", "ok", 5000); beep("rec"); twoUi(); return; }
-    p = twoMerge(TWO.first, p); TWO.first = null; twoUi();
+    p = twoMerge(TWO.first, p); TWO.first = null; twoUi(); try{ measSt("Lần 2 xong – đã ghép X (lần 1) + Y (lần 2)","ok",3000); }catch(e){}
   }
   if(measPending && Date.now()-measPending < 30000){
     measPending = 0;
@@ -1484,6 +1485,9 @@ function showLast(p){
     : `<div class="coords"><span>E ${p.E.toFixed(3)}</span><span>N ${p.N.toFixed(3)}</span><span>H ${p.H==null?"—":p.H.toFixed(3)}</span></div>`;
   if(dv){ let open = true; try{ open = localStorage.getItem("ts16_gauge") !== "0"; }catch(e){}
     if(typeof featOn !== "function" || featOn("gauge")) html += `<details class="more" id="gaugeBox"${open?" open":""}><summary>Sơ đồ hướng lệch</summary>${devGauge(dv)}</details>`; }
+  if(p.two){ const fx = q=>{ const d = disp(q); return `${d.x.toFixed(3)}, ${d.y.toFixed(3)}`; };
+    html += `<div class="twoinfo"><b>Bắn 2 lần:</b> X lấy lần 1 (${fx(p.two.x)}) · Y lấy lần 2 (${fx(p.two.y)}) · cao độ ${p.two.z === "x" ? "lần 1" : p.two.z === "y" ? "lần 2" : "trung bình"}</div>`; }
+  else if(typeof TWO !== "undefined" && TWO.first) html += `<div class="twoinfo wait"><b>Bắn 2 lần:</b> đã có lần 1 (lấy X, điểm ${esc(TWO.first.id)}) – bắn lần 2 để lấy Y</div>`;
   $("lastBody").innerHTML = html; if(!mobLastOff()) $("last").hidden = false;
   const gb = $("gaugeBox"); if(gb) gb.addEventListener("toggle", ()=>{ try{ localStorage.setItem("ts16_gauge", gb.open?"1":"0"); }catch(e){} });
 }

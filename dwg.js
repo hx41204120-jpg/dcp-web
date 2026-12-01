@@ -344,6 +344,16 @@ function memShift(m, ux, uy){                 // mét
 function memReach(m){ return m ? (Math.max(m.type==="pipe"?m.od/2:0, m.type==="box"?Math.max(m.bw,m.bh)/2:0) + m.off)/1000 : 0; }
 // cao độ chuẩn (Z = 0) = cao độ mốc K (hoặc trung bình K) + hiệu chỉnh "Fix cao độ" (CAL.zFix, mm, ±1 mỗi lần bấm)
 function zBase(){ return CAL.T && CAL.T.z0 != null ? CAL.T.z0 + (+CAL.zFix || 0)/1000 : 0; }
+function twoDraw2D(acc){
+  const mk = (q, lab, col)=>{ const [x, y] = toPx(q.x, q.y); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI*2); ctx.stroke(); ctx.font = "bold 12px " + css("--sans"); ctx.fillText(lab, x + 9, y - 8); ctx.restore(); return [x, y]; };
+  if(TWO.first) mk(disp(TWO.first), "Lần 1 (X) – chờ lần 2", "#d97706");
+  const last = pts.length ? pts[pts.length-1] : null;
+  if(last && last.two){ const m = toPx(...Object.values(disp(last)));
+    const a = mk(disp(last.two.x), "X", "#d97706"), b = mk(disp(last.two.y), "Y", "#2563eb");
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2; ctx.strokeStyle = "#d97706"; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(m[0], m[1]); ctx.stroke();
+    ctx.strokeStyle = "#2563eb"; ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(m[0], m[1]); ctx.stroke(); ctx.restore(); }
+}
 function zU(p){ return p.H == null ? null : p.H - zBase(); }
 function stationDisp(){ return disp({E:+$("stE").value||0, N:+$("stN").value||0}); }
 
@@ -558,6 +568,8 @@ function dwgDrawOver(){
     ctx.beginPath(); ctx.moveTo(x,y-9); ctx.lineTo(x-8,y+6); ctx.lineTo(x+8,y+6); ctx.closePath(); ctx.stroke();
     ctx.font = "bold 12px " + css("--sans"); ctx.fillText("K"+(i+1), x-22, y+20);
   });
+  // bắn 2 lần: lần 1 đang chờ (lấy X) + 2 phát gốc của điểm ghép gần nhất
+  if(typeof TWO !== "undefined") twoDraw2D(acc);
   if(typeof TR !== "undefined" && TR.on){ trimDrawHover(); return; }
   // điểm bắt khi chọn trên bản vẽ
   if(pickCb && pickHover){
@@ -1179,7 +1191,7 @@ function renderCal(){
         let best = null, bd = Infinity;
         pts.forEach(p=>{ const q = disp(p), d = Math.hypot(q.x - x, q.y - y); if(d < bd){ bd = d; best = p; } });
         endPick();
-        if(!best || bd*view.s > 40){ calMsg("Không có điểm đo nào gần chỗ chạm – chạm đúng vào chấm điểm đo.", true); return; }
+        if(!best || (typeof V3!=="undefined" && V3.on ? bd > 1.0 : bd*view.s > 40)){ calMsg("Không có điểm đo nào gần chỗ chạm – chạm đúng vào chấm điểm đo.", true); return; }
         calAssign(i, best);
       }, `Chạm vào điểm đo (chấm xanh) ứng với K${i+1}. Esc để huỷ.`);
     };
