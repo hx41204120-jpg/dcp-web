@@ -76,7 +76,7 @@ const HOME_TABS = [
     ["member","Cấu kiện ống / hộp", click("btnMemPanel")]]},
   {id:"out", name:"③ Kết quả", icon:"plan", tiles:[
     ["plan","Mặt bằng sai số", ()=>fsvOpen("plan"), true], ["data","Số liệu điểm đo", ()=>fsvOpen("data")], ["coords","Toạ độ trước / sau xét trục", ()=>fsvOpen("coords")],
-    ["straight","Độ thẳng trục", ()=>fsvOpen("straight")], ["frame","Kích thước & đường chéo", ()=>fpDims()]]},
+    ["straight","Độ thẳng trục", ()=>fsvOpen("straight")], ["frame","Kích thước & đường chéo", ()=>fpDims()], ["frame","Đường chéo (K / tuỳ chọn)", ()=>diagPage()], ["meas","Bắn 2 lần (X rồi Y)", ()=>twoPage()]]},
   {id:"rep", name:"④ Báo cáo & Xuất", icon:"pdf", tiles:[
     H_("Báo cáo"),
     ["devShow","Chỉnh nhãn độ lệch", ()=>labEdit(true)],

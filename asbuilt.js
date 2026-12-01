@@ -68,16 +68,30 @@ function asBuiltCalc(){
   if(rB >= 0 && rB !== rT) hChain(rB, "bottom");
   if(cL >= 0) vChain(cL, cL === cR && cL > (cols.length-1)/2 ? "right" : "left");
   if(cR >= 0 && cR !== cL) vChain(cR, "right");
-  // đường chéo: 4 góc lưới
-  const C0 = 0, C1 = cols.length-1, R0 = 0, R1 = rows.length-1;
-  if(C1 > 0 && R1 > 0 && DEVSET.diagOn !== false){
-    const gd = (c,r)=>{ const d = g(c,r); return d && !d.na ? d : null; };
-    const d1a = gd(C0,R1), d1b = gd(C1,R0), d2a = gd(C1,R1), d2b = gd(C0,R0);
-    if(d1a && d1b) out.diags.push(seg(d1a, d1b, "d"));
-    if(d2a && d2b) out.diags.push(seg(d2a, d2b, "d"));
+  // đường chéo: mặc định nối 4 mốc K (định vị 4 Point, sắp theo vòng quanh tâm → chéo 1-3, 2-4); chưa đủ 4 K → 4 góc lưới
+  //   DEVSET.diagMode: "k" (4 mốc K) | "grid" (4 góc lưới) | "none"; DEVSET.diagX: đường chéo tuỳ chọn [[tên A, tên B], …]
+  if(DEVSET.diagOn !== false){
+    const mode = DEVSET.diagMode || "k", Kd = kDevs();
+    if(mode === "k" && Kd.length >= 4){ const o = ringOrder(Kd.slice(0, 4)); out.diags.push(seg(o[0], o[2], "d"), seg(o[1], o[3], "d")); }
+    else if(mode !== "none"){
+      const C0 = 0, C1 = cols.length-1, R0 = 0, R1 = rows.length-1;
+      if(C1 > 0 && R1 > 0){
+        const gd = (c,r)=>{ const d = g(c,r); return d && !d.na ? d : null; };
+        const d1a = gd(C0,R1), d1b = gd(C1,R0), d2a = gd(C1,R1), d2b = gd(C0,R0);
+        if(d1a && d1b) out.diags.push(seg(d1a, d1b, "d"));
+        if(d2a && d2b) out.diags.push(seg(d2a, d2b, "d"));
+      }
+    }
   }
+  (DEVSET.diagX || []).forEach(([a, b])=>{ const A = devById(a), B = devById(b); if(A && B && !A.na && !B.na) out.diags.push(Object.assign(seg(A, B, "d"), {custom:true})); });
   return out;
 }
+// độ lệch của các điểm mốc K đã bắn (theo thứ tự K1…K4)
+function kDevs(){ return (CAL.pairs || []).map(k=>{ if(!k.pid) return null; const p = pts.slice().reverse().find(q=>q.id === k.pid && (k.E == null || q.E === k.E)) || pts.slice().reverse().find(q=>q.id === k.pid); const d = p && deviation(p); return d && !d.na ? d : null; }).filter(Boolean); }
+function devById(id){ const p = pts.slice().reverse().find(q=>String(q.id) === String(id)); return p ? deviation(p) : null; }
+// sắp 4 điểm theo vòng quanh trọng tâm (để chéo luôn là 0-2 và 1-3, bất kể thứ tự K1…K4 chọn thế nào)
+function ringOrder(L, fx, fy){ fx = fx || (d=>d.tx); fy = fy || (d=>d.ty); const cx = L.reduce((s, d)=>s + fx(d), 0)/L.length, cy = L.reduce((s, d)=>s + fy(d), 0)/L.length;
+  return L.slice().sort((a, b)=>Math.atan2(fy(a) - cy, fx(a) - cx) - Math.atan2(fy(b) - cy, fx(b) - cx)); }
 function isK(p){ return !!p.ctrl || CAL.pairs.some(k=>k.pid===p.id && k.E===p.E); }
 function showK(){ return true; }        // 1.36.9: luôn hiện độ lệch tại mốc K (sai số dư) – bỏ tuỳ chọn tắt
 function seg(a, b, ax){

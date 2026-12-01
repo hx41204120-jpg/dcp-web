@@ -11,7 +11,7 @@ const TOL_ITEMS = [
   ["str",   "Độ thẳng",        ()=>{ const pm = DEVSET.strPerM != null ? +DEVSET.strPerM : 1, mn = DEVSET.strMin != null ? +DEVSET.strMin : 3; return `${mn}mm/${pm ? +(mn/pm).toFixed(1) : 0}m · max ${+DEVSET.strMax || 10}`; }],
   ["z",     "Cao độ ΔZ",       ()=>`vòng ΔZ ±${+DEVSET.tol || 0}`],
   ["span",  "Kích thước nhịp", ()=>"thực tế/chênh [TK]"],
-  ["diag",  "Đường chéo",      ()=>"4 góc"],
+  ["diag",  "Đường chéo",      ()=>(DEVSET.diagMode || "k") === "k" ? "4 mốc K" : DEVSET.diagMode === "grid" ? "4 góc lưới" : "tuỳ chọn"],
   ["cloud", "Mây vượt",        ()=>"bao số vượt"],
   ["bad",   "Chỉ điểm vượt",   ()=>"ẩn điểm đạt"],
   ["names", "Tên điểm",        ()=>"số hiệu điểm"]];

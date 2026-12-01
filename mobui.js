@@ -68,7 +68,7 @@ function mmDwg(){ return mmPage("Bản vẽ & dữ liệu", DWG.loaded ? DWG.nam
 function mmRes(){ return mmPage("Kết quả", "độ lệch, độ thẳng, kích thước", ()=>[
   ["plan", "plan", "Mặt bằng sai số", mmGo(()=>planFull(true)), true], ["v3", "frame", "Xem 3D", mmGo(()=>{ if(typeof v3Toggle === "function") v3Toggle(true); })],
   ["data", "data", "Số liệu điểm đo", mmKeep(()=>fsvOpen("data"))], ["coords", "coords", "Toạ độ trước / sau", mmKeep(()=>fsvOpen("coords"))],
-  ["str", "straight", "Độ thẳng trục", mmKeep(()=>fsvOpen("straight"))], ["dims", "frame", "Kích thước & đường chéo", mmKeep(()=>fpDims())],
+  ["str", "straight", "Độ thẳng trục", mmKeep(()=>fsvOpen("straight"))], ["dims", "frame", "Kích thước", mmKeep(()=>fpDims())], ["diag", "frame", "Đường chéo", mmKeep(diagPage)],
   ["lab", "devShow", "Chỉnh nhãn độ lệch", mmGo(()=>labEdit(true))], ["last", "lastCard", "Điểm mới nhất", mmGo(()=>mobLastOpen())]]); }
 function mmSet(){ return mmPage("Cài đặt", "", ()=>[
   ["map", "devShow", "Cài đặt bản đồ", mmKeep(mapSetPage)], ["meas", "meas", "Cài đặt đo", mmKeep(measSetPage)],
@@ -101,7 +101,7 @@ function mapSetPage(){
         lpRow("tol:pos", "Mũi tên ΔX / ΔY", LP_CB(tolGet("pos")), `dung sai ±${+DEVSET.tol || 0} mm`),
         lpRow("tol:z", "Cao độ ΔZ (vòng)", LP_CB(tolGet("z"))),
         lpRow("tol:span", "Kích thước nhịp", LP_CB(tolGet("span"))),
-        lpRow("tol:diag", "Đường chéo 4 góc", LP_CB(tolGet("diag"))),
+        lpRow("diag", "Đường chéo", LP_V(DEVSET.diagOn === false ? "Tắt" : (DEVSET.diagMode || "k") === "k" ? "4 mốc K" : DEVSET.diagMode === "grid" ? "4 góc lưới" : "chỉ tuỳ chọn"), (DEVSET.diagX || []).length ? `+ ${(DEVSET.diagX || []).length} đường chéo tuỳ chọn` : "thêm đường chéo 2 điểm bất kỳ"),
         lpRow("tol:str", "Độ thẳng trục", LP_CB(tolGet("str"))),
         lpRow("tol:cloud", "Mây bao số vượt", LP_CB(tolGet("cloud"))),
         lpRow("tolp", "Dung sai & độ thẳng", LP_CH),
@@ -114,7 +114,7 @@ function mapSetPage(){
     ({ dwgOpen: ()=>{ lpClose(); $("btnDwgOpen").click(); }, dwgShow: ()=>{ chkToggle("dwgShowToggle"); lpRefresh(); }, theme: themePick, outk: ()=>fpOutdoor(),
        labels: ()=>mpick({title:"Tên điểm trên bản vẽ", value: $("labels").value, items: LABELS.map(([v, l])=>({val:v, label:l})),
          onPick: v=>{ const el = $("labels"); if(v === "none" && el.value !== "none") el.dataset.prev = el.value; el.value = v; try{ localStorage.setItem("ts16_labels", v); }catch(e){} draw(); if(typeof namesUi === "function") namesUi(); if(typeof tolRender === "function") tolRender(); lpRefresh(); } }),
-       tolp: ()=>fpTol(), devp: ()=>fpDev(), snap: ()=>fpSnap(), v3: ()=>{ lpClose(); v3Toggle(true); } }[k] || (()=>{}))();
+       diag: diagPage, tolp: ()=>fpTol(), devp: ()=>fpDev(), snap: ()=>fpSnap(), v3: ()=>{ lpClose(); v3Toggle(true); } }[k] || (()=>{}))();
   }});
 }
 
@@ -129,6 +129,7 @@ function measSetPage(){
     + lpGrp("Ghi điểm", [
         lpRow("next", "Tên điểm tiếp theo", LP_V($("nextId").value || "1")),
         lpRow("shot", "Bắn", LP_V(memTxt())),
+        lpRow("two", "Bắn 2 lần cho 1 điểm", LP_V(TWO.on ? "Bật" : "Tắt"), "lần 1 lấy X, lần 2 lấy Y"),
         lpRow("cmd", "Lệnh Đo", LP_V(measCmdTxt()), "gửi xuống máy khi bấm ĐO"),
         lpRow("push", "Gửi tên điểm tiếp lên máy", LP_CB(chkOn("pushId"))),
         lpRow("station", "Trạm máy & nguồn toạ độ", LP_CH),
@@ -137,14 +138,15 @@ function measSetPage(){
       sound: ()=>{ chkToggle("devSound"); },
       vib: ()=>{ DEVSET.vib = DEVSET.vib === false; devSave(); if(DEVSET.vib && navigator.vibrate) navigator.vibrate([60, 60, 60]); },
       flash: ()=>{ DEVSET.flash = !DEVSET.flash; devSave(); },
-      next: nextIdEdit, shot: shotPick,
+      next: nextIdEdit, shot: shotPick, two: twoPage,
       cmd: ()=>{ const s = $("measCmd"); mpick({title:"Lệnh Đo", value: s.value, items:[...s.options].map(o=>({val:o.value, label:o.textContent})), onPick: v=>{ s.value = v; s.dispatchEvent(new Event("change", {bubbles:true})); lpRefresh(); }}); },
       push: ()=>chkToggle("pushId"), station: ()=>fpStation(), prism: ()=>{ lpClose(); $("btnMemPanel").click(); }
     }[k] || (()=>{}))(); lpRefresh(); }});
 }
 function memTxt(){ const s = $("memQuick"); return s && s.selectedOptions[0] ? s.selectedOptions[0].textContent.replace(/\s*\(.*$/, "") : "Tâm"; }
 function shotPick(){ const s = $("memQuick"); if(!s) return;
-  mpick({title:"Bắn điểm", value: s.value, items:[...s.options].map(o=>({val:o.value, label:o.textContent})), onPick: v=>{ s.value = v; s.dispatchEvent(new Event("change", {bubbles:true})); mfldRender(); lpRefresh(); }}); }
+  mpick({title:"Bắn điểm", value: s.value, items:[...s.options].map(o=>({val:o.value, label:o.textContent})).concat([{val:"__two", label: TWO.on ? "✓ Bắn 2 lần (X rồi Y) – chạm để tắt" : "Bắn 2 lần: lần 1 lấy X, lần 2 lấy Y", sub:"cao độ: " + (TWO_Z.find(z=>z[0] === TWO.z) || TWO_Z[0])[1].toLowerCase()}, {val:"__twoset", label:"Tuỳ chọn bắn 2 lần…"}]),
+    onPick: v=>{ if(v === "__two"){ twoSet(!TWO.on); return; } if(v === "__twoset"){ twoPage(); return; } s.value = v; s.dispatchEvent(new Event("change", {bubbles:true})); mfldRender(); lpRefresh(); }}); }
 function nextIdEdit(){
   const M = $("mpick"); M.className = "pick";
   M.innerHTML = `<div class="mpbox" role="dialog"><div class="mph"><b>Tên điểm tiếp theo</b><button type="button" class="mpx" aria-label="Đóng">✕</button></div>
@@ -281,7 +283,7 @@ function plMenu(i){
 /* ---------- Màn hình đo (điện thoại): ô Tên điểm / Bắn ✎ + nút ĐO ---------- */
 function mfldRender(){
   const F = $("mFlds"); if(!F) return;
-  F.innerHTML = `<button type="button" class="mfld" data-k="next">Tên điểm <b>${esc($("nextId").value || "1")}</b> ✎</button><button type="button" class="mfld" data-k="shot">Bắn <b>${esc(memTxt())}</b> ✎</button>`;
+  F.innerHTML = `<button type="button" class="mfld" data-k="next">Tên điểm <b>${esc($("nextId").value || "1")}</b> ✎</button><button type="button" class="mfld" data-k="shot">Bắn <b>${esc(memTxt())}${typeof TWO !== "undefined" && TWO.on ? " · 2 lần" : ""}</b>${typeof TWO !== "undefined" && TWO.first ? ' <em class="mtwo">chờ lần 2 (Y)</em>' : ""} ✎</button>`;
 }
 // báo khi điểm vượt: rung + nhấp nháy đỏ (điện thoại)
 function shotAlert(dv){
@@ -315,4 +317,74 @@ function mobUiInit(){
   if(autoConnOn() && bridge && savedPort()) setTimeout(()=>{ if(state === "off") try{ doOpen(savedPort()); }catch(e){} }, 1500);
   // trạng thái kết nối đổi → cập nhật trang Thiết bị / menu
   new MutationObserver(()=>{ if(lpOn() && LP.cur && /Thiết bị|Menu chính/.test(LP.cur.title)) lpRender(); }).observe($("stText"), {childList:true, characterData:true, subtree:true});
+}
+
+/* ---------- Bắn 2 lần cho 1 điểm (offset): lần 1 lấy X, lần 2 lấy Y; cao độ theo lần X / lần Y / trung bình ---------- */
+const TWO = { on:false, z:"avg", first:null };
+try{ const t = JSON.parse(localStorage.getItem("ts16_two") || "{}"); TWO.on = !!t.on; TWO.z = t.z || "avg"; }catch(e){}
+function twoSave(){ try{ localStorage.setItem("ts16_two", JSON.stringify({on:TWO.on, z:TWO.z})); }catch(e){} }
+const TWO_Z = [["avg", "Trung bình 2 lần"], ["x", "Theo lần 1 (lần lấy X)"], ["y", "Theo lần 2 (lần lấy Y)"]];
+function twoMerge(a, b){
+  const da = disp(a), db = disp(b), X = da.x, Y = db.y;
+  let E = X, N = Y; const T = CAL.T;
+  if(T){ const k = T.a*T.a + T.b*T.b, u = X - T.c, v = Y - T.d; E = (T.a*u + T.b*v)/k; N = (-T.b*u + T.a*v)/k; }    // đổi ngược hệ bản vẽ → toạ độ máy
+  const Ha = a.H, Hb = b.H, H = TWO.z === "x" ? Ha : TWO.z === "y" ? Hb : (Ha != null && Hb != null ? (Ha + Hb)/2 : (Ha != null ? Ha : Hb));
+  const p = Object.assign({}, b, {E, N, H, two: {x: {E:a.E, N:a.N, H:a.H}, y: {E:b.E, N:b.N, H:b.H}, z: TWO.z}});
+  delete p.pol;                                     // toạ độ ghép – không còn là 1 tia ngắm
+  log(`  Bắn 2 lần → điểm ghép: X lần 1, Y lần 2, cao độ ${(TWO_Z.find(z=>z[0] === TWO.z) || TWO_Z[0])[1].toLowerCase()}`);
+  return p;
+}
+function twoUi(){ mfldRender(); lpRefresh(); }
+function twoSet(on){ TWO.on = !!on; TWO.first = null; twoSave(); twoUi(); toast(TWO.on ? "Bắn 2 lần: lần 1 lấy X, lần 2 lấy Y" : "Đã tắt bắn 2 lần"); }
+function twoPage(){
+  lpOpen({ title: "Bắn 2 lần cho 1 điểm", sub: "lấy X lần 1 · lấy Y lần 2", html: ()=>
+      lpGrp("", [
+        lpRow("on", "Bật bắn 2 lần", LP_CB(TWO.on), "mỗi điểm cần bắn 2 lần rồi mới ghi"),
+        lpRow("z", "Cao độ điểm ghép", LP_V((TWO_Z.find(z=>z[0] === TWO.z) || TWO_Z[0])[1])),
+        TWO.first ? lpRow("cancel", "Huỷ lần 1 đang chờ", LP_CH, `đã bắn lần 1 (điểm ${esc(TWO.first.id)}) – chưa bắn lần 2`) : ""])
+      + `<p class="pdnote">Dùng khi không đặt được gương đúng tâm: lần 1 đặt gương thẳng hàng theo trục X để lấy giá trị X, lần 2 đặt thẳng hàng theo trục Y để lấy giá trị Y. App ghép thành 1 điểm (X lần 1, Y lần 2) theo hệ bản vẽ đã định vị. Khi đang bắn mốc K (định vị) thì không ghép.</p>`,
+    act: k=>{ if(k === "on") twoSet(!TWO.on);
+      else if(k === "z") mpick({title:"Cao độ điểm ghép", value: TWO.z, items: TWO_Z.map(([v, l])=>({val:v, label:l})), onPick: v=>{ TWO.z = v; twoSave(); twoUi(); }});
+      else if(k === "cancel"){ TWO.first = null; twoUi(); } } });
+}
+
+/* ---------- Đường chéo kiểm tra: 4 mốc K / 4 góc lưới / tuỳ chọn 2 điểm bất kỳ ---------- */
+const DIAG_M = [["k", "Nối 4 mốc K (định vị 4 Point)"], ["grid", "4 góc lưới ngoài cùng"], ["none", "Không vẽ chéo tự động"]];
+function diagPage(){
+  const tx = s=>{ const r = abRound(s); return `${r.m}/${r.df >= 0 ? "+" : "-"}${Math.abs(r.df)} [${r.d}]`; };
+  lpOpen({ title: "Đường chéo", sub: "kích thước chéo: thực tế / chênh [thiết kế]", html: ()=>{
+      const ab = typeof asBuilt === "function" ? asBuilt() : null, X = DEVSET.diagX || [];
+      const cus = ab ? ab.diags.filter(d=>d.custom) : [];
+      return lpGrp("Đường chéo tự động", [
+          lpRow("on", "Hiện đường chéo", LP_CB(DEVSET.diagOn !== false)),
+          lpRow("mode", "Kiểu", LP_V((DIAG_M.find(m=>m[0] === (DEVSET.diagMode || "k")) || DIAG_M[0])[1]), kDevs().length >= 4 ? "đang có đủ 4 mốc K" : "chưa đủ 4 mốc K → dùng 4 góc lưới")])
+        + lpGrp("Đường chéo tuỳ chọn (2 điểm bất kỳ)", X.map(([a, b], i)=>{ const s = cus.find(d=>String(d.a.pid) === String(a) && String(d.b.pid) === String(b));
+            return lpRow("del:" + i, `${esc(a)} ↔ ${esc(b)}`, '<span class="pdv bad">Xoá</span>', s ? tx(s) : "chưa tính được (điểm chưa có / chưa gán thiết kế)"); }).concat([lpRow("add", "＋ Thêm đường chéo", LP_CH, "chọn 2 tên điểm đã bắn")]))
+        + `<p class="pdnote">Đường chéo hiện trên màn hình đo, báo cáo PDF và DXF.</p>`;
+    }, act: k=>{
+      if(k === "on"){ DEVSET.diagOn = DEVSET.diagOn === false; diagApply(); }
+      else if(k === "mode") mpick({title:"Đường chéo tự động", value: DEVSET.diagMode || "k", items: DIAG_M.map(([v, l])=>({val:v, label:l})), onPick: v=>{ DEVSET.diagMode = v; diagApply(); }});
+      else if(k === "add") diagAdd();
+      else if(k.startsWith("del:")){ const i = +k.slice(4), X = DEVSET.diagX || [];
+        mpick({menu:true, title:`Xoá đường chéo ${X[i][0]} ↔ ${X[i][1]}?`, items:[{val:"y", label:"Xoá"}], onPick: ()=>{ X.splice(i, 1); DEVSET.diagX = X; diagApply(); }}); }
+    }});
+}
+function diagApply(){ DEVVER++; if(typeof AB_MEMO !== "undefined") AB_MEMO.key = null; devSave(); renderTable(); draw(); if(typeof tolRender === "function") tolRender(); lpRefresh(); }
+function diagAdd(){
+  const ids = [...new Set(pts.filter(p=>deviation(p)).map(p=>String(p.id)))];
+  const M = $("mpick"); M.className = "pick";
+  M.innerHTML = `<div class="mpbox" role="dialog"><div class="mph"><b>Thêm đường chéo</b><button type="button" class="mpx" aria-label="Đóng">✕</button></div>
+    <datalist id="mpIds">${ids.map(i=>`<option value="${esc(i)}">`).join("")}</datalist>
+    <div class="mpin" style="display:flex;gap:8px;align-items:center"><input id="mpA" list="mpIds" placeholder="Điểm A" autocomplete="off"><b>↔</b><input id="mpB" list="mpIds" placeholder="Điểm B" autocomplete="off"></div>
+    <p class="mpnote" id="mpMsg">Gõ hoặc chọn tên 2 điểm đã bắn (có độ lệch so với thiết kế).</p>
+    <div class="mp2"><button type="button" class="mpok primary">Thêm</button><button type="button" class="mpcancel">Hủy.</button></div></div>`;
+  M.hidden = false; setTimeout(()=>$("mpA").focus(), 30);
+  const close = ()=>{ M.hidden = true; M.innerHTML = ""; };
+  M.onclick = e=>{ if(e.target === M || e.target.closest(".mpx") || e.target.closest(".mpcancel")){ close(); return; }
+    if(!e.target.closest(".mpok")) return;
+    const a = $("mpA").value.trim(), b = $("mpB").value.trim();
+    if(!a || !b || a === b){ $("mpMsg").textContent = "Chọn 2 điểm khác nhau."; return; }
+    if(!devById(a) || !devById(b)){ $("mpMsg").textContent = "Không thấy điểm (hoặc điểm chưa gán thiết kế)."; return; }
+    DEVSET.diagX = (DEVSET.diagX || []).concat([[a, b]]); close(); diagApply(); };
+  ["mpA", "mpB"].forEach(id=>$(id).onkeydown = e=>e.stopPropagation());
 }

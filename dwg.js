@@ -691,7 +691,7 @@ function gridSave(){ try{ localStorage.setItem("ts16_grid", JSON.stringify(GRID)
 function gridInit(){
   try{ Object.assign(GRID, JSON.parse(localStorage.getItem("ts16_grid")||"{}")); }catch(e){}
   const ids = {gX0:"x0", gY0:"y0", gZ0:"z0", gSx:"sx", gSy:"sy", gSz:"sz", gLx:"lx", gLy:"ly"};
-  const upd = ()=>{ $("gInfo").textContent = gridInfoText(); $("rowGz").hidden = DEVSET.kmode !== "k3d"; };
+  const upd = ()=>{ $("gInfo").textContent = gridInfoText(); };      // 1.37.2: Trục Z luôn hiện (dùng cho Xem 3D và K3D)
   Object.entries(ids).forEach(([id,k])=>{ $(id).value = GRID[k]; $(id).addEventListener("input", ()=>{ GRID[k] = $(id).value; gridSave(); upd(); }); });
   $("kMode").addEventListener("change", upd); upd();
   $("btnGridMake").onclick = async ()=>{

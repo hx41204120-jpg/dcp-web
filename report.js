@@ -27,7 +27,8 @@ const f3 = v => v==null ? "" : v.toFixed(3);
 //   Reference Line → giao điểm thiết kế của K1 (kể cả khi chọn “chia đều sai số K1–K2”); 4 Point → giao 2 đường chéo của 4 mốc thiết kế
 function repOrigin(){
   const K = CAL.pairs.filter(p=>p.X != null && p.Y != null);
-  if(K.length >= 4){ const [p1,p2,p3,p4] = K, d1x=p3.X-p1.X, d1y=p3.Y-p1.Y, d2x=p4.X-p2.X, d2y=p4.Y-p2.Y, den = d1x*d2y - d1y*d2x;
+  // 4 Point: giao 2 đường chéo – sắp 4 mốc theo vòng quanh tâm trước (K1…K4 có thể chọn theo thứ tự bất kỳ)
+  if(K.length >= 4){ const [p1,p2,p3,p4] = ringOrder(K.slice(0, 4), q=>q.X, q=>q.Y), d1x=p3.X-p1.X, d1y=p3.Y-p1.Y, d2x=p4.X-p2.X, d2y=p4.Y-p2.Y, den = d1x*d2y - d1y*d2x;
     if(Math.abs(den) > 1e-9){ const t = ((p2.X-p1.X)*d2y - (p2.Y-p1.Y)*d2x)/den; return [p1.X + t*d1x, p1.Y + t*d1y]; } }
   return K.length ? [K[0].X, K[0].Y] : null;
 }

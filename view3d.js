@@ -26,6 +26,14 @@ function v3Data(){
   const zs = P.map(p=>p.zd).filter(v=>isFinite(v)).sort((a, b)=>a - b), z0 = zs.length ? zs[zs.length >> 1] : 0;
   return {P, z0};
 }
+// cao độ các tầng khung (m)
+function v3Levels(zTop){
+  const sz = (typeof gridInfo === "function" ? gridInfo().sz : []) || [];
+  if(!sz.length || !/^Khung /.test(DWG.name || "")) return [zTop];
+  const H = sz.reduce((a, b)=>a + b, 0) / 1000, z0s = String(GRID.z0 == null ? "" : GRID.z0).trim();
+  const base = z0s !== "" && isFinite(+z0s) && DEVSET.kmode === "k3d" ? +z0s : zTop - H;
+  const L = [base]; sz.forEach(d=>L.push(L[L.length-1] + d/1000)); return L;
+}
 function v3Draw(){
   if(!V3.on) return;
   const cv = $("cv3"), W0 = $("wrap"); if(!cv || !W0) return;
@@ -41,15 +49,27 @@ function v3Draw(){
   for(let i = 0; i < S.length && i < 400000; i += 4){ ext(S[i], S[i+1]); ext(S[i+2], S[i+3]); }
   P.forEach(p=>ext(p.x, p.y));
   if(!isFinite(x0)){ x0 = -5; x1 = 5; y0 = -5; y1 = 5; }
-  const cx = (x0 + x1)/2, cy = (y0 + y1)/2, span = Math.max(x1 - x0, y1 - y0, 1);
+  const LV0 = v3Levels(z0), zspan = LV0[LV0.length-1] - LV0[0];
+  const cx = (x0 + x1)/2, cy = (y0 + y1)/2, span = Math.max(x1 - x0, y1 - y0, zspan, 1);
   const ca = Math.cos(V3.az), sa = Math.sin(V3.az), se = Math.sin(V3.el), ce = Math.cos(V3.el);
   const sc = Math.min(w, h) * 0.8 / span * V3.zoom, kz = V3.k;
   const pr = (x, y, z)=>{ const X = (x - cx)*ca - (y - cy)*sa, Y = (x - cx)*sa + (y - cy)*ca;
     return [w/2 + V3.panX + X*sc, h/2 + V3.panY - (Y*se + (z - z0)*ce)*sc]; };
-  // lưới nền + bản vẽ
-  c.lineWidth = 1; c.strokeStyle = dark ? "#4d6a8c" : "#3567a3"; c.beginPath();
-  for(let i = 0; i < S.length && i < 400000; i += 4){ const a = pr(S[i], S[i+1], z0), b = pr(S[i+2], S[i+3], z0); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
-  c.stroke();
+  // khung theo chiều cao: "Trục Z: chiều cao tầng" của Khung lưới trục (VD 4000,3500) → vẽ bản vẽ ở mọi cao độ tầng + cột đứng tại giao trục
+  //   có Z0 (Khung lưới trục) → tầng dưới cùng = Z0; không có → coi điểm đo nằm ở tầng trên cùng
+  const LV = v3Levels(z0);
+  LV.forEach((lz, li)=>{ const top = li === LV.length - 1;
+    c.lineWidth = top ? 1.2 : 0.8; c.strokeStyle = top ? (dark ? "#6b8fb8" : "#3567a3") : (dark ? "#3d5066" : "#9db3cc"); c.beginPath();
+    for(let i = 0; i < S.length && i < 400000; i += 4){ const a = pr(S[i], S[i+1], lz), b = pr(S[i+2], S[i+3], lz); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
+    c.stroke(); });
+  // giao trục cho cột đứng: tính từ Khung lưới trục (X0/Y0 + khoảng cách trục), không có thì lấy giao đường tâm của bản vẽ
+  let I = null;
+  if(LV.length > 1){ const gi = gridInfo(); if(gi.sx.length && gi.sy.length){ const xs = [+GRID.x0 || 0], ys = [+GRID.y0 || 0]; gi.sx.forEach(d=>xs.push(xs[xs.length-1] + d/1000)); gi.sy.forEach(d=>ys.push(ys[ys.length-1] + d/1000)); I = []; xs.forEach(x=>ys.forEach(y=>I.push(x, y))); } else I = DWG.dvInts; }
+  if(LV.length > 1 && I){ c.lineWidth = 1.6; c.strokeStyle = dark ? "#7f9cc0" : "#2c5a91"; c.beginPath();
+    for(let i = 0; i < I.length && i < 20000; i += 2){ const a = pr(I[i], I[i+1], LV[0]), b = pr(I[i], I[i+1], LV[LV.length-1]); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
+    c.stroke();
+    c.font = "11px " + css("--sans"); c.fillStyle = dark ? "#9fb0c0" : "#56636f";
+    LV.forEach(lz=>{ const q = pr(x0, y0, lz); c.fillText(`Z ${lz.toFixed(3)}`, q[0] - 58, q[1] + 4); }); }
   // trục X Y Z tại góc
   { const o = pr(x0, y0, z0), L = span*0.12, ax = pr(x0 + L, y0, z0), ay = pr(x0, y0 + L, z0), azp = pr(x0, y0, z0 + L/Math.max(1, kz/4));
     c.lineWidth = 2; [[ax, "#d81b1b", "X"], [ay, "#1d7f3f", "Y"], [azp, "#1d6fd1", "Z"]].forEach(([p, col, t])=>{ c.strokeStyle = col; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(p[0], p[1]); c.stroke(); c.fillStyle = col; c.font = "bold 12px " + css("--sans"); c.fillText(t, p[0] + 3, p[1] - 3); }); }
@@ -89,6 +109,7 @@ function v3Init(){
   $("v3Bar").addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return;
     if(b.dataset.zk){ V3.k = +b.dataset.zk; v3Ui(); v3Save(); v3Draw(); return; }
     const v = b.dataset.v;
+    if(v === "lv"){ if(typeof fpGrid === "function") fpGrid(); return; }
     if(v === "top"){ V3.el = Math.PI/2; V3.az = 0; } else if(v === "iso"){ V3.el = 0.55; V3.az = -0.6; } else if(v === "side"){ V3.el = 0.02; V3.az = 0; } else if(v === "x"){ v3Toggle(false); return; }
     V3.zoom = 1; V3.panX = V3.panY = 0; v3Save(); v3Draw(); });
   $("z3d").onclick = ()=>v3Toggle();
