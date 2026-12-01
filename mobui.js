@@ -75,6 +75,7 @@ function mmSet(){ return mmPage("Cài đặt", "", ()=>[
   ["tol", "tol", "Dung sai & độ thẳng", mmKeep(()=>fpTol())], ["theme", "theme", "Sáng / Ngoài trời / Tối", mmKeep(themePick)],
   ["outk", "outk", "Nét & chữ ngoài trời", mmKeep(()=>fpOutdoor())], ["snap", "snap", "Bắt điểm & kính lúp", mmKeep(()=>fpSnap())],
   ["qr", "phone", "Điện thoại (QR)", mmKeep(()=>fpQr())], ["feat", "feat", "Bật / tắt tính năng", mmKeep(()=>featPanel())],
+  ["ui", "phone", "Giao diện điện thoại / máy tính", mmKeep(()=>uiPick())], ["fs", "frame", "Toàn màn hình", mmGo(()=>fsToggle())],
   ["guide", "guide", "Hướng dẫn (PDF)", mmKeep(()=>{ if(bridge && bridge.openGuide) bridge.openGuide(); })]]); }
 function mmOpen(){ lpClose(); lpOpen(mmMain()); }
 
@@ -297,6 +298,7 @@ function mobUiInit(){
   // điện thoại: nút Trang chủ / ☰ → menu chính dạng lưới
   const ho = homeOpen;
   window.homeOpen = function(){ if(isPhoneUI()){ mmOpen(); return; } return ho.apply(this, arguments); };
+  $("btnFs").onclick = fsToggle;
   $("btnMM").onclick = ()=>{ if(lpOn()) lpClose(); else mmOpen(); };
   $("mMeas").onclick = ()=>{ const b = $("btnMeas"); if(b && !b.disabled) b.click(); else measure(); };
   $("mFlds").addEventListener("click", e=>{ const b = e.target.closest("[data-k]"); if(!b) return; if(b.dataset.k === "next") nextIdEdit(); else shotPick(); });
@@ -308,7 +310,7 @@ function mobUiInit(){
   // job mới xong (điện thoại) → hỏi nhập dữ liệu như TopLayout
   const jw = window.jobWelcome; if(typeof jw === "function") window.jobWelcome = function(){ const r = jw.apply(this, arguments); if(isPhoneUI()) setTimeout(importMenu, 300); return r; };
   // bản mới kiểu MAGNET: lần đầu trên điện thoại ẩn thanh bắn điểm (đã có ô Tên điểm / Bắn ✎ và nút ĐO)
-  try{ if(!localStorage.getItem("ts16_mob2")){ localStorage.setItem("ts16_mob2", "1"); if(isPhoneUI() && typeof MOB !== "undefined"){ MOB.barOff = true; mobSave(); mobApply(); } } }catch(e){}
+  try{ if(isPhoneUI() && !localStorage.getItem("ts16_mob3")){ localStorage.setItem("ts16_mob3", "1"); if(typeof MOB !== "undefined"){ MOB.barOff = true; mobSave(); mobApply(); } } }catch(e){}
   // tự kết nối máy lần trước
   if(autoConnOn() && bridge && savedPort()) setTimeout(()=>{ if(state === "off") try{ doOpen(savedPort()); }catch(e){} }, 1500);
   // trạng thái kết nối đổi → cập nhật trang Thiết bị / menu

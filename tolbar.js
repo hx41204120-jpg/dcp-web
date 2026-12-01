@@ -73,7 +73,7 @@ function tolPlace(){
 }
 function tolInit(){
   let saved = null; try{ saved = localStorage.getItem("ts16_tolbar"); Object.assign(TOLB, JSON.parse(saved || "{}")); }catch(e){}
-  if(!saved && (innerWidth <= 760 || innerHeight <= 500)) TOLB.min = true;      // điện thoại: lần đầu thu gọn thành nút "Dung sai" cho đỡ che bản vẽ
+  if(!saved && (typeof isPhoneUI === "function" ? isPhoneUI() : (innerWidth <= 760 || innerHeight <= 500))) TOLB.min = true;      // điện thoại: lần đầu thu gọn thành nút "Dung sai" cho đỡ che bản vẽ
   const B = $("tolBar"); if(!B) return;
   $("tolBtns").addEventListener("click", e=>{ const b = e.target.closest("button[data-k]"); if(!b) return; tolSet(b.dataset.k, !tolGet(b.dataset.k)); });
   const num = (id, fn)=>{ const el = $(id); el.addEventListener("input", ()=>{ const v = +el.value; if(!(v >= 0) || el.value === "") return; fn(v); DEVVER++; tolApply(); });

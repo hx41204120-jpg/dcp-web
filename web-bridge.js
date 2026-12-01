@@ -148,9 +148,6 @@
   };
   document.documentElement.classList.add("web");
   // ứng dụng ngoại tuyến (mở được khi không có mạng sau lần đầu)
-  window.addEventListener("load", ()=>{ if(typeof window.connect === "function") window.connect = ()=>{
-      const m = "Bản web (iPad) không kết nối trực tiếp máy toàn đạc được – Safari không cho web dùng Bluetooth. Dùng: Nạp file GSI từ máy, hoặc quét mã QR ở máy chính (PC / Android) để xem kết quả trực tiếp.";
-      if(typeof toast === "function") toast(m, 7000); log(m); }; });
   if("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
   document.addEventListener("DOMContentLoaded", ()=>{
     const st = document.createElement("style");
@@ -160,8 +157,8 @@
 .wbph{display:flex;gap:8px;align-items:center;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:var(--accent,#b45309);color:#fff;flex-wrap:wrap}.wbph b{flex:1 1 160px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wbph button{min-height:42px;padding:0 12px;font-size:15px}.wbhint{margin:0;padding:8px 12px;font-size:14px;background:var(--panel,#fff);color:var(--fg,#111)}
 .wbprint iframe{flex:1;border:0;background:#fff;width:100%}
-html.web #btnConn{opacity:.55}html.web header.top #baud,html.web header.top label.chk{display:none!important}.wbph{box-sizing:border-box;max-width:100vw}.wbph button{flex:none}`;
+html.web header.top #baud,html.web header.top label.chk{display:none!important}.wbph{box-sizing:border-box;max-width:100vw}.wbph button{flex:none}`;
     document.head.appendChild(st);
-    const t = document.getElementById("pkTitle"); if(t) t.textContent = "Bản web: không kết nối trực tiếp máy toàn đạc";
+    
   });
 })();

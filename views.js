@@ -87,7 +87,7 @@ const HOME_TABS = [
     ["csv","Xuất DXF hoàn công", click("btnDxfOut"), false, "pc"], ["gsi","Xuất GSI", click("btnGsiOut"), false, "pc"], ["xlsx","Xuất Excel", ()=>exportXlsx(), false, "pc"], ["csv","Xuất CSV", click("btnCsv"), false, "pc"],
     ["folder","Thư mục dữ liệu", click("btnFolder"), false, "pc"]]},
   {id:"set", name:"⑤ Cài đặt", icon:"menu", tiles:[
-    ["tol","Dung sai & độ thẳng", ()=>fpTol()], ["devShow","Hiển thị độ lệch", ()=>fpDev()], ["theme","Sáng / Ngoài trời / Tối", click("railTheme")], ["outk","Độ dày nét & cỡ chữ ngoài trời", ()=>fpOutdoor()],
+    ["tol","Dung sai & độ thẳng", ()=>fpTol()], ["devShow","Hiển thị độ lệch", ()=>fpDev()], ["theme","Sáng / Ngoài trời / Tối", click("railTheme")], ["phone","Giao diện điện thoại / máy tính", ()=>uiPick()], ["outk","Độ dày nét & cỡ chữ ngoài trời", ()=>fpOutdoor()],
     ["names","Ẩn / hiện tên điểm", click("railNames")], ["sound","Âm báo bật / tắt", "sound"], ["snap","Bắt điểm & kính lúp", ()=>fpSnap()], ["feat","Bật / tắt tính năng", ()=>featPanel()], ["tiles","Tuỳ chỉnh Trang chủ", ()=>tilePanel()], ["menu","Tuỳ chỉnh đầy đủ", ()=>openMenu()],
     ["sim","Giả lập bắn", click("btnSimPanel")],
     ["guide","Hướng dẫn (PDF)", ()=>{ if(bridge && bridge.openGuide) bridge.openGuide(); }]]},
