@@ -96,10 +96,11 @@ function v3Draw(){
     xs.forEach((x, i)=>tag(x, ys[0] - off, typeof gridAx === "function" ? gridAx("x", i) : String(i+1)));
     ys.forEach((y, j)=>tag(xs[0] - off, y, typeof gridAx === "function" ? gridAx("y", j) : String.fromCharCode(65+j)));
     c.textAlign = "start"; c.textBaseline = "alphabetic"; } }
-  // trục X Y Z tại góc
+  // trục X Y Z tại gốc
   // gốc toạ độ: 2P/Reference Line → K1, 4 Point → giao 2 đường chéo (giống bản vẽ 2D / báo cáo)
   { const OR = typeof repOrigin === "function" ? repOrigin() : null, K1 = (CAL.pairs || []).find(k=>k.X != null);
     const gx = OR ? OR[0] : x0, gy = OR ? OR[1] : y0, gz = K1 && K1.Z != null ? K1.Z : (LV.length > 1 ? LV[0] : z0);
+    if(V3.toO){ V3.toO = false; const q0 = pr(gx, gy, gz); V3.panX += w/2 - q0[0]; V3.panY += h/2 - q0[1]; return v3Draw(); }   // bấm la bàn trục: đưa gốc toạ độ về giữa màn hình
     const o = pr(gx, gy, gz), L = span*0.12, ax = pr(gx + L, gy, gz), ay = pr(gx, gy + L, gz), azp = pr(gx, gy, gz + L);
     c.lineWidth = 2; [[ax, "#d81b1b", "X"], [ay, "#1d7f3f", "Y"], [azp, "#1d6fd1", "Z"]].forEach(([p, col, t])=>{ c.strokeStyle = col; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(p[0], p[1]); c.stroke(); c.fillStyle = col; c.font = "bold 12px " + css("--sans"); c.fillText(t, p[0] + 3, p[1] - 3); }); }
   // nút chọn được (giao trục × tầng): dùng khi gán mốc K / chọn điểm giả lập trong 3D
@@ -114,7 +115,7 @@ function v3Draw(){
   // điểm đo: ký hiệu giống bản vẽ 2D – mũi tên ΔX, ΔY (số mm ở đầu mũi tên), vòng ΔZ có dấu; màu theo sàn, thành phần vượt dung sai màu đỏ
   const depth = p=>(p.x - cx)*sa + (p.y - cy)*ca;
   const sym = (p, P3)=>v3Sym(c, p, P3, LV, dark);
-  P.slice().sort((a, b)=>depth(b) - depth(a)).forEach(p=>sym(p, pr));
+  P.slice().sort((a, b)=>depth(b) - depth(a)).forEach(p=>v3Sym(c, p, pr, LV, dark, LV.length > 1));
   // mặt bằng từng sàn trải ra bên cạnh khung (Z = tầng dưới cùng)
   if(EX){ const zp = LV[0];
     LV.forEach((lz, li)=>{ const [ox, oy] = OX(li), P2 = (x, y)=>pr(x + ox, y + oy, zp), lc = LV_COL[li % LV_COL.length];
@@ -127,9 +128,19 @@ function v3Draw(){
       v3Dims(c, pr, LV, z0, dark, {z: lz, pr: P2});
       P.filter(p=>(p.lv || 0) === li).sort((a, b)=>depth(b) - depth(a)).forEach(p=>sym(p, (x, y)=>P2(x, y)));
     }); }
+  // la bàn hướng trục (góc dưới trái): mũi tên X / Y / Z theo góc xoay hiện tại – chạm = về hướng nhìn mặc định, gốc toạ độ ra giữa màn hình
+  { const gxc = 46, gyc = h - 92, R = 34; V3.giz = {x: gxc, y: gyc, r: R + 8};
+    c.fillStyle = dark ? "rgba(30,38,46,.9)" : "rgba(255,255,255,.92)"; c.strokeStyle = dark ? "#3d5066" : "#c9d0d6"; c.lineWidth = 1; c.beginPath(); c.arc(gxc, gyc, R + 6, 0, Math.PI*2); c.fill(); c.stroke();
+    const d3 = (x, y, z)=>{ const X = x*ca - y*sa, Y = x*sa + y*ca; return [X, -(Y*se + z*ce)]; };
+    [[d3(1, 0, 0), "#d81b1b", "X"], [d3(0, 1, 0), "#1d7f3f", "Y"], [d3(0, 0, 1), "#1d6fd1", "Z"]].forEach(([v, col, t])=>{
+      const ex = gxc + v[0]*R*0.78, ey = gyc + v[1]*R*0.78, L = Math.hypot(v[0], v[1]);
+      c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 2.5; c.beginPath(); c.moveTo(gxc, gyc); c.lineTo(ex, ey); c.stroke();
+      if(L > 0.15){ const an = Math.atan2(v[1], v[0]); c.beginPath(); c.moveTo(ex + Math.cos(an)*5, ey + Math.sin(an)*5); c.lineTo(ex - 5*Math.cos(an - 0.5), ey - 5*Math.sin(an - 0.5)); c.lineTo(ex - 5*Math.cos(an + 0.5), ey - 5*Math.sin(an + 0.5)); c.fill(); }
+      c.font = "bold 12px " + css("--sans"); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(t, gxc + v[0]*R*1.05 + (L < 0.15 ? 9 : 0), gyc + v[1]*R*1.05); c.textAlign = "start"; c.textBaseline = "alphabetic"; });
+    c.fillStyle = dark ? "#9fb0c0" : "#56636f"; c.beginPath(); c.arc(gxc, gyc, 2.5, 0, Math.PI*2); c.fill(); }
   // chú giải
   c.font = "11px " + css("--sans"); const lgY = h - 30;
-  c.fillStyle = dark ? "#9fb0c0" : "#56636f"; c.fillText("mũi tên = ΔX / ΔY (mm) · vòng tròn = ΔZ (mm) · vòng rỗng = tâm thiết kế · đỏ = vượt dung sai" + (LV.length > 1 ? " · màu theo sàn" : ""), 10, lgY - 3);
+  c.fillStyle = dark ? "#9fb0c0" : "#56636f"; c.fillText((LV.length > 1 ? "khung: số ΔX/ΔY/ΔZ (mm)" + (V3.ex ? " · mặt bằng sàn: mũi tên ΔX/ΔY, vòng ΔZ" : "") + " · màu theo sàn" : "mũi tên = ΔX / ΔY (mm) · vòng tròn = ΔZ (mm)") + " · vòng rỗng = tâm thiết kế · đỏ = vượt dung sai · chạm la bàn trục = về gốc", 10, lgY - 3);
   // ghi chú góc dưới
   c.font = "12px " + css("--sans"); c.fillStyle = dark ? "#9fb0c0" : "#56636f";
   c.fillText(`3D · nghiêng ${Math.round(V3.el*180/Math.PI)}°${V3.ex && LV.length > 1 ? (" · tách sàn: mặt bằng từng sàn " + (h > w ? "phía trước" : "bên phải") + " khung (Z = tầng dưới)") : ""}${typeof pickCb !== "undefined" && pickCb ? " · chạm vào nút khung để chọn" : ""}`, 10, h - 10);
@@ -186,7 +197,7 @@ function v3Station(c, pr, LV, z0, dark){
   c.font = "bold 11px " + css("--sans"); c.fillStyle = dark ? "#e6edf3" : "#1d2125"; c.fillText(String(s.id || "Trạm"), P[0] + (W/2 || 8) + 3, P[1] - 6);
 }
 // ký hiệu độ lệch kiểu 2D tại tâm thiết kế: mũi tên ΔX (theo phương X), ΔY (theo phương Y) dài cố định trên màn hình, số mm ở đầu mũi tên, vòng ΔZ có dấu
-function v3Sym(c, p, P3, LV, dark){
+function v3Sym(c, p, P3, LV, dark, txt){
   const multi = LV.length > 1, base = multi ? LV_COL[(p.lv || 0) % LV_COL.length] : (css("--dpg") || "#1d7f3f"), red = "#c0261e";
   const D = P3(p.x, p.y, p.zd), nm = typeof hideNames === "function" && hideNames() ? "" : String(p.id);
   const unit = (dx, dy)=>{ const q = P3(p.x + dx, p.y + dy, p.zd), L = Math.hypot(q[0] - D[0], q[1] - D[1]); return L < 1e-6 ? null : [(q[0] - D[0])/L, (q[1] - D[1])/L]; };
@@ -195,11 +206,16 @@ function v3Sym(c, p, P3, LV, dark){
   c.strokeStyle = dark ? "#cfd8e3" : "#56636f"; c.lineWidth = 1.2; c.beginPath(); c.arc(D[0], D[1], 5, 0, Math.PI*2); c.stroke();
   c.fillStyle = base; c.beginPath(); if(p.k){ c.moveTo(D[0], D[1] - 7); c.lineTo(D[0] - 6, D[1] + 5); c.lineTo(D[0] + 6, D[1] + 5); } else c.arc(D[0], D[1], 3.2, 0, Math.PI*2); c.fill();
   const dv = p.d; let sx = 0, sy = 0;
-  if(dv){
+  if(dv && txt){ // khung 3D nhiều sàn: ghi số ΔX/ΔY/ΔZ (mm) như ban đầu, thành phần vượt ghi đỏ
+    const parts = [[dv.na === "x" || dv.hx ? null : p.dx, dv.ox], [dv.na === "y" || dv.hy ? null : p.dy, dv.oy], [p.dh, dv.oz]];
+    c.font = "bold 11px " + css("--mono"); let x = D[0] + 7; const y = D[1] + (nm ? 8 : -6);
+    parts.forEach(([v, o], i)=>{ const t = (v == null ? "—" : mm(v)) + (i < 2 ? "/" : ""); c.fillStyle = o ? red : base; c.fillText(t, x, y); x += c.measureText(t).width; });
+  }
+  else if(dv){
     c.font = "bold 11px " + css("--mono"); c.textBaseline = "middle";
     const arrow = (u, v, over)=>{ if(!u) return; const r = Math.round(v*1000), s = r === 0 ? 1 : Math.sign(r), d = [u[0]*s, u[1]*s];
       const col = over ? red : base, A = [D[0] + d[0]*6, D[1] + d[1]*6], B = [D[0] + d[0]*AL, D[1] + d[1]*AL]; sx += d[0]; sy += d[1];
-      if(r !== 0){ c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke();
+      { c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke();
         const an = Math.atan2(d[1], d[0]); c.fillStyle = col; c.beginPath(); c.moveTo(B[0] + d[0]*4, B[1] + d[1]*4); c.lineTo(B[0] - 6*Math.cos(an - 0.45), B[1] - 6*Math.sin(an - 0.45)); c.lineTo(B[0] - 6*Math.cos(an + 0.45), B[1] - 6*Math.sin(an + 0.45)); c.fill(); }
       const t = r === 0 ? "0" : String(Math.abs(r)), tw = c.measureText(t).width, T = [B[0] + d[0]*(tw/2 + 7), B[1] + d[1]*9];
       c.fillStyle = dark ? "rgba(17,22,27,.8)" : "rgba(247,249,251,.85)"; c.fillRect(T[0] - tw/2 - 2, T[1] - 7, tw + 4, 14);
@@ -231,6 +247,9 @@ function v3Init(){
   cv.addEventListener("pointerdown", e=>{ down = {x:e.clientX, y:e.clientY, t:Date.now()}; }, true);
   const near = e=>{ const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; let b = null, bd = 34;
     (V3.nodes || []).forEach(n=>{ const d = Math.hypot(n.sx - px, n.sy - py); if(d < bd){ bd = d; b = n; } }); return b; };
+  cv.addEventListener("pointerup", e=>{ if(!down || !V3.giz) return; const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    if(Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 || Math.hypot(px - V3.giz.x, py - V3.giz.y) > V3.giz.r) return;
+    down = null; V3.el = 0.55; V3.az = -0.6; V3.zoom = 1; V3.panX = V3.panY = 0; V3.toO = true; v3Save(); v3Draw(); }, true);
   cv.addEventListener("pointerup", e=>{ if(!down || typeof pickCb === "undefined" || !pickCb) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
     if(moved > 8) return; const n = near(e); if(!n){ toast("Chạm gần một nút khung (giao trục)"); return; }
     V3.pick = {x:n.x, y:n.y, z:n.z}; V3.hover = null; pickCb(n.x, n.y); v3Draw(); }, true);

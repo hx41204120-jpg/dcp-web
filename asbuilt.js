@@ -293,10 +293,10 @@ function asBuiltSVG(X, Y){
   const G = MONO ? "#111" : "#1e9e3e", B = MONO ? "#111" : "#1f5fbf", Pp = MONO ? "#111" : "#9b30c8", red = "#d9302b", okc = "#1d7f3f", fs = MONO ? 2.7 : 2.3;
   let s = "";
   const xL = +X(ab.cols[0]), xR = +X(ab.cols[ab.cols.length-1]), yT = +Y(ab.rows[ab.rows.length-1]), yB = +Y(ab.rows[0]);
-  const T = (x, y, t, c, rot)=>`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${c}" text-anchor="middle"${rot?` transform="rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})"`:""}>${esc(t)}</text>`;
+  const T = (x, y, t, c, rot, tk)=>`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${c}" text-anchor="middle"${rot?` transform="rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})"`:""}${tk ? ` data-tx="${tk}"` : ""}>${tk ? repTx(tk, esc(t)) : esc(t)}</text>`;
   // "thực tế/chênh": chênh vượt dung sai nhịp → phần chênh tô đỏ đậm, phần thực tế giữ màu thường
-  const TM = (x, y, sg, c, rot)=>{ const {m, df} = abRound(sg), dt = `${df >= 0 ? "+" : "-"}${Math.abs(df)}`, bad = spanBad(sg);
-    return `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${c}" text-anchor="middle"${rot?` transform="rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})"`:""}>${m}/${bad ? `<tspan fill="#C0392B" font-weight="bold">${dt}</tspan>` : dt}</text>`; };
+  const TM = (x, y, sg, c, rot, tk)=>{ const {m, df} = abRound(sg), dt = `${df >= 0 ? "+" : "-"}${Math.abs(df)}`, bad = spanBad(sg);
+    return `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${c}" text-anchor="middle"${rot?` transform="rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})"`:""}${tk ? ` data-tx="${tk}"` : ""}>${tk && REP.txt && REP.txt[tk] ? esc(REP.txt[tk]) : `${m}/${bad ? `<tspan fill="#C0392B" font-weight="bold">${dt}</tspan>` : dt}`}</text>`; };
   const L = (x1,y1,x2,y2,c,w)=>`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${c}" stroke-width="${w||0.2}"/>`;
   const tk = (x,y)=>L(x-0.8, y+0.8, x+0.8, y-0.8, B, 0.25);
   const hd = (x, y, a, c, h)=>`<path d="M${x.toFixed(2)} ${y.toFixed(2)}L${(x-h*Math.cos(a-0.2)).toFixed(2)} ${(y-h*Math.sin(a-0.2)).toFixed(2)}L${(x-h*Math.cos(a+0.2)).toFixed(2)} ${(y-h*Math.sin(a+0.2)).toFixed(2)}Z" fill="${c}"/>`;
@@ -319,31 +319,31 @@ function asBuiltSVG(X, Y){
     const tw = sg=>{ const tt = abTxt(sg); return Math.max(String(tt.m).length, String(tt.d).length)*fs*0.56 + 1; };
     const stag = ch.spans.some(sg=>tw(sg) > len(sg)*0.95);
     const out = ch.dir === "h" ? (ch.side === "top" ? -1 : 1) : (ch.side === "left" ? -1 : 1);
-    const run = (list, off0, canStag, tag)=>{ const key = ch.dir + ch.side + ci + tag, off = off0 + lcN(key); let r = "", tx = "";
+    const run = (list, off0, canStag, tag)=>{ const key = lcK(ch.dir + ch.side + ci + tag), off = off0 + lcN(key); let r = "", tx = "";
       list.forEach((sg, i)=>{ const tt = abTxt(sg), small = canStag && tw(sg) > len(sg)*0.95, sh = small ? out*(i % 2 ? stagH*1.9 : stagH) : 0;
         if(ch.dir === "h"){ const x1 = +X(sg.a.tx), x2 = +X(sg.b.tx), y = ch.side === "top" ? yT - off : yB + off, xm = (x1+x2)/2;
           if(MONO){ const e = ch.side === "top" ? 1 : -1, ya = +Y(sg.a.ty), yb = +Y(sg.b.ty); r += L(x1, y - e*1.2, x1, ya - e*gp(y - ya), B, 0.13) + L(x2, y - e*1.2, x2, yb - e*gp(y - yb), B, 0.13); }
           r += L(x1,y,x2,y,B) + ends(x1,y,x2,y);
           // ô nhỏ: chữ đẩy ra ngoài hàng, có mũi tên dẫn (kiểu Q-leader) chỉ vào giữa đoạn kích thước
           if(sh){ const ty = y + sh + (out < 0 ? fs + 0.8 : -fs - 0.8); r += L(xm, ty, xm, y + (out < 0 ? -0.6 : 0.6), B, 0.15) + hd(xm, y, out < 0 ? Math.PI/2 : -Math.PI/2, B, 1.6); }
-          tx += BG(xm - tw(sg)/2, y + sh - fs - 0.6, tw(sg), 2*fs + 1.5) + TM(xm, y - 0.7 + sh, sg, G) + T(xm, y + fs + 0.4 + sh, tt.d, B); }
+          tx += BG(xm - tw(sg)/2, y + sh - fs - 0.6, tw(sg), 2*fs + 1.5) + TM(xm, y - 0.7 + sh, sg, G, false, "dm:" + key + ":" + i) + T(xm, y + fs + 0.4 + sh, tt.d, B, false, "dd:" + key + ":" + i); }
         else { const y1 = +Y(sg.a.ty), y2 = +Y(sg.b.ty), x = ch.side === "left" ? xL - off : xR + off, ym = (y1+y2)/2;
           if(MONO){ const e = ch.side === "left" ? 1 : -1, xa = +X(sg.a.tx), xb = +X(sg.b.tx); r += L(x - e*1.2, y1, xa - e*gp(x - xa), y1, B, 0.13) + L(x - e*1.2, y2, xb - e*gp(x - xb), y2, B, 0.13); }
           r += L(x,y1,x,y2,B) + ends(x,y1,x,y2);
           if(sh){ const tx0 = x + sh + (out < 0 ? fs + 0.8 : -fs - 0.8); r += L(tx0, ym, x + (out < 0 ? -0.6 : 0.6), ym, B, 0.15) + hd(x, ym, out < 0 ? 0 : Math.PI, B, 1.6); }
-          tx += BG(x + sh - fs - 0.6, ym - tw(sg)/2, 2*fs + 1.5, tw(sg)) + TM(x - 0.7 + sh, ym, sg, G, true) + T(x + fs + 0.4 + sh, ym, tt.d, B, true); } });
+          tx += BG(x + sh - fs - 0.6, ym - tw(sg)/2, 2*fs + 1.5, tw(sg)) + TM(x - 0.7 + sh, ym, sg, G, true, "dm:" + key + ":" + i) + T(x + fs + 0.4 + sh, ym, tt.d, B, true, "dd:" + key + ":" + i); } });
       s += rowG(key, ch.dir === "h" ? "y" : "x", out, r + tx); };      // chữ (kèm nền trắng) vẽ sau mọi nét của hàng → luôn nổi trên đường gióng
     run(ch.spans, off1, true, "s"); if(ch.total) run([ch.total], off1 + Math.max(6, 2*fs + 4) + (stag ? stagH*1.9 : 0), false, "t");
   });
   if(MONO) ab.diags.forEach((sg, di)=>{ const x1 = +X(sg.a.tx), y1 = +Y(sg.a.ty), x2 = +X(sg.b.tx), y2 = +Y(sg.b.ty), tt = abTxt(sg), Ln = Math.hypot(x2-x1, y2-y1); if(Ln < 1) return;
     // như bản mẫu: không kẻ đường chéo xuyên khung; mỗi góc một mũi tên dẫn từ ngoài chỉ vào góc, chữ xoay dọc theo mũi tên ở đầu a (kéo = dài / ngắn mũi dẫn)
-    const key = "d" + di, ux = (x2-x1)/Ln, uy = (y2-y1)/Ln, D = Math.max(10, 24 + lcN(key));
+    const key = lcK("d" + di), ux = (x2-x1)/Ln, uy = (y2-y1)/Ln, D = Math.max(10, 24 + lcN(key));
     s += L(x2 + ux*9, y2 + uy*9, x2, y2, Pp, 0.2) + hd(x2, y2, Math.atan2(-uy, -ux), Pp, 2.6);
     let ang = Math.atan2(uy, ux)*180/Math.PI; if(ang > 90) ang -= 180; if(ang < -90) ang += 180;
     const mx = x1 - ux*D*0.56, my = y1 - uy*D*0.56, wd = Math.max(String(tt.m).length, String(tt.d).length)*fs*0.58 + 1.2;
     s += LC[key] === "hide" ? "" : `<g data-lab="c:${key}" data-ax="d" data-u="${(-ux).toFixed(4)},${(-uy).toFixed(4)}" data-rel="${lcN(key)}">` + L(x1 - ux*D, y1 - uy*D, x1, y1, Pp, 0.2) + hd(x1, y1, Math.atan2(uy, ux), Pp, 2.6)
       + `<g transform="rotate(${ang.toFixed(2)} ${mx.toFixed(2)} ${my.toFixed(2)})">` + BG(mx - wd/2, my - fs - 0.9, wd, 2*fs + 1.9) + L(mx - wd/2, my, mx + wd/2, my, Pp, 0.2)
-      + `<text x="${mx.toFixed(2)}" y="${(my-0.7).toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${G}" text-anchor="middle">${tt.m}</text><text x="${mx.toFixed(2)}" y="${(my+fs+0.2).toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${B}" text-anchor="middle">${tt.d}</text></g></g>`; });
+      + `<text x="${mx.toFixed(2)}" y="${(my-0.7).toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${G}" text-anchor="middle" data-tx="dm:${key}">${repTx("dm:" + key, tt.m)}</text><text x="${mx.toFixed(2)}" y="${(my+fs+0.2).toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${B}" text-anchor="middle" data-tx="dd:${key}">${repTx("dd:" + key, tt.d)}</text></g></g>`; });
   else ab.diags.forEach(sg=>{ const x1 = +X(sg.a.tx), y1 = +Y(sg.a.ty), x2 = +X(sg.b.tx), y2 = +Y(sg.b.ty), tt = abTxt(sg), Ln = Math.hypot(x2-x1, y2-y1); if(Ln < 1) return;
     const ux = (x2-x1)/Ln, uy = (y2-y1)/Ln, h = 2.6, w = 0.3;
     const head = (x, y, dx, dy)=>{ const a = Math.atan2(dy, dx); return `<path d="M${x.toFixed(2)} ${y.toFixed(2)}L${(x-h*Math.cos(a-w)).toFixed(2)} ${(y-h*Math.sin(a-w)).toFixed(2)}L${(x-h*Math.cos(a+w)).toFixed(2)} ${(y-h*Math.sin(a+w)).toFixed(2)}Z" fill="${Pp}"/>`; };
@@ -356,12 +356,14 @@ function asBuiltSVG(X, Y){
   return s;
 }
 // hình học mũi dẫn đường chéo trên báo cáo (mm giấy) – để số độ lệch né mũi dẫn
+// khoá nhãn kích thước theo sàn (báo cáo tách sàn): mỗi sàn dời / ẩn / sửa riêng
+function lcK(k){ return (typeof REP_FLI !== "undefined" && REP_FLI != null ? "f" + REP_FLI + "_" : "") + k; }
 function abDiagObst(X, Y){
   if(DEVSET.style === "line" || !DEVSET.lines || DEVSET.chains === false || DEVSET.repMono === false) return [];
   const ab = asBuilt(); if(!ab) return []; const LC = REP.labC || {}, out = [];
   const seg = (xa, ya, xb, yb)=>{ const n = Math.max(2, Math.ceil(Math.hypot(xb-xa, yb-ya)/0.8)); for(let i=0;i<=n;i++){ const x = xa + (xb-xa)*i/n, y = ya + (yb-ya)*i/n; out.push([x - 0.9, y - 0.9, 1.8, 1.8]); } };
   ab.diags.forEach((sg, di)=>{ const x1 = +X(sg.a.tx), y1 = +Y(sg.a.ty), x2 = +X(sg.b.tx), y2 = +Y(sg.b.ty), Ln = Math.hypot(x2-x1, y2-y1); if(Ln < 1) return;
-    const ux = (x2-x1)/Ln, uy = (y2-y1)/Ln, key = "d" + di, v = LC[key], D = Math.max(10, 24 + (typeof v === "number" ? v : 0));
+    const ux = (x2-x1)/Ln, uy = (y2-y1)/Ln, key = lcK("d" + di), v = LC[key], D = Math.max(10, 24 + (typeof v === "number" ? v : 0));
     seg(x2, y2, x2 + ux*9, y2 + uy*9);
     if(v !== "hide") seg(x1, y1, x1 - ux*D, y1 - uy*D); });
   return out;

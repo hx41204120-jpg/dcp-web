@@ -135,7 +135,7 @@ function planSVG(rows, Wmm, Hmm){
     const kd = (!r.k || showK()) && !dvHidden(dv);   // điểm mốc K: vẽ độ lệch (sai số dư sau định vị); "Chỉ điểm vượt" → bỏ điểm đạt
     if(dv && kd && dimpro){
       // kiểu DIM PRO tại giao điểm trục thiết kế
-      const MK = repMK(), shX = tolPos() && dvS(dv,"x") && !(r.p.labHide||{}).x, shY = tolPos() && dvS(dv,"y") && !(r.p.labHide||{}).y, lab = r.p.lab || {}, labR = r.p.labR || {}, LU = 0.15*MK, MN = repNK(), IDX = pts.indexOf(r.p);   // labR: vị trí kéo trong màn xem trước PDF (mm so với nút); lab: kéo trên màn hình
+      const MK = repMK(), shX = tolPos() && dvS(dv,"x") && !(r.p.labHide||{}).x, shY = tolPos() && dvS(dv,"y") && !(r.p.labHide||{}).y, lab = r.p.lab || {}, labR = r.p.labR || {}, LU = 0.15*MK, MN = repNK(), IDX = repIdx(r.p);   // labR: vị trí kéo trong màn xem trước PDF (mm so với nút); lab: kéo trên màn hình
       const ox = +X(dv.tx), oy = +Y(dv.ty), tol = +DEVSET.tol || 10, L = 8.6*ARW_L*MK, cloudOn = DEVSET.cloud !== false;
       const dx = Math.round(dv.dx*1000), dy = Math.round(dv.dy*1000), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
       const MONO = DEVSET.repMono !== false, cA = MONO ? "#d01c1c" : "#1e9e3e";   // mũi tên đỏ
@@ -232,21 +232,30 @@ function planSVG(rows, Wmm, Hmm){
 }
 
 /* ---------- HTML báo cáo ---------- */
-// khung nhiều sàn: báo cáo tách riêng từng sàn (mỗi sàn đủ trang mặt bằng + bảng), tiêu đề ghi tên sàn
+// khung nhiều sàn: báo cáo tách riêng từng sàn – các trang MẶT BẰNG của mọi sàn đặt trước, các trang BẢNG TOẠ ĐỘ đặt sau; đánh số trang liên tục
+let REP_ALL = null, REP_FLI = null;
+function repIdx(p){ return (REP_ALL || pts).indexOf(p); }
+// chữ sửa tay trên màn xem trước (REP.txt[key]); key: fl:i tên sàn · co:i:cột toạ độ / độ lệch trong bảng · dm:/dd: chữ kích thước
+function repTx(key, def){ const o = REP.txt && REP.txt[key]; return o != null && o !== "" ? esc(o) : def; }
+function repTd(key, def, cls){ return `<td data-tx="${key}"${cls ? ` class="${cls}"` : ""}>${repTx(key, def)}</td>`; }
 function buildReportHTML(){
   const L = typeof frameLevels === "function" ? frameLevels() : null;
   if(!L || L.length < 2 || REP.byFloor === false) return buildReportHTML1();
-  const all = pts, item0 = REP.item, groups = L.map(()=>[]);
+  const all = pts, groups = L.map(()=>[]);
   all.forEach(p=>groups[levelOf(p, L)].push(p));
   const used = groups.map((g, i)=>({g, i})).filter(o=>o.g.length);
   if(used.length < 2) return buildReportHTML1();
-  let head = "", body = "";
+  let head = "", plans = [], tables = [];
   try{
-    used.forEach(({g, i})=>{ pts = g; REP.item = (item0 || "Hạng mục") + " · " + levelName(i, L);
+    REP_ALL = all;
+    used.forEach(({g, i})=>{ pts = g; REP_FLI = i;
       const h = buildReportHTML1(), b0 = h.indexOf("<body>"), b1 = h.lastIndexOf("</body>");
-      if(!head) head = h.slice(0, b0 + 6); body += h.slice(b0 + 6, b1); });
-  } finally { pts = all; REP.item = item0; }
-  return head + body + "</body></html>";
+      if(!head) head = h.slice(0, b0 + 6);
+      const secs = h.slice(b0 + 6, b1).split(/(?=<section )/).filter(x=>/^<section /.test(x));
+      if(secs.length){ plans.push(secs[0]); tables.push(...secs.slice(1)); } });
+  } finally { pts = all; REP_ALL = null; REP_FLI = null; }
+  const pages = plans.concat(tables), T = pages.length;
+  return head + pages.map((sc, k)=>sc.replace(/Trang \d+\/\d+/g, `Trang ${k + 1}/${T}`)).join("\n") + "</body></html>";
 }
 function buildReportHTML1(){
   const rows = repRows(), st = repStats(rows), hasDev = DWG.loaded && DEVSET.show;
@@ -257,7 +266,7 @@ function buildReportHTML1(){
   const plot = FORM1 ? planSVG(rows, +(FORM_PLOT.w - SIDE_W - 1.5).toFixed(1), +FORM_PLOT.h.toFixed(1)) : planSVG(rows, 400, 240);          // trang 1 chỉ có mặt bằng → khung lớn hơn
   const calTxt = CAL.T ? `${calModeName(CAL.pairs.filter(p=>p.X!=null&&p.E!=null).length)} · xoay ${dms(CAL.T.th)} · k=${CAL.T.k.toFixed(6)} · RMS ${(CAL.T.rms*1000).toFixed(1)} mm` : "Không";
   const info = (l,v)=>`<div><span>${l}</span><b>${esc(v||"—")}</b></div>`;
-  const head = (page,total)=>`<header class="hd"><div class="tt"><div class="t1">DIMENSIONAL CONTROL PRO · BÁO CÁO KIỂM TRA KÍCH THƯỚC</div><div class="t2">${esc(REP.proj||"Dự án")} — ${esc(REP.item||"Hạng mục")}</div></div>
+  const head = (page,total)=>`<header class="hd"><div class="tt"><div class="t1">DIMENSIONAL CONTROL PRO · BÁO CÁO KIỂM TRA KÍCH THƯỚC</div><div class="t2">${esc(REP.proj||"Dự án")} — ${esc(REP.item||"Hạng mục")}${REP_FLI != null ? ` · <span data-tx="fl:${REP_FLI}" class="flnm">${esc(levelName(REP_FLI))}</span>` : ""}</div></div>
     <div class="info">${info("Ngày đo", today())}${info("Máy đo", REP.inst)}${info("Bản vẽ", DWG.loaded?DWG.name:"—")}${info("Hệ toạ độ", sys)}</div>
     <div class="pg">Trang ${page}/${total}</div></header><div class="pfoot"><span>DIMENSIONAL CONTROL PRO · ${today()}</span><span>Trang ${page}/${total}</span></div>`;
   // bảng
@@ -272,18 +281,19 @@ function buildReportHTML1(){
     if(REP.groupAxis){ const g = grpKey(r), gp = ri ? grpKey(tRows[ri-1]) : undefined;
       if(ri === 0 || g !== gp){ const nm = g == null ? null : axisLabelAt("h", g/1000), yv = g == null ? "" : fmm(CAL.T ? fy(g/1000) : g/1000);
         gh = `<tr class="grp"><td colspan="${nCols}">${g == null ? "Điểm khác (không thuộc giao trục)" : `Trục ${nm ? esc(nm) : ""}${nm ? " · " : ""}Y = ${yv} mm`}</td></tr>`; } }
+    const CK = "co:" + repIdx(r.p) + ":";
     const dv = r.dv, res = r.k ? `<td class="k">${r.k}</td>` : !dv ? "<td></td>" : `<td class="${dv.ok?"ok":"bad"}">${dv.ok?"Đạt":"Vượt"}</td>`;
     return gh + `<tr${dv && !r.k && !dv.ok ? ' class="bad"' : ""}><td>${r.i}</td><td class="l">${esc(r.p.id)}</td>`
       // toạ độ thiết kế: giao 2 đường tâm → X và Y; vuông góc với 1 đường tâm → chỉ toạ độ của trục đó (X hoặc Y); còn lại trống
       + (hasDev ? (()=>{ const km = /K(\d+)/.exec(r.k || ""), kp = km && CAL.pairs[+km[1]-1];
-          if(kp && kp.X != null) return `<td>${fmm(fx(kp.X))}</td><td>${fmm(fy(kp.Y))}</td>`;               // mốc K: toạ độ thiết kế = giao điểm đã chọn trên bản vẽ
+          if(kp && kp.X != null) return repTd(CK+"tx", fmm(fx(kp.X))) + repTd(CK+"ty", fmm(fy(kp.Y)));               // mốc K: toạ độ thiết kế = giao điểm đã chọn trên bản vẽ
           if(!dv) return "<td></td><td></td>";
-          if(!dv.na) return isAxisInt(dv) ? `<td>${fmm(fx(dv.tx))}</td><td>${fmm(fy(dv.ty))}</td>` : "<td></td><td></td>";       // giao 2 đường tâm: ghi cả X, Y
+          if(!dv.na) return isAxisInt(dv) || /tâm|đỉnh/.test(dv.type) ? repTd(CK+"tx", fmm(fx(dv.tx))) + repTd(CK+"ty", fmm(fy(dv.ty))) : "<td></td><td></td>";       // giao 2 đường tâm: ghi cả X, Y
           if(!/trục/.test(dv.type)) return "<td></td><td></td>";                                                          // vuông góc với cạnh (không phải đường tâm): trống
-          return dv.na === "x" ? `<td></td><td>${fmm(fy(dv.ty))}</td>` : `<td>${fmm(fx(dv.tx))}</td><td></td>`; })() : "")       // vuông góc với 1 đường tâm: chỉ toạ độ của trục đó
-      + (CAL.T ? `<td>${fmm(r.p.E)}</td><td>${fmm(r.p.N)}</td><td>${fmm(r.p.H)}</td>` : "")
-      + `<td>${fmm(CAL.T ? fx(r.q.x) : r.q.x)}</td><td>${fmm(CAL.T ? fy(r.q.y) : r.q.y)}</td><td>${fmm(CAL.T ? zU(r.p) : r.p.H)}</td>`
-      + (hasDev ? `<td>${dv&&dv.na!=="x"?f1(dv.dx*1000):""}</td><td>${dv&&dv.na!=="y"?f1(dv.dy*1000):""}</td><td>${dv&&dv.dh!=null?f1(dv.dh*1000):""}</td><td><b>${dv?(dv.d*1000).toFixed(1):""}</b></td><td class="l">${dv?dv.type + (dv.mem ? " · " + esc(memLabel(dv.mem)) : ""):""}</td>${res}` : "")
+          return dv.na === "x" ? "<td></td>" + repTd(CK+"ty", fmm(fy(dv.ty))) : repTd(CK+"tx", fmm(fx(dv.tx))) + "<td></td>"; })() : "")       // vuông góc với 1 đường tâm: chỉ toạ độ của trục đó
+      + (CAL.T ? repTd(CK+"E", fmm(r.p.E)) + repTd(CK+"N", fmm(r.p.N)) + repTd(CK+"H", fmm(r.p.H)) : "")
+      + repTd(CK+"x", fmm(CAL.T ? fx(r.q.x) : r.q.x)) + repTd(CK+"y", fmm(CAL.T ? fy(r.q.y) : r.q.y)) + repTd(CK+"z", fmm(CAL.T ? zU(r.p) : r.p.H))
+      + (hasDev ? repTd(CK+"dx", dv&&dv.na!=="x"?f1(dv.dx*1000):"") + repTd(CK+"dy", dv&&dv.na!=="y"?f1(dv.dy*1000):"") + repTd(CK+"dh", dv&&dv.dh!=null?f1(dv.dh*1000):"") + `<td><b>${dv?(dv.d*1000).toFixed(1):""}</b></td><td class="l">${dv?dv.type + (dv.mem ? " · " + esc(memLabel(dv.mem)) : ""):""}</td>${res}` : "")
       + `</tr>`;
   }).join("");
   const thead = `<tr><th rowspan="2">STT</th><th rowspan="2">Tên điểm</th>${hasDev?'<th colspan="2">Thiết kế (mm)</th>':""}${CAL.T?'<th colspan="3">Máy bắn (mm)</th>':""}<th colspan="3">${CAL.T?"Sau set trục (mm)":"Tâm đo thực tế (mm)"}</th>${hasDev?'<th colspan="4">Độ lệch (mm)</th><th rowspan="2">So với</th><th rowspan="2">Kết quả</th>':""}</tr>
@@ -338,7 +348,7 @@ function buildReportHTML1(){
 .t1{font-size:14pt;font-weight:bold;letter-spacing:.03em;white-space:nowrap}.t2{font-size:10pt;color:#cfe6ea;margin-top:1mm}
 .info{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm 4mm;font-size:8.5pt}.info span{display:block;color:#9fd0d8;font-size:7pt;text-transform:uppercase;letter-spacing:.05em}
 .pg{font-size:9pt;text-align:right;color:#fff;font-weight:bold}
-.plot{border:0.4mm solid #6f9aa4;height:240mm;width:400mm}
+.plot{border:0.4mm solid #6f9aa4;height:240mm;width:400mm;overflow:hidden}.plot>svg{display:block;width:100%;height:100%}
 .foot{display:grid;grid-template-columns:1fr 92mm;gap:4mm;margin:0 0 4mm}
 .kpi{display:grid;grid-template-columns:repeat(8,1fr);border:0.3mm solid #8fb3bb;border-top:1mm solid #0f4c5c;background:#f4f9fa}
 .kpi div{padding:2mm 3mm;border-right:0.2mm solid #dde3e8}.kpi div:last-child{border-right:0}

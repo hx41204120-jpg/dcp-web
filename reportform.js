@@ -19,6 +19,7 @@ function formVals(nBad){
   if(!v.dwg && DWG.loaded) v.dwg = String(DWG.name || "").replace(/\.(dxf|dwg)$/i, "");
   if(!v.equip) v.equip = REP.inst || "";
   if(!v.item && REP.proj) v.item = REP.proj;
+  if(typeof REP_FLI !== "undefined" && REP_FLI != null) v.item = (v.item ? v.item + " · " : "") + levelName(REP_FLI);
   if(v.result === "auto") v.result = nBad == null ? "" : nBad > 0 ? "rej" : "acc";
   return v;
 }

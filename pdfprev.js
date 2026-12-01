@@ -3,13 +3,13 @@
 const PV = { z: 0, drag: null, undo: [] };
 // quay lại: chụp trạng thái nhãn trước mỗi thay đổi (kéo, ẩn, dời khung, tỉ lệ, đặt lại)
 function pvSnap(){ const st = {pts: pts.map(p=>[p.labR ? JSON.parse(JSON.stringify(p.labR)) : null, p.labHide ? {...p.labHide} : null, p.labTxt ? {...p.labTxt} : null]),
-  labC: JSON.parse(JSON.stringify(REP.labC || {})), pdx: REP.pdx || 0, pdy: REP.pdy || 0, scale: REP.scale, names: !!REP.names, mk: REP.mk, nk: REP.nk, page1: REP.page1};
+  labC: JSON.parse(JSON.stringify(REP.labC || {})), pdx: REP.pdx || 0, pdy: REP.pdy || 0, scale: REP.scale, names: !!REP.names, mk: REP.mk, nk: REP.nk, page1: REP.page1, txt: JSON.parse(JSON.stringify(REP.txt || {}))};
   PV.undo.push(st); if(PV.undo.length > 60) PV.undo.shift(); pvUndoUi(); }
 function pvUndoUi(){ const b = $("pvUndo"); if(b){ b.disabled = !PV.undo.length; b.textContent = PV.undo.length ? `↶ Quay lại (${PV.undo.length})` : "↶ Quay lại"; } }
 function pvUndo(){
   const st = PV.undo.pop(); if(!st){ toast("Không còn thao tác để quay lại"); return; }
   st.pts.forEach((v, i)=>{ const p = pts[i]; if(!p) return; if(v[0]) p.labR = v[0]; else delete p.labR; if(v[1]) p.labHide = v[1]; else delete p.labHide; if(v[2]) p.labTxt = v[2]; else delete p.labTxt; });
-  REP.labC = st.labC; REP.pdx = st.pdx; REP.pdy = st.pdy; REP.scale = st.scale; REP.names = st.names; REP.mk = st.mk; REP.nk = st.nk; REP.page1 = st.page1; if(PV.formUi) PV.formUi();
+  REP.labC = st.labC; REP.pdx = st.pdx; REP.pdy = st.pdy; REP.scale = st.scale; REP.names = st.names; REP.mk = st.mk; REP.nk = st.nk; REP.page1 = st.page1; REP.txt = st.txt || {}; if(PV.formUi) PV.formUi();
   try{ $("pvScale").value = REP.scale || "auto"; $("repScale").value = REP.scale || "auto"; $("pvNames").checked = !!REP.names; }catch(e){}
   pvSaveRep(); save(); pvMk(); draw(); pvUndoUi(); pvRender(true);
 }
@@ -21,6 +21,7 @@ function pvHTML(){
     [data-lab]{cursor:grab}[data-lab]:hover{filter:drop-shadow(0 0 0.5px #f07d1a) drop-shadow(0 0 0.5px #f07d1a)}
     [data-lab].pvsel{filter:drop-shadow(0 0 0.6px #1f6fd1) drop-shadow(0 0 0.6px #1f6fd1) drop-shadow(0 0 0.6px #1f6fd1)}
     [data-ed="1"] text{text-decoration:underline}
+    [data-tx]{cursor:text}td[data-tx]:hover,span[data-tx]:hover{outline:1px dashed #f07d1a;outline-offset:-1px}text[data-tx]:hover{fill-opacity:.7}
     body.pvdrag,body.pvdrag *{cursor:grabbing!important}body.pvpan,body.pvpan *{cursor:move!important}</style>`;
   return buildReportHTML().replace("</head>", css + "</head>");
 }
@@ -41,7 +42,7 @@ function pvRender(keep){
 const PV_NM = {x:"ΔX", y:"ΔY", z:"ΔZ"};
 function pvSelName(key){
   if(!key) return "";
-  if(key.startsWith("c:")) return key.slice(2).startsWith("d") ? "chữ đường chéo" : "hàng kích thước";
+  if(key.startsWith("c:")) return /^(f\d+_)?d\d/.test(key.slice(2)) ? "chữ đường chéo" : "hàng kích thước";
   const [i, k] = key.split(":"), p = pts[+i]; return p ? `${PV_NM[k]} điểm ${p.id}` : "";
 }
 function pvSelect(key){
@@ -97,6 +98,36 @@ function pvSetVal(reset){
   save(); pvRender(true);
   toast(reset || v === "" ? `Đã trả ${PV_NM[k]} điểm ${p.id} về số đo` : `Đã sửa ${PV_NM[k]} điểm ${p.id} → ${v}`, 2500);
 }
+/* Chạm để sửa chữ trên trang xem trước: tên sàn, toạ độ / độ lệch trong bảng, chữ kích thước, số độ lệch trên mặt bằng */
+const PV_COL = {tx:"X thiết kế", ty:"Y thiết kế", E:"E máy", N:"N máy", H:"H máy", x:"X thực tế", y:"Y thực tế", z:"Z thực tế", dx:"ΔX", dy:"ΔY", dh:"ΔH"};
+function pvTxName(key){
+  if(key.startsWith("lab:")) return "Sửa số " + pvSelName(key.slice(4));
+  if(key.startsWith("fl:")) return "Tên sàn " + (+key.slice(3) + 1);
+  if(key.startsWith("co:")){ const [, i, c] = key.split(":"), p = pts[+i]; return `Điểm ${p ? p.id : "?"} · ${PV_COL[c] || c}`; }
+  if(key.startsWith("dm:")) return "Chữ kích thước (thực tế/chênh)";
+  if(key.startsWith("dd:")) return "Chữ kích thước [thiết kế]";
+  return "Sửa chữ";
+}
+function pvTxEdit(key, cur){
+  let box = $("pvTx");
+  if(!box){ box = document.createElement("div"); box.id = "pvTx"; box.className = "pvtx"; box.hidden = true;
+    box.innerHTML = `<div class="pvtxc" role="dialog" aria-label="Sửa chữ"><b id="pvTxT"></b><input id="pvTxV" autocomplete="off"><div class="pvtxb"><button id="pvTxOk" class="pri">Lưu</button><button id="pvTxRs">Mặc định</button><button id="pvTxNo">Huỷ</button></div><small>Chỉ đổi chữ in trên báo cáo, không đổi số đo gốc.</small></div>`;
+    document.body.appendChild(box);
+    box.addEventListener("click", e=>{ if(e.target === box) box.hidden = true; });
+    $("pvTxNo").onclick = ()=>{ box.hidden = true; };
+    $("pvTxV").addEventListener("keydown", e=>{ e.stopPropagation(); if(e.key === "Enter") $("pvTxOk").click(); else if(e.key === "Escape") box.hidden = true; }); }
+  $("pvTxT").textContent = pvTxName(key); $("pvTxV").value = cur || "";
+  $("pvTxOk").onclick = ()=>{ box.hidden = true; pvTxSet(key, $("pvTxV").value.trim()); };
+  $("pvTxRs").onclick = ()=>{ box.hidden = true; pvTxSet(key, null); };
+  box.hidden = false; setTimeout(()=>{ try{ $("pvTxV").focus(); $("pvTxV").select(); }catch(e){} }, 30);
+}
+function pvTxSet(key, v){
+  if(key.startsWith("lab:")){ pvSelect(key.slice(4)); if(!PV.sel) return; $("pvSelVal").value = v == null ? "" : v; pvSetVal(v == null); return; }
+  pvSnap(); REP.txt = REP.txt || {};
+  if(v == null || v === "") delete REP.txt[key]; else REP.txt[key] = v.slice(0, 60);
+  pvSaveRep(); pvRender(true); if(key.startsWith("fl:")) try{ draw(); }catch(e){}
+  toast(v == null || v === "" ? "Đã trả về chữ mặc định" : "Đã sửa: " + v, 2000);
+}
 function pvStat(){
   const nP = pts.filter(p=>p.labR && Object.keys(p.labR).length).length, nH = pts.filter(p=>p.labHide && Object.keys(p.labHide).length).length;
   const C = Object.values(REP.labC || {}), nC = C.filter(v=>typeof v === "number" && v).length, nCH = C.filter(v=>v === "hide").length;
@@ -112,6 +143,7 @@ function pvZoomAt(z, cx, cy){
 }
 function pvBind(doc){
   const win = doc.defaultView, P = new Map();     // các ngón đang chạm
+  const txAt = (x, y)=>{ const el = doc.elementFromPoint(x, y); return el && el.closest ? el.closest("[data-tx]") : null; };
   const labAt = (x, y, R)=>{          // trúng nhãn, hoặc nhãn gần nhất trong 14 px (ngón tay: 26 px) – chữ nhỏ vẫn bắt được
     const el = doc.elementFromPoint(x, y), g0 = el && el.closest && el.closest("[data-lab]"); if(g0) return g0;
     let best = null, bd = R || 14;
@@ -157,11 +189,14 @@ function pvBind(doc){
   const end = (e, cancel)=>{
     P.delete(e.pointerId);
     if(PV.pinch){ if(P.size < 2) PV.pinch = null; return; }
-    if(PV.pan){ if(!PV.pan.moved) pvSelect(PV.pan.tap && !cancel ? PV.pan.tap.dataset.lab : null); PV.pan = null; doc.body.classList.remove("pvpan"); return; }
+    if(PV.pan){ const pp = PV.pan; PV.pan = null; doc.body.classList.remove("pvpan");
+      if(!pp.moved && !cancel){ const t = txAt(pp.p0[0], pp.p0[1]); if(t){ pvTxEdit(t.dataset.tx, t.textContent.trim()); return; } }
+      if(!pp.moved){ const lab = pp.tap && !cancel ? pp.tap.dataset.lab : null; pvSelect(lab); if(lab && !lab.startsWith("c:") && PV.sel) pvTxEdit("lab:" + lab, pp.tap.dataset.val || ""); } return; }
     const D = PV.drag; if(!D) return; PV.drag = null; doc.body.classList.remove("pvdrag"); D.g.classList.remove("pvsel");
     if(cancel){ D.g.removeAttribute("transform"); return; }
     const key = D.g.dataset.lab;
-    if(!D.moved){ pvSelect(key); return; }          // chạm / bấm = chọn (không xoá)
+    if(!D.moved){ pvSelect(key); const t = txAt(D.p0[0], D.p0[1]);          // chạm / bấm = chọn (không xoá); chạm đúng chữ → hộp sửa chữ
+      if(t) pvTxEdit(t.dataset.tx, t.textContent.trim()); else if(!key.startsWith("c:")) pvTxEdit("lab:" + key, D.g.dataset.val || ""); return; }
     pvSnap(); PV.sel = key;
     if(D.isC){ const k = key.slice(2); REP.labC = REP.labC || {};
       { const dv = D.ax === "y" ? D.d[1]*D.out : D.ax === "x" ? D.d[0]*D.out : (D.d[0]*D.u[0] + D.d[1]*D.u[1]);
