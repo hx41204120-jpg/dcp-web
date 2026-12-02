@@ -664,7 +664,7 @@ body.v3on .tolbar,body.v3on .hud{display:none!important}
 body.mob-ui .mobmenu{display:inline-flex;align-items:center;justify-content:center;width:40px;height:38px;padding:0;font-size:24px;line-height:1;background:none;border:0;color:inherit;flex:none}
 body.mob-ui .rail{display:none!important}
 body.mob-ui .hud{display:none}
-body.mob-ui .zoombar{top:10px;bottom:auto;right:8px;gap:7px;z-index:7}
+body.mob-ui .zoombar{top:10px;bottom:auto;right:8px;gap:7px;z-index:7;flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-end;max-height:calc(100% - 124px)}  /* 1.38.1: màn đo thấp (bảng dưới đang mở) → nút xếp sang cột thứ 2, không đè nút ĐO */
 body.mob-ui .zoombar button{width:48px;height:48px;font-size:22px;border-radius:9px;background:linear-gradient(#fafafa,#d9dde1);color:#333;border:1.5px solid #8a9096;box-shadow:0 2px 4px rgba(0,0,0,.25)}
 :root[data-theme=dark] body.mob-ui .zoombar button{background:linear-gradient(#3a434c,#262d34);color:#e6edf3;border-color:#56606a}
 body.mob-ui .zoombar .zmob{display:flex;align-items:center;justify-content:center}
@@ -719,7 +719,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.38.0</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.38.1</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -867,6 +867,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
           <option value="GET/M/WI11/WI21/WI22/WI31/WI81/WI82/WI83" selected>Đo + toạ độ (GET/M … WI81/82/83)</option>
           <option value="GET/M/WI11/WI21/WI22/WI31/WI87/WI88">Đo góc + cạnh (GET/M … WI31)</option>
           <option value="GET/I/WI11/WI21/WI22/WI31/WI81/WI82/WI83">Lấy kết quả vừa đo (GET/I)</option>
+          <option value="GEOCOM">GeoCOM (Nova TM60 / MS60 / TS60 – Captivate)</option>
         </select></div>
       <div class="row"><label for="autoNum">Đánh số</label>
         <label class="chk"><input type="checkbox" id="autoNum" checked> App tự tăng khi Đo từ app</label></div>
@@ -1245,7 +1246,8 @@ function toPoint(r){
 }
 function handleLine(line){
   log("« " + line);
-  const t = line.trim();
+  const t = line.trim(); GC.rx = Date.now();
+  if(/^%R1P,/.test(t)){ gcReply(t); return; }
   if(t==="?"){ log("  (máy xác nhận lệnh)"); return; }
   if(/^@[WE]\d+/.test(t)){
     const code = t.slice(1);
@@ -1674,10 +1676,54 @@ function measure(){
   const cmd = $("measCmd").value;
   const t0 = measPending = Date.now();
   measSt("Đang gửi lệnh đo…");
+  if(cmd === "GEOCOM"){ gcMeasure(t0); return; }
   log("» " + cmd); bridge.write(cmd + "\r\n");
+  // máy không phản hồi gì với lệnh GSI (Nova TM60/MS60… chỉ nghe GeoCOM) → thử GeoCOM, máy trả lời thì tự chuyển sang GeoCOM
+  setTimeout(()=>{ if(measPending === t0 && GC.rx < t0) gcProbe(t0); }, 4000);
   setTimeout(()=>{ if(measPending === t0) measSt("Đang đo – chờ máy trả kết quả…"); }, 500);
   setTimeout(()=>{ if(measPending === t0) measSt("Máy chưa trả kết quả – kiểm tra gương / kết nối rồi bấm Đo lại", "bad", 5000); }, 30000);
 }
+/* ---------- GeoCOM (ASCII RPC) cho Nova TM60 / MS60 / TS60, Captivate: kết nối GeoCOM qua Bluetooth ----------
+   Đo: TMC_DoMeasure (2008) → TMC_GetCoordinate (2082) [chế độ toạ độ] hoặc TMC_GetSimpleMea (2108) [chế độ góc-cạnh]
+   Kết quả đổi thành dòng GSI-16 rồi đưa vào handleLine() → mọi xử lý (bắn 2 lần, độ lệch, ghi điểm…) giữ nguyên. */
+const GC = { rx: 0, q: [], t0: 0 };
+const GC_ERR = {1283:"độ chính xác không đảm bảo", 1284:"chưa đo cạnh – chỉ có góc", 1285:"không đo được cạnh", 1288:"chưa đo cạnh", 8704:"ATR không tìm thấy gương", 8710:"ATR: nhiều gương / không bắt được", 3077:"máy đang bận", 2:"lệnh không hỗ trợ", 1:"lỗi lệnh"};
+function gcSend(code, args, cb){ const c = `%R1Q,${code}:${args || ""}`; GC.q.push({code, cb}); log("» " + c); bridge.write(c + "\r\n"); }
+function gcReply(t){
+  const m = t.match(/^%R1P,(\d+),\d+:(.*)$/); const it = GC.q.shift(); if(!m || !it) return;
+  const v = m[2].split(","), rc = +v[0], ok = +m[1] === 0;
+  if(it.cb) it.cb(ok ? rc : +m[1], v.slice(1));
+}
+function gcFail(rc, t0){ const why = GC_ERR[rc] || ""; log(`  GeoCOM lỗi ${rc}${why ? ": " + why : ""}`); if(measPending === t0){ measPending = 0; measSt(`Máy báo lỗi ${rc}${why ? ": " + why : ""}`, "bad", 5000); } }
+function gcProbe(t0){
+  log("  Máy chưa phản hồi lệnh GSI – thử GeoCOM…"); measSt("Thử giao thức GeoCOM…");
+  GC.q = []; gcSend(0, "", rc=>{ if(measPending !== t0) return;
+    $("measCmd").value = "GEOCOM"; try{ localStorage.setItem("ts16_measCmd", "GEOCOM"); }catch(e){}
+    log("  Máy trả lời GeoCOM → đã chuyển Lệnh đo sang GeoCOM"); toast("Máy dùng GeoCOM – đã tự chuyển, đang đo…", 3000); gcMeasure(t0); });
+}
+function gcMeasure(t0){
+  GC.q = []; measSt("Đang đo (GeoCOM)…");
+  setTimeout(()=>{ if(measPending === t0) measSt("Đang đo – chờ máy trả kết quả…"); }, 800);
+  setTimeout(()=>{ if(measPending === t0) measSt("Máy chưa trả kết quả – kiểm tra GeoCOM trên máy đã chọn cổng Bluetooth, gương / kết nối rồi bấm Đo lại", "bad", 6000); }, 30000);
+  const id = String(($("nextId") && $("nextId").value) || pts.length + 1).slice(0, 16);
+  const w = (wi, v, f = 10000)=>`${wi}..06${v < 0 ? "-" : "+"}${String(Math.round(Math.abs(v)*f)).padStart(16, "0")}`;
+  const wa = (wi, rad)=>{ const d = ((rad*180/Math.PI) % 360 + 360) % 360; return `${wi}.103+${String(Math.round(d*1e5)).padStart(16, "0")}`; };
+  gcSend(2008, "1,1", rc=>{                     // TMC_DoMeasure(TMC_DEF_DIST, TMC_AUTO_INC)
+    if(measPending !== t0) return; if(rc !== 0){ gcFail(rc, t0); return; }
+    if($("mode").value === "coord"){
+      gcSend(2082, "5000,1", (rc2, v)=>{         // TMC_GetCoordinate(WaitTime, TMC_AUTO_INC) → E, N, H, …
+        if(measPending !== t0) return; if((rc2 !== 0 && rc2 !== 1283) || v.length < 3){ gcFail(rc2, t0); return; }
+        handleLine(`*110001+${id.padStart(16, "0")} ${w("81", +v[0])} ${w("82", +v[1])} ${w("83", +v[2])}`); });
+    } else {
+      gcSend(2108, "5000,1", (rc2, v)=>{         // TMC_GetSimpleMea → Hz, V (rad), cạnh xiên (m)
+        if(measPending !== t0) return; if((rc2 !== 0 && rc2 !== 1283) || v.length < 3){ gcFail(rc2, t0); return; }
+        handleLine(`*110001+${id.padStart(16, "0")} ${wa("21", +v[0])} ${wa("22", +v[1])} ${w("31", +v[2])}`); });
+    }
+  });
+}
+function gcStation(){ gcSend(2009, "", (rc, v)=>{ if(rc !== 0 || v.length < 3){ gcFail(rc, 0); return; }   // TMC_GetStation → E0, N0, H0, Hi
+  const w = (wi, x)=>`${wi}..06${x < 0 ? "-" : "+"}${String(Math.round(Math.abs(x)*10000)).padStart(16, "0")}`;
+  handleLine(`*${w("84", +v[0])} ${w("85", +v[1])} ${w("86", +v[2])}`); }); }
 /* Tăng tên điểm: P12→P13, A009→A010, 99→100, TIM→TIM1 */
 function incId(id){
   id = String(id||"");
@@ -1688,7 +1734,7 @@ function incId(id){
 }
 function setNextId(v){ $("nextId").value = v; try{ localStorage.setItem("ts16_nextId", v); }catch(e){} if(typeof remotePushInfo === "function") remotePushInfo(); }
 function pushIdToInstrument(id){
-  if(!bridge || state!=="on") return;
+  if(!bridge || state!=="on" || $("measCmd").value === "GEOCOM") return;
   id = String(id).slice(0,16);
   const cmd = "PUT/11....+" + id.padStart(16,"0") + " ";
   setTimeout(()=>{ log("» " + cmd + " (đặt số điểm tiếp trên máy)"); bridge.write(cmd + "\r\n"); }, 400);
@@ -1700,7 +1746,7 @@ $("nextId").addEventListener("change", ()=>{ setNextId($("nextId").value.trim()|
   $(id).addEventListener("change",()=>{ try{ localStorage.setItem("ts16_"+id,$(id).checked?"1":"0"); }catch(e){} });
 });
 $("btnMeas").onclick = measure;
-$("btnStation").onclick = ()=>{ if(!bridge || state!=="on"){ log("Chưa kết nối máy."); return; } const c = "GET/I/WI84/WI85/WI86"; log("» " + c + " (lấy toạ độ trạm)"); bridge.write(c + "\r\n"); };
+$("btnStation").onclick = ()=>{ if(!bridge || state!=="on"){ log("Chưa kết nối máy."); return; } if($("measCmd").value === "GEOCOM"){ log("» GeoCOM: lấy toạ độ trạm"); gcStation(); return; } const c = "GET/I/WI84/WI85/WI86"; log("» " + c + " (lấy toạ độ trạm)"); bridge.write(c + "\r\n"); };
 document.addEventListener("keydown", e=>{ if(e.key==="F9"){ e.preventDefault(); measure(); }});
 try{ const v=localStorage.getItem("ts16_measCmd"); if(v) $("measCmd").value=v; }catch(e){}
 $("measCmd").onchange = ()=>{ try{ localStorage.setItem("ts16_measCmd",$("measCmd").value); }catch(e){} };
