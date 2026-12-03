@@ -71,9 +71,9 @@ const HOME_TABS = [
     H_("Từ file & bản vẽ"),
     ["dwg","Bản vẽ DXF / DWG", click("btnDwgOpen")], ["gsi","Nạp file GSI", ()=>gsiImportOpen()],
     ["grid","Khung lưới trục", ()=>fpGrid()], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
-  {id:"cal", name:"② Thiết lập toạ độ", icon:"refline", tiles:[
-    ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["resect","Giao hội nghịch", click("btnResPanel")],
-    ["member","Cấu kiện ống / hộp", click("btnMemPanel")]]},
+  {id:"cal", name:"② Chọn chế độ", icon:"refline", tiles:[
+    ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["resect","Nội suy tâm", ()=>ctrPage()], ["resect","Giao hội nghịch", click("btnResPanel")],
+    ["member","Cấu kiện hộp", click("btnMemPanel")]]},
   {id:"out", name:"③ Kết quả", icon:"plan", tiles:[
     ["plan","Mặt bằng sai số", ()=>fsvOpen("plan"), true], ["data","Số liệu điểm đo", ()=>fsvOpen("data")], ["coords","Toạ độ trước / sau xét trục", ()=>fsvOpen("coords")],
     ["straight","Độ thẳng trục", ()=>fsvOpen("straight")], ["frame","Kích thước & đường chéo", ()=>fpDims()], ["frame","Đường chéo (K / tuỳ chọn)", ()=>diagPage()], ["meas","Bắn 2 lần (X rồi Y)", ()=>twoPage()]]},

@@ -46,7 +46,7 @@ function mmMain(){
   return mmPage("Menu chính", ()=>`Job: ${(typeof jobTitle === "function" && document.getElementById("jobName").textContent) || "—"} · ${pts.length} điểm`, ()=>[
     ["job", "jobOpen", "Jobs", mmKeep(jobPage)],
     ["dev", "conn", "Thiết bị", mmKeep(devPage), false, state === "on" ? "●" : ""],
-    ["cal", "cal4", "Định vị 2P / 4P", mmKeep(()=>lpOpen(mmCal())), false, CAL.T ? "✓" : ""],
+    ["cal", "cal4", "Chọn chế độ", mmKeep(()=>lpOpen(mmCal())), false, CAL.T ? "✓" : ""],
     ["meas", "meas", "Đo điểm", mmGo(()=>{}), true],
     ["dwg", "dwg", "Bản vẽ", mmKeep(()=>lpOpen(mmDwg()))],
     ["plist", "data", "Danh sách điểm", mmKeep(plistPage), false, pts.length ? String(pts.length) : ""],
@@ -57,10 +57,11 @@ function mmMain(){
     ["sim", "sim", "Giả lập bắn", mmGo(()=>$("btnSimPanel").click())],
     ["about", "guide", "Về & kích hoạt", mmKeep(()=>aboutOpen()), false, ls && !ls.on ? "!" : ""]]);
 }
-function mmCal(){ return mmPage("Định vị hệ toạ độ", "Reference Line · 4 Point · trạm máy", ()=>[
+function mmCal(){ return mmPage("Chọn chế độ", "Reference Line · 4 Point · Nội suy tâm · trạm máy", ()=>[
   ["ref", "refline", "Reference Line", mmGo(()=>$("btnCal2").click())], ["c4", "cal4", "4 Point", mmGo(()=>$("btnCal4").click())],
   ["res", "resect", "Giao hội nghịch", mmGo(()=>$("btnResPanel").click())], ["st", "station", "Trạm máy", mmKeep(()=>fpStation())],
-  ["mem", "member", "Cấu kiện ống / hộp", mmGo(()=>$("btnMemPanel").click())], ["prism", "prism", "Gương & offset", mmGo(()=>$("btnMemPanel").click())]]); }
+  ["ctr", "resect", "Nội suy tâm", mmKeep(()=>ctrPage()), false, CTR.on ? "●" : ""],
+  ["mem", "member", "Cấu kiện hộp", mmGo(()=>$("btnMemPanel").click())], ["prism", "prism", "Gương & offset", mmGo(()=>$("btnMemPanel").click())]]); }
 function mmDwg(){ return mmPage("Bản vẽ & dữ liệu", DWG.loaded ? DWG.name : "chưa mở bản vẽ", ()=>[
   ["dwg", "dwg", "Mở DXF / DWG", mmGo(()=>$("btnDwgOpen").click())], ["grid", "grid", "Khung lưới trục", mmKeep(()=>fpGrid())],
   ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())], ["gsi", "gsi", "Nạp file GSI", mmGo(()=>gsiImportOpen())],

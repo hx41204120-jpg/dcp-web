@@ -375,6 +375,7 @@ const tolPos = ()=>DEVSET.posOn !== false, tolZ = ()=>DEVSET.zOn !== false, tolO
 function dvHidden(dv){ return tolOnlyBad() && dv && dv.ok; }       // "Chỉ điểm vượt": ẩn mũi tên, số, vòng ΔZ của điểm đạt
 function deviation(p){
   if(!DWG.loaded || !DEVSET.show) return null;
+  if(p.ctrOf || p._ctrIn) return null;          // điểm bề mặt ống dùng cho Nội suy tâm: không tính độ lệch riêng (tâm nội suy mới là điểm kiểm tra)
   if(p._dv === DEVVER) return p._dev;
   const q = disp(p), m = p.mem || null;
   let tgt = null, type = "", cx = q.x, cy = q.y, shift = 0;
@@ -581,6 +582,7 @@ function dwgDrawOver(){
   });
   // bắn 2 lần: lần 1 đang chờ (lấy X) + 2 phát gốc của điểm ghép gần nhất
   if(typeof TWO !== "undefined") twoDraw2D(acc);
+  if(typeof CTR !== "undefined") ctrDraw2D();
   if(typeof TR !== "undefined" && TR.on){ trimDrawHover(); return; }
   // điểm bắt khi chọn trên bản vẽ
   if(pickCb && pickHover){

@@ -129,7 +129,7 @@ button:disabled{opacity:.45;cursor:default}
 .ucsrow input{width:80px;padding:4px 6px;font:12px var(--mono)}
 .calrow input,.calrow select{padding:4px 6px;font:12px var(--mono);min-width:0;width:100%}
 .calrow button{padding:4px 8px}
-body.picking #calPanel,body.picking #simPanel,body.picking #fpan,body.picking #last,body.picking #lp,body.picking #pds{opacity:.18;pointer-events:none;transition:opacity .15s}
+body.picking #calPanel,body.picking #simPanel,body.picking #ctrBar,body.picking #flBar,body.picking #fpan,body.picking #last,body.picking #lp,body.picking #pds{opacity:.18;pointer-events:none;transition:opacity .15s}
 .calrow .ptsel{display:flex;gap:3px;min-width:0}.calrow .ptsel select{flex:1}.calrow .ptsel button{padding:2px 7px;font-size:15px;line-height:1}
 .calrow .res{font:12px var(--mono);text-align:right}
 .ok{color:var(--ok)} .bad{color:var(--bad)}
@@ -704,6 +704,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input,body.mob-ui .fpan:not(.dock) .fpbody 
 .flbar[hidden]{display:none}.flbar button{min-height:36px;padding:0 10px;font-size:15px}.flbar .flnm{font-weight:700;border-width:2px;background:var(--bg)}
 .flbar .flst{font-size:13px;color:var(--muted);flex-basis:100%;text-align:center}.flbar .ok{color:var(--ok)}.flbar .bad{color:var(--bad)}
 body.mob-ui .flbar{bottom:122px}
+.flbar.ctrbar{top:56px;bottom:auto;border-color:#d97706;border-width:2px}body.mob-ui .flbar.ctrbar{top:54px;bottom:auto;left:8px;right:62px;width:auto;max-width:none;margin:0;justify-content:flex-start;gap:5px;padding:5px 7px}body.mob-ui .flbar.ctrbar button{min-height:34px;padding:0 8px;font-size:14px}body.mob-ui .flbar.ctrbar .flst{text-align:left;font-size:12.5px}.ctrset{display:flex;flex-direction:column;gap:10px}.ctrset label{display:flex;flex-direction:column;gap:4px;font-weight:600}.ctrset p{margin:0;color:var(--muted);font-size:14px}
 body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--accent)}
 .twoinfo{margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(217,119,6,.12);font-size:13px}.twoinfo.wait{background:rgba(217,119,6,.25)}
 .ph-and{display:none}html.android .ph-and{display:block}html.android .ph-rw,html.android .ph-win{display:none!important}
@@ -719,12 +720,12 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.38.1</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.39.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
   <button class="chip" id="jobName" title="Job hiện tại">Chưa đặt tên job</button>
-  <button class="chip" id="chipCal" title="Định vị hệ toạ độ: Reference Line / 4 Point">Chưa định vị</button>
+  <button class="chip" id="chipCal" title="Chọn chế độ: Reference Line / 4 Point / Nội suy tâm">Chưa định vị</button>
   <button class="chip" id="chipDwg" title="Bản vẽ DWG/DXF">Chưa có bản vẽ</button>
   <button class="chip" id="chipMem" title="Cấu kiện &amp; offset gương cho điểm bắn tiếp">Bắn tâm</button>
   <button class="chip" id="chipOff" title="Offset gương (khoảng tâm gương → mặt cấu kiện) – bấm để đổi">Offset gương 85 mm</button>
@@ -972,9 +973,9 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
     <div class="row"><label for="cadMono">Màu</label><label class="chk"><input type="checkbox" id="cadMono"> Một màu (bỏ màu gốc)</label></div>
   </section>
   <section>
-    <h3>Định vị hệ toạ độ</h3>
+    <h3>Chọn chế độ</h3>
     <div class="state" id="calState">Chưa định vị</div>
-    <div class="btns"><button id="btnResPanel" class="primary">Giao hội nghịch</button><button id="btnCal2">Reference Line</button><button id="btnCal4">Định vị 4 Point</button><button id="btnCalShow">Bảng định vị</button><button id="btnCalClear">Bỏ định vị</button></div>
+    <div class="btns"><button id="btnResPanel" class="primary">Giao hội nghịch</button><button id="btnCtr" type="button" onclick="ctrPage()">Nội suy tâm</button><button id="btnCal2">Reference Line</button><button id="btnCal4">Định vị 4 Point</button><button id="btnCalShow">Bảng định vị</button><button id="btnCalClear">Bỏ định vị</button></div>
   </section>
   <section>
     <h3>Độ lệch</h3>
@@ -1147,6 +1148,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <script src="license.js"></script>
 <script src="mobui.js"></script>
 <script src="view3d.js"></script>
+<script src="ctr.js"></script>
 <script src="tolbar.js"></script>
 <script>
 "use strict";
