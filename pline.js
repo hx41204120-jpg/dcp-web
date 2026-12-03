@@ -13,6 +13,14 @@ const PL_COL = ["#1d6fd1", "#d97706", "#7b3fb5", "#0f9d8a", "#c2185b", "#6d4c41"
 function plGeom(l){ const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, L = Math.hypot(dx, dy) || 1e-9; return {ux: dx/L, uy: dy/L, nx: -dy/L, ny: dx/L, L}; }
 function plSegs(l){ let c = 0; return (l.segs || []).map((s, i)=>{ const o = {i, d: +s.d || 0, L: +s.L || 0, c0: c, c1: c + (+s.L || 0), note: s.note || ""}; c = o.c1; return o; }); }
 function plSegAt(l, ch){ const S = plSegs(l); if(!S.length) return null; return S.find(s=>ch >= s.c0 - 1e-6 && ch <= s.c1 + 1e-6) || (ch < 0 ? S[0] : S[S.length-1]); }
+// chiều dài ống = max(khoảng cách Điểm 1–2, tổng các đoạn); điểm cuối theo chiều dài đó
+function plLen(l){ const g = plGeom(l), S = plSegs(l); return Math.max(g.L, S.length ? S[S.length-1].c1 : 0); }
+function plEnd(l){ const g = plGeom(l), L = plLen(l); return {x: l.a.x + g.ux*L, y: l.a.y + g.uy*L}; }
+// cao độ tâm chuẩn tại chainage (hệ zU); 2 đầu không có cao độ → z0 (cao độ chuẩn của khung / điểm đo)
+function plZc(l, ch, z0){ const g = plGeom(l); if(l.a.H == null || l.b.H == null) return z0 || 0;
+  let za = l.a.H - zBase(), zb = l.b.H - zBase();
+  if(l.kind === "pipe" && l.topEnds !== false){ const s0 = plSegAt(l, 0), s1 = plSegAt(l, g.L); za -= (s0 ? s0.d : 0)/2000; zb -= (s1 ? s1.d : 0)/2000; }
+  return za + (zb - za)*(ch / g.L); }
 function plMaxR(l){ const S = plSegs(l); return S.length ? Math.max(...S.map(s=>s.d))/2000 : 0; }
 
 // độ lệch của điểm đo so với đường / ống gần nhất (null nếu không thuộc đường nào)
@@ -22,7 +30,7 @@ function plDev(p){
   PLN.list.forEach((l, li)=>{
     const g = plGeom(l), vx = q.x - l.a.x, vy = q.y - l.a.y, ch = vx*g.ux + vy*g.uy, e = vx*g.nx + vy*g.ny;
     const reach = l.kind === "pipe" ? plMaxR(l) + 0.15 : Math.abs((+l.off || 0)/1000) + 0.15;
-    if(ch < -0.2 || ch > g.L + 0.2 || Math.abs(e) > reach) return;
+    if(ch < -0.2 || ch > plLen(l) + 0.2 || Math.abs(e) > reach) return;
     if(!best || Math.abs(e) < Math.abs(best.e)) best = {l, li, g, ch, e};
   });
   if(!best) return null;
@@ -68,9 +76,13 @@ function plDraw2D(){
       const S = plSegs(l), joints = [0].concat(S.map(x=>x.c1)), R = plMaxR(l);
       joints.forEach(ch=>{ const a = P(ch, R + 0.05), b = P(ch, R + 0.05 + 18/s); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); const t = P(ch, R + 0.05 + 24/s); ctx.textAlign = "center"; ctx.fillText("Ch " + ch.toFixed(3), t[0], t[1]); ctx.textAlign = "start"; });
     }
-    // đường tâm / đường chuẩn + offset
-    ctx.strokeStyle = l.kind === "pipe" ? "#9aa1a8" : css("--fg"); ctx.lineWidth = l.kind === "pipe" ? 1.4 : 2.4; ctx.setLineDash(l.kind === "pipe" ? [14, 4, 3, 4] : []);
-    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+    // đường thẳng tâm ống (suốt chiều dài ống) / đường chuẩn + offset
+    const E = P(plLen(l), 0);
+    ctx.strokeStyle = l.kind === "pipe" ? "#e1442f" : css("--fg"); ctx.lineWidth = 2.4; ctx.setLineDash(l.kind === "pipe" ? [16, 5, 3, 5] : []);
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(E[0], E[1]); ctx.stroke(); ctx.setLineDash([]);
+    if(l.kind === "pipe"){ ctx.strokeStyle = "#e1442f"; ctx.lineWidth = 2;
+      [0].concat(plSegs(l).map(x=>x.c1)).forEach(ch=>{ const q = P(ch, 0); ctx.beginPath(); ctx.moveTo(q[0] - 7, q[1]); ctx.lineTo(q[0] + 7, q[1]); ctx.moveTo(q[0], q[1] - 7); ctx.lineTo(q[0], q[1] + 7); ctx.stroke(); });
+      const mq = P(plLen(l)/2, 0); ctx.fillStyle = "#e1442f"; ctx.font = "bold 12px " + css("--sans"); ctx.fillText("tâm ống", mq[0] + 6, mq[1] - 6); }
     if(l.kind !== "pipe" && +l.off){ const o = (+l.off)/1000, a = P(0, o), b = P(g.L, o); ctx.strokeStyle = "#f07d1a"; ctx.lineWidth = 2; ctx.setLineDash([9, 5]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
     ctx.setLineDash([]);
     [[A, "1"], [B, "2"]].forEach(([q, t])=>{ ctx.fillStyle = "#f07d1a"; ctx.beginPath(); ctx.arc(q[0], q[1], 7, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = css("--fg"); ctx.font = "bold 12px " + css("--sans"); ctx.fillText(`${l.name || (l.kind === "pipe" ? "Ống" : "Đường")} · ${t}`, q[0] + 9, q[1] - 9); });

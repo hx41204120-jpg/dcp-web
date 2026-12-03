@@ -56,6 +56,7 @@ function v3Draw(){
   const ext = (x, y)=>{ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; };
   for(let i = 0; i < S.length && i < 400000; i += 4){ ext(S[i], S[i+1]); ext(S[i+2], S[i+3]); }
   P.forEach(p=>ext(p.x, p.y));
+  if(typeof PLN !== "undefined") PLN.list.forEach(l=>{ ext(l.a.x, l.a.y); ext(l.b.x, l.b.y); const e = plEnd(l); ext(e.x, e.y); });
   if(!isFinite(x0)){ x0 = -5; x1 = 5; y0 = -5; y1 = 5; }
   const LV0 = v3Levels(z0), zspan = LV0[LV0.length-1] - LV0[0];
   // tách sàn: khung 3D giữ nguyên, mỗi sàn trải thành mặt bằng phẳng ở tầng dưới cùng (Z=0), xếp hàng theo phương X bên cạnh khung
@@ -109,6 +110,7 @@ function v3Draw(){
   for(let i = 0; i < I.length && i < 20000; i += 2) LV.forEach(lz=>{ const q = pr(I[i], I[i+1], lz); V3.nodes.push({x:I[i], y:I[i+1], z:lz, sx:q[0], sy:q[1]}); });
   if(typeof pickCb !== "undefined" && pickCb){ c.fillStyle = dark ? "rgba(255,193,7,.55)" : "rgba(180,83,9,.45)"; V3.nodes.forEach(n=>{ c.beginPath(); c.arc(n.sx, n.sy, 4, 0, Math.PI*2); c.fill(); });
     if(V3.hover){ const q = pr(V3.hover.x, V3.hover.y, V3.hover.z); c.strokeStyle = "#ff8f00"; c.lineWidth = 3; c.beginPath(); c.arc(q[0], q[1], 11, 0, Math.PI*2); c.stroke(); } }
+  if(typeof v3Pipes === "function") v3Pipes(c, pr, z0, dark);
   v3Dims(c, pr, LV, z0, dark);
   v3Station(c, pr, LV, z0, dark);
   // mốc K đã gán
@@ -265,6 +267,24 @@ function flBar(L){
   b.innerHTML = `<button type="button" data-f="p" aria-label="Sàn dưới">◀</button><button type="button" class="flnm" data-f="nm" style="color:${col};border-color:${col}" title="Chạm để đổi tên sàn (in vào báo cáo)">${esc(levelName(FL.cur, L))} <span aria-hidden="true">✎</span></button><button type="button" data-f="n" aria-label="Sàn trên">▶</button>`
     + `<span class="flst">${P.length} điểm${n ? ` · <b class="ok">Đạt ${ok}</b> · <b class="${bad ? "bad" : "ok"}">Vượt ${bad}</b> · lớn nhất ${(mx*1000).toFixed(1)} mm` : ""}</span>`;
   b.hidden = false;
+}
+// ống / đường người dùng vẽ (Bản vẽ › Vẽ ống / Vẽ đường thẳng) trong 3D: vòng mặt cắt ở mỗi mối nối + 4 đường sinh + đường tâm
+function v3Pipes(c, pr, z0, dark){
+  if(typeof PLN === "undefined" || !PLN.list.length) return;
+  PLN.list.forEach(l=>{
+    const g = plGeom(l), S = plSegs(l), zc = ch=>plZc(l, ch, z0);
+    const P = (ch, h, v)=>pr(l.a.x + g.ux*ch + g.nx*h, l.a.y + g.uy*ch + g.ny*h, zc(ch) + v);
+    const line = (a, b)=>{ c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); };
+    if(l.kind === "pipe"){
+      S.forEach((s, k)=>{ const r = s.d/2000, col = PL_COL[k % PL_COL.length];
+        c.strokeStyle = col; c.lineWidth = 1.8; c.setLineDash([]);
+        [s.c0, s.c1].forEach(ch=>{ c.beginPath(); for(let i = 0; i <= 32; i++){ const t = i/32*Math.PI*2, q = P(ch, r*Math.cos(t), r*Math.sin(t)); if(i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); } c.stroke(); });
+        c.globalAlpha = 0.8; [[r, 0], [-r, 0], [0, r], [0, -r]].forEach(([h, v])=>line(P(s.c0, h, v), P(s.c1, h, v))); c.globalAlpha = 1;
+        const m = P((s.c0 + s.c1)/2, 0, r); c.fillStyle = col; c.font = "bold 12px " + css("--sans"); c.fillText(`Ø${s.d}`, m[0] + 4, m[1] - 6); });
+    }
+    const e = plLen(l); c.strokeStyle = "#e1442f"; c.lineWidth = 2.4; c.setLineDash([12, 4, 3, 4]); line(P(0, 0, 0), P(e, 0, 0)); c.setLineDash([]);
+    const t = P(0, 0, 0); c.fillStyle = "#e1442f"; c.font = "bold 12px " + css("--sans"); c.fillText((l.name || "") + " · tâm", t[0] + 6, t[1] - 6);
+  });
 }
 function v3Init(){
   const cv = $("cv3"); if(!cv) return;
