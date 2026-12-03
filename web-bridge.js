@@ -148,7 +148,18 @@
   };
   document.documentElement.classList.add("web");
   // ứng dụng ngoại tuyến (mở được khi không có mạng sau lần đầu)
-  if("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+  // Cập nhật bản mới: luôn hỏi sw.js trên mạng (bỏ cache HTTP), kiểm tra lại mỗi lần mở / quay lại app;
+  // bản mới cài xong và tiếp quản → tự tải lại trang 1 lần (không phải đóng – mở nhiều lần nữa)
+  if("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", ()=>{
+    const had = !!navigator.serviceWorker.controller; let done = false;
+    navigator.serviceWorker.addEventListener("controllerchange", ()=>{ if(!had || done) return; done = true; try{ sessionStorage.setItem("dcp_upd", "1"); }catch(e){} location.reload(); });
+    navigator.serviceWorker.register("sw.js", {updateViaCache: "none"}).then(reg=>{
+      const chk = ()=>reg.update().catch(()=>{});
+      document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible") chk(); });
+      setInterval(chk, 30*60*1000);
+    }).catch(()=>{});
+    try{ if(sessionStorage.getItem("dcp_upd")){ sessionStorage.removeItem("dcp_upd"); setTimeout(()=>{ if(typeof toast === "function") toast("Đã cập nhật bản mới " + ((document.querySelector("header.top .brand small") || {}).textContent || ""), 3000); }, 800); } }catch(e){}
+  });
   document.addEventListener("DOMContentLoaded", ()=>{
     const st = document.createElement("style");
     st.textContent = `.wbsheet,.wbprint{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-family:var(--sans,system-ui)}
