@@ -100,7 +100,8 @@ function designPoints(){
   return out.sort((a,b)=> (a.y-b.y) || (a.x-b.x));
 }
 // khung K3D có nhiều tầng (DWG.levels): nhân danh sách điểm cho mọi tầng (bắn giả lập 3D)
-function simLevels(list){ const L = frameLevels(); if(!L || L.length < 2) return list; return L.flatMap(z=>list.map(p=>Object.assign({}, p, {h: z}))); }
+// khung nhiều tầng: tầng dưới bắn danh sách đã bỏ mốc K (K bắn riêng ở tầng dưới), các tầng trên bắn ĐỦ mọi điểm (full) – trước đây sót các nút K ở tầng trên
+function simLevels(list, full){ const L = frameLevels(); if(!L || L.length < 2) return list; return L.flatMap((z, i)=>(i && full ? full : list).map(p=>Object.assign({}, p, {h: z}))); }
 function designH(){ const h = $("simH").value.trim(); return h !== "" ? +h : (DEVSET.htk !== "" ? +DEVSET.htk : 0); }
 
 /* ---------- Kịch bản ---------- */
@@ -151,13 +152,13 @@ async function simScenario(nK){
   if(CAL.T){
     const K = preset ? CAL.pairs : [];
     simMsg(`Đang dùng hệ đã định vị (${calModeName(CAL.n)}) – bắn ${K.length ? K.length + " mốc K trước, rồi " : ""}các điểm theo hàng.`);
-    await simRunAll(K.map(kShot).concat(simLevels(rowOrder(P.filter(p=>!K.some(q=>near(p, q)))))), `Giả lập theo hệ ${calModeName(CAL.n)}`); return;
+    await simRunAll(K.map(kShot).concat(simLevels(rowOrder(P.filter(p=>!K.some(q=>near(p, q)))), rowOrder(P))), `Giả lập theo hệ ${calModeName(CAL.n)}`); return;
   }
   // 2) đã gán mốc K trên bản vẽ (2P / 4P) mà chưa bắn đủ → bắn đúng các mốc đã gán (theo thứ tự K1, K2…), rồi các điểm còn lại
   if(preset){
     CAL.capturing = true; calSave(); simApplyStation();
     const j0 = Math.max(0, calNextField());
-    const rest0 = simLevels(rowOrder(P.filter(p=>!CAL.pairs.some(q=>near(p, q)))));
+    const rest0 = simLevels(rowOrder(P.filter(p=>!CAL.pairs.some(q=>near(p, q)))), rowOrder(P));
     simMsg(`Dùng ${CAL.pairs.length} mốc K đã gán (${calModeName(CAL.pairs.length)}) – bắn K${j0+1}…K${CAL.pairs.length} trước.`);
     await simRunAll(CAL.pairs.slice(j0).map(kShot).concat(rest0), `Kịch bản ${calModeName(CAL.pairs.length)} (mốc đã gán)`); return;
   }
@@ -178,7 +179,7 @@ async function simScenario(nK){
   uniq.forEach((k,i)=>{ CAL.pairs[i].X = k.x; CAL.pairs[i].Y = k.y; });
   renderCal(); calSave(); draw();
   simApplyStation();
-  const rest = simLevels(rowOrder(P.filter(p=>!uniq.includes(p))));
+  const rest = simLevels(rowOrder(P.filter(p=>!uniq.includes(p))), rowOrder(P));
   // mốc K ngoài thực tế cũng có sai số thi công: bắn lệch ngẫu nhiên ± "Lệch tại mốc K" (0 = bắn đúng mốc)
   const kd = Math.max(0, +SIM.kdev || 0), kr = ()=>Math.round(rnd(-kd, kd)*10)/10;
   const list = uniq.map(k=>({x:k.x, y:k.y, exact:true, dev: kd ? {dx:kr(), dy:kr(), dh:kr()} : {dx:0,dy:0,dh:0}})).concat(rest);

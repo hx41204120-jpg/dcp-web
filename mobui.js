@@ -2,7 +2,7 @@
 /* =====================================================================
    Giao diện điện thoại kiểu MAGNET Field / TopLayout (chỉ khi isPhoneUI(); máy tính giữ như cũ)
    · Menu chính dạng lưới ô lớn (thay Trang chủ 5 tab)     · Trang danh sách dùng chung (#lp) có ◀ quay lại
-   · Cài đặt bản đồ · Cài đặt đo · Thiết bị · Chọn job · Về & kích hoạt · Danh sách điểm
+   · Cài đặt hiển thị · Cài đặt đo · Thiết bị · Chọn job · Về & kích hoạt · Danh sách điểm
    · Màn hình đo: cột nút phải, ô Tên điểm / Bắn ✎, nút ĐO tròn
    ===================================================================== */
 const LP = { stack: [], cur: null };
@@ -60,7 +60,7 @@ function mmMain(){
 function mmCal(){ return mmPage("Chọn chế độ", "Reference Line · 4 Point · Nội suy tâm · trạm máy", ()=>[
   ["ref", "refline", "Reference Line", mmGo(()=>$("btnCal2").click())], ["c4", "cal4", "4 Point", mmGo(()=>$("btnCal4").click())],
   ["res", "resect", "Giao hội nghịch", mmGo(()=>$("btnResPanel").click())], ["st", "station", "Trạm máy", mmKeep(()=>fpStation())],
-  ["ctr", "resect", "Nội suy tâm", mmKeep(()=>ctrPage()), false, CTR.on ? "●" : ""], ["pipe", "member", "Nội suy tâm ống", mmGo(()=>pipeOpen()), false, PIPE.list.length ? String(PIPE.list.length) : ""],
+  ["ctr", "ctr", "Nội suy tâm", mmKeep(()=>ctrPage()), false, CTR.on ? "●" : ""], ["pipe", "pipeAx", "Nội suy tâm ống", mmGo(()=>pipeOpen()), false, PIPE.list.length ? String(PIPE.list.length) : ""],
   ["mem", "member", "Cấu kiện hộp", mmGo(()=>$("btnMemPanel").click())], ["prism", "prism", "Gương & offset", mmGo(()=>$("btnMemPanel").click())]]); }
 function mmDwg(){ return mmPage("Bản vẽ & dữ liệu", DWG.loaded ? DWG.name : "chưa mở bản vẽ", ()=>[
   ["dwg", "dwg", "Mở DXF / DWG", mmGo(()=>$("btnDwgOpen").click())], ["grid", "grid", "Khung lưới trục", mmKeep(()=>fpGrid())],
@@ -69,10 +69,10 @@ function mmDwg(){ return mmPage("Bản vẽ & dữ liệu", DWG.loaded ? DWG.nam
 function mmRes(){ return mmPage("Kết quả", "độ lệch, độ thẳng, kích thước", ()=>[
   ["plan", "plan", "Mặt bằng sai số", mmGo(()=>planFull(true)), true], ["v3", "frame", "Xem 3D", mmGo(()=>{ if(typeof v3Toggle === "function") v3Toggle(true); })],
   ["data", "data", "Số liệu điểm đo", mmKeep(()=>fsvOpen("data"))], ["coords", "coords", "Toạ độ trước / sau", mmKeep(()=>fsvOpen("coords"))],
-  ["str", "straight", "Độ thẳng trục", mmKeep(()=>fsvOpen("straight"))], ["dims", "frame", "Kích thước", mmKeep(()=>fpDims())], ["diag", "frame", "Đường chéo", mmKeep(diagPage)],
+  ["str", "straight", "Độ thẳng trục", mmKeep(()=>fsvOpen("straight"))], ["dims", "frame", "Kích thước", mmKeep(()=>fpDims())], ["diag", "diag", "Đường chéo", mmKeep(diagPage)],
   ["lab", "devShow", "Chỉnh nhãn độ lệch", mmGo(()=>labEdit(true))], ["last", "lastCard", "Điểm mới nhất", mmGo(()=>mobLastOpen())]]); }
 function mmSet(){ return mmPage("Cài đặt", "", ()=>[
-  ["map", "devShow", "Cài đặt bản đồ", mmKeep(mapSetPage)], ["meas", "meas", "Cài đặt đo", mmKeep(measSetPage)],
+  ["map", "devShow", "Cài đặt hiển thị", mmKeep(mapSetPage)], ["meas", "meas", "Cài đặt đo", mmKeep(measSetPage)],
   ["tol", "tol", "Dung sai & độ thẳng", mmKeep(()=>fpTol())], ["theme", "theme", "Sáng / Ngoài trời / Tối", mmKeep(themePick)],
   ["outk", "outk", "Nét & chữ ngoài trời", mmKeep(()=>fpOutdoor())], ["snap", "snap", "Bắt điểm & kính lúp", mmKeep(()=>fpSnap())],
   ["qr", "phone", "Điện thoại (QR)", mmKeep(()=>fpQr())], ["feat", "feat", "Bật / tắt tính năng", mmKeep(()=>featPanel())],
@@ -80,15 +80,22 @@ function mmSet(){ return mmPage("Cài đặt", "", ()=>[
   ["guide", "guide", "Hướng dẫn (PDF)", mmKeep(()=>{ if(bridge && bridge.openGuide) bridge.openGuide(); })]]); }
 function mmOpen(){ lpClose(); lpOpen(mmMain()); }
 
-/* ---------- Cài đặt bản đồ ---------- */
+/* ---------- Cài đặt hiển thị (trước: Cài đặt bản đồ) ---------- */
 function chkToggle(id){ const e = $(id); if(!e) return; e.checked = !e.checked; e.dispatchEvent(new Event("change", {bubbles:true})); }
 function chkOn(id){ const e = $(id); return !!(e && e.checked); }
 const THEMES = [["light", "Sáng"], ["outdoor", "Ngoài trời (nắng)"], ["dark", "Tối"]];
-function themeSet(t){ document.documentElement.dataset.theme = t; try{ localStorage.setItem("ts16_theme", t); }catch(e){} applyTheme(); draw(); lpRefresh(); }
+function themeSet(t){ document.documentElement.dataset.theme = t; try{ localStorage.setItem("ts16_theme", t); }catch(e){} applyTheme(); draw(); lpRefresh(); try{ zThemeIcon(); }catch(e){} }
+// icon nút giao diện: mặt trời to (ngoài trời) · mặt trời (sáng) · trăng (tối)
+function zThemeIcon(){ const b = $("zMap"); if(!b) return; const t = themeNow();
+  const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>';
+  const ic = t === "dark" ? '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/>' : t === "outdoor" ? sun.replace('r="4"', 'r="5" fill="currentColor"') : sun;
+  const nm = t === "dark" ? "Tối" : t === "outdoor" ? "Ngoài trời" : "Sáng";
+  b.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>`;
+  b.title = b.ariaLabel = `Giao diện: ${nm} – chạm để đổi Ngoài trời / Sáng / Tối`; b.setAttribute("aria-label", b.title); }
 function themePick(){ mpick({title:"Giao diện", value: themeNow(), items: THEMES.map(([v, l])=>({val:v, label:l})), onPick: themeSet}); }
 const LABELS = [["id", "Tên điểm"], ["idh", "Tên + cao độ"], ["none", "Ẩn (ẩn luôn mốc K)"]];
 function mapSetPage(){
-  lpOpen({ title: "Cài đặt bản đồ", sub: "Màn hình đo", html: ()=>{
+  lpOpen({ title: "Cài đặt hiển thị", sub: "Màn hình đo", html: ()=>{
     const lb = $("labels").value, th = (THEMES.find(x=>x[0] === themeNow()) || THEMES[0])[1];
     return lpGrp("Nền", [
         lpRow("dwgOpen", "Bản vẽ", LP_CH, DWG.loaded ? esc(DWG.name) : "chưa mở – chạm để mở DXF / DWG"),
@@ -305,7 +312,9 @@ function mobUiInit(){
   $("btnMM").onclick = ()=>{ if(lpOn()) lpClose(); else mmOpen(); };
   $("mMeas").onclick = ()=>{ const b = $("btnMeas"); if(b && !b.disabled) b.click(); else measure(); };
   $("mFlds").addEventListener("click", e=>{ const b = e.target.closest("[data-k]"); if(!b) return; if(b.dataset.k === "next") nextIdEdit(); else shotPick(); });
-  $("zMap").onclick = mapSetPage; $("zNames").onclick = ()=>$("railNames").click(); $("zUndo").onclick = ()=>$("railUndo").click();
+  // nút trên cùng cột phải màn hình đo: đổi giao diện Ngoài trời → Sáng → Tối (cài đặt hiển thị đầy đủ ở menu Cài đặt)
+  $("zMap").onclick = ()=>{ const order = ["outdoor", "light", "dark"], i = order.indexOf(themeNow()), t = order[(i + 1) % order.length]; themeSet(t); zThemeIcon(); toast("Giao diện: " + (THEMES.find(x=>x[0] === t) || [, t])[1], 1500); };
+  zThemeIcon(); $("zNames").onclick = ()=>$("railNames").click(); $("zUndo").onclick = ()=>$("railUndo").click();
   // tên điểm / bắn đổi ở nơi khác → cập nhật ô
   ["nextId", "memQuick"].forEach(id=>{ const el = $(id); if(el){ el.addEventListener("change", mfldRender); el.addEventListener("input", mfldRender); } });
   const sn = window.setNextId; if(typeof sn === "function") window.setNextId = function(){ const r = sn.apply(this, arguments); mfldRender(); return r; };

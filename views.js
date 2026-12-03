@@ -8,6 +8,12 @@
 const IC = (body)=>`<svg viewBox="0 0 92 92" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const VK = "#2f3439", O = "#f07d1a", G = "#9aa1a8", R = "#e1442f", F = "#fdebd9";
 const ICONS = {
+  // Nội suy tâm (mẫu C): vòng thiết kế xám + vòng nội suy xanh qua 6 điểm đo cam, dấu + tâm nội suy
+  ctr: IC(`<circle cx="40" cy="44" r="26" stroke="${VK}" stroke-width="2"/><circle cx="46" cy="46" r="28" stroke="#1e9e3e" stroke-width="3.2"/><g fill="${O}"><circle cx="46" cy="18" r="5.5"/><circle cx="70" cy="32" r="5.5"/><circle cx="71" cy="60" r="5.5"/><circle cx="46" cy="74" r="5.5"/><circle cx="21" cy="60" r="5.5"/><circle cx="21" cy="32" r="5.5"/></g><path d="M36 44h8M40 40v8" stroke="${VK}" stroke-width="2.4"/><path d="M41 46h10M46 41v10" stroke="#1e9e3e" stroke-width="3.4"/>`),
+  // Nội suy tâm ống (mẫu B): ống nghiêng, tâm các mặt cắt quanh đường tâm xanh, đồ thị lệch đỏ bên dưới
+  pipeAx: IC(`<g transform="rotate(-20 46 46)"><path d="M14 32h64M14 60h64" stroke="${VK}" stroke-width="3"/><ellipse cx="14" cy="46" rx="6" ry="14" fill="#fff" stroke="${VK}" stroke-width="3"/><ellipse cx="78" cy="46" rx="6" ry="14" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M14 46h64" stroke="#1e9e3e" stroke-width="2.4" stroke-dasharray="7 4"/><g fill="${O}"><circle cx="32" cy="44" r="4"/><circle cx="50" cy="50" r="4"/><circle cx="66" cy="45" r="4"/></g></g><path d="M20 82h52" stroke="${VK}" stroke-width="2"/><path d="M24 78l8-4 10 6 10-8 10 5 8-3" stroke="${R}" stroke-width="2.6"/>`),
+  // Đường chéo: hình chữ nhật + 2 đường dim chéo có mũi tên và số
+  diag: IC(`<rect x="12" y="20" width="68" height="52" stroke="${VK}" stroke-width="3"/><path d="M16 68L76 24" stroke="${O}" stroke-width="2.6"/><path d="M16 24L76 68" stroke="${O}" stroke-width="2.6" stroke-dasharray="6 4"/><path d="M16 68l9-2-4-5zM76 24l-9 2 4 5z" fill="${O}"/><rect x="34" y="37" width="24" height="12" rx="2" fill="#fff" stroke="${O}" stroke-width="1.6"/><path d="M38 43h16" stroke="${VK}" stroke-width="2.4"/>`),
   jobNew: IC(`<path d="M24 14h32l14 14v50H24z" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M56 14v14h14" stroke="${VK}" stroke-width="3"/><path d="M33 40h22M33 49h16" stroke="${G}" stroke-width="3"/><circle cx="62" cy="64" r="15" fill="${O}"/><path d="M62 56v16M54 64h16" stroke="#fff" stroke-width="3.4"/>`),
   jobOpen: IC(`<path d="M12 30h24l6 7h38v37H12z" fill="#c9ccd0" stroke="${VK}" stroke-width="3"/><path d="M30 18h26l10 10v22H30z" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M12 44h68l-8 30H12z" fill="#e8e9eb" stroke="${VK}" stroke-width="3"/><path d="M30 56h24M30 63h24" stroke="${O}" stroke-width="3.4"/>`),
   gsi: IC(`<path d="M20 10h34l16 16v56H20z" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M54 10v16h16" stroke="${VK}" stroke-width="3"/><rect x="12" y="34" width="46" height="20" rx="4" fill="${VK}"/><text x="35" y="49" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="14" fill="#fff">GSI</text><circle cx="64" cy="66" r="15" fill="${O}"/><path d="M64 57v15M57 66l7 7 7-7" stroke="#fff" stroke-width="3.4"/>`),
@@ -72,11 +78,11 @@ const HOME_TABS = [
     ["dwg","Bản vẽ DXF / DWG", click("btnDwgOpen")], ["gsi","Nạp file GSI", ()=>gsiImportOpen()],
     ["grid","Khung lưới trục", ()=>fpGrid()], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
   {id:"cal", name:"② Chọn chế độ", icon:"refline", tiles:[
-    ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["resect","Nội suy tâm", ()=>ctrPage()], ["member","Nội suy tâm ống", ()=>pipeOpen()], ["resect","Giao hội nghịch", click("btnResPanel")],
+    ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["ctr","Nội suy tâm", ()=>ctrPage()], ["pipeAx","Nội suy tâm ống", ()=>pipeOpen()], ["resect","Giao hội nghịch", click("btnResPanel")],
     ["member","Cấu kiện hộp", click("btnMemPanel")]]},
   {id:"out", name:"③ Kết quả", icon:"plan", tiles:[
     ["plan","Mặt bằng sai số", ()=>fsvOpen("plan"), true], ["data","Số liệu điểm đo", ()=>fsvOpen("data")], ["coords","Toạ độ trước / sau xét trục", ()=>fsvOpen("coords")],
-    ["straight","Độ thẳng trục", ()=>fsvOpen("straight")], ["frame","Kích thước & đường chéo", ()=>fpDims()], ["frame","Đường chéo (K / tuỳ chọn)", ()=>diagPage()], ["meas","Bắn 2 lần (X rồi Y)", ()=>twoPage()]]},
+    ["straight","Độ thẳng trục", ()=>fsvOpen("straight")], ["frame","Kích thước & đường chéo", ()=>fpDims()], ["diag","Đường chéo (K / tuỳ chọn)", ()=>diagPage()], ["meas","Bắn 2 lần (X rồi Y)", ()=>twoPage()]]},
   {id:"rep", name:"④ Báo cáo & Xuất", icon:"pdf", tiles:[
     H_("Báo cáo"),
     ["devShow","Chỉnh nhãn độ lệch", ()=>labEdit(true)],

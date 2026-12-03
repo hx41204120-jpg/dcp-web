@@ -35,21 +35,20 @@ function pipeOpen(){
       <div class="pipebar">
         <button type="button" class="pfld" id="pipeSecBtn" title="Chạm để đổi mặt cắt đang đo">Mặt cắt <b id="pipeSec"></b> ✎</button>
         <span class="pinfo" id="pipeInfo"></span>
-        <button type="button" id="pipeNew">Mặt cắt mới</button><button type="button" id="pipeUndo">Hoàn tác</button>
+        <button type="button" id="pipeNew">Mặt cắt mới</button><button type="button" id="pipeUndo">Hoàn tác</button><button type="button" id="pipeSimB" title="Giả lập bắn 1 vòng 8 điểm cho mặt cắt đang đo (thử khi chưa có máy)">Giả lập</button>
         <button type="button" id="pipeMore" aria-label="Thêm">⋯</button>
         <button type="button" class="pmeas" id="pipeMeas">ĐO</button>
       </div>`;
     document.body.appendChild(V);
     PIPE.frame = $("pipeFrame");
     PIPE.frame.addEventListener("load", ()=>{ PIPE.ready = true; const w = pipeW(); if(w) w.reset(PIPE.list, "Đo trực tiếp – DCP"); pipeUi(); });
-    $("pipeBack").onclick = pipeClose;
-    $("pipeMeas").onclick = ()=>{ if(!bridge || state !== "on"){ toast("Chưa kết nối máy – bấm Kết nối máy ở trang chính trước", 3000); return; } measure(); };
+    $("pipeBack").onclick = pipeClose; $("pipeSimB").onclick = ()=>pipeSim();
+    $("pipeMeas").onclick = ()=>{ if(!bridge || state !== "on"){ toast("Chưa kết nối máy – vào menu ☰ › Thiết bị để kết nối (hoặc bấm Giả lập để thử)", 3500); return; } measure(); };
     $("pipeNew").onclick = ()=>{ const m = PIPE.sec.match(/^(.*?)(\d+)([A-Za-z]*)$/); PIPE.sec = m ? m[1] + (+m[2] + 1) + m[3] : PIPE.sec + "2"; pipeSave(); pipeUi(); toast("Mặt cắt " + PIPE.sec, 1500); };
     $("pipeUndo").onclick = ()=>{ const l = PIPE.list.pop(); if(!l){ toast("Chưa có điểm ống nào", 1500); return; } pipeSave(); const w = pipeW(); if(w) w.undo(); toast("Đã hoàn tác " + l.name, 1800); pipeUi(); };
     $("pipeSecBtn").onclick = ()=>{ if(typeof pvTxEdit === "function") pvTxEdit("pipeSec", PIPE.sec, v=>{ v = String(v || "").trim().replace(/[\s.]/g, ""); if(v){ PIPE.sec = v; pipeSave(); pipeUi(); } }); };
     $("pipeMore").onclick = ()=>mpick({title: "Nội suy tâm ống", items: [
       {val: "gsi", label: "Lưu file GSI điểm ống", sub: `${PIPE.list.length} điểm`},
-      {val: "sim", label: "Giả lập bắn 1 vòng mặt cắt", sub: "thử khi chưa có máy"},
       {val: "clr", label: "Xoá toàn bộ điểm ống", sub: "bắt đầu đoạn ống mới"}],
       onPick: v=>{
         if(v === "gsi"){ const w = pipeW(); if(w) pipeDesktop.save(`ong_${new Date().toISOString().slice(0,10)}.GSI`, w.gsi()); }

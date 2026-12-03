@@ -781,16 +781,16 @@ function lbxHit(b){ for(const o of LBX.near(b)) if(b.x < o.x + o.w && b.x + b.w 
 /* Đặt con số độ lệch: LUÔN nằm cạnh mũi tên (2 bên thân / đầu mũi), không bao giờ đặt phía trước đầu mũi.
    Thử lần lượt: cạnh đầu mũi (2 bên) → giữa thân → gốc mũi → lùi ra xa thêm một nấc; vị trí nào không đè nhãn khác thì lấy, không thì lấy chỗ đè ít nhất.
    Toạ độ kiểu màn hình (y hướng xuống); s = hướng mũi tên (+1 phải / lên), w = rộng chữ, fh = cao chữ, u = đơn vị khe hở, pad = phần mây lồi ra */
-function devNumCands(axis, x, y, s, L, w, fh, u, pad){
-  const c = [];
+function devNumCands(axis, x, y, s, L, w, fh, u, pad, near){
+  const c = [], FS = near ? [0.15, 0.55, 1] : [1, 0.55, 0.15];      // near: ưu tiên sát gốc mũi tên (cạnh điểm) – giống báo cáo PDF
   if(axis === "x"){
     const tx = x + s*L, at = f=> s > 0 ? x + L*f - w : x - L*f;               // mép chữ thẳng hàng với điểm f dọc thân (f=1: sát đầu mũi)
     [0, 1].forEach(k=>{ const up = y - fh*0.24 - 5*u - pad - k*(fh + 3*u), dn = y + fh*0.8 + 5*u + pad + k*(fh + 3*u);
-      [1, 0.55, 0.15].forEach(f=>{ const lx = f === 0.15 ? (s > 0 ? x + L*0.1 : x - L*0.1 - w) : at(f); c.push([lx, up], [lx, dn]); }); });
+      FS.forEach(f=>{ const lx = f === 0.15 ? (s > 0 ? x + L*0.1 : x - L*0.1 - w) : at(f); c.push([lx, up], [lx, dn]); }); });
   } else {
     const at = f=> y - s*L*f + fh*0.35;
     [0, 1].forEach(k=>{ const rt = x + 6.5*u + pad + k*(w + 4*u), lf = x - 6.5*u - pad - w - k*(w + 4*u);
-      [1, 0.55, 0.15].forEach(f=>{ const by = f === 1 ? (s > 0 ? y - s*L + fh*0.8 : y - s*L) : at(f); c.push([rt, by], [lf, by]); }); });
+      FS.forEach(f=>{ const by = f === 1 ? (s > 0 ? y - s*L + fh*0.8 : y - s*L) : at(f); c.push([rt, by], [lf, by]); }); });
   }
   return c;
 }
@@ -839,7 +839,7 @@ function dimproMark(x, y, dv, L, tol, okc, badc, last, p){
   const cr = w=>Math.max(14*KN, w/2 + 7*KN);
   const tbox = (lx, by, w, cl)=>{ if(cl){ const r = cr(w), c0 = lx + w/2, c1 = by - fh*0.35; return {x:c0 - r, y:c1 - r*0.9, w:2*r, h:1.8*r}; } return {x:lx - 2, y:by - fh*0.8, w:w + 4, h:fh}; };
   const pickT = (axis, w, cl)=>{ const pad = cl ? Math.max(0, cr(w) - w/2) : 0;
-    const r = devNumPick(devNumCands(axis, x, y, axis === "x" ? sx : sy, L, w, fh, K, pad), c=>tbox(c[0], c[1], w, cl), LBX); lbxAdd(r.b); return r.c; };
+    const r = devNumPick(devNumCands(axis, x, y, axis === "x" ? sx : sy, L, w, fh, K, pad, true), c=>tbox(c[0], c[1], w, cl), LBX); lbxAdd(r.b); return r.c; };
   const fixT = (k, w, cl)=>{ const c = [x + lab[k][0]*K, y + lab[k][1]*K]; lbxAdd(tbox(c[0], c[1], w, cl)); return c; };
   const pX = showX ? (lab.x ? fixT("x", wX, cloudOn && dv.ox) : pickT("x", wX, cloudOn && dv.ox)) : null, pY = showY ? (lab.y ? fixT("y", wY, cloudOn && dv.oy) : pickT("y", wY, cloudOn && dv.oy)) : null;
   if(p && typeof LAB !== "undefined" && LAB.on){ if(showX) LAB.hit.push({p, k:"x", K, ax:x, ay:y, pos:pX, b:tbox(pX[0], pX[1], wX, false)}); if(showY) LAB.hit.push({p, k:"y", K, ax:x, ay:y, pos:pY, b:tbox(pY[0], pY[1], wY, false)}); }
