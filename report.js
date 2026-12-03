@@ -260,7 +260,7 @@ function buildReportHTML(){
   return head + pages.map((sc, k)=>sc.replace(/Trang \d+\/\d+/g, `Trang ${k + 1}/${T}`)).join("\n") + "</body></html>";
 }
 function buildReportHTML1(){
-  const rows = repRows(), st = repStats(rows), hasDev = DWG.loaded && DEVSET.show;
+  const rows = repRows(), st = repStats(rows), hasDev = devOn();
   const sys = CAL.T ? "Hệ bản vẽ (sau định vị)" : "Hệ toạ độ máy";
   const FORM1 = REP.page1 === "ptsc" && typeof formPage1 === "function";     // trang 1 theo form PTSC
   // form PTSC: vùng bản vẽ chia 2 – trái mặt bằng, phải cột ~330 px (tổng hợp, dung sai, độ thẳng, chú giải)

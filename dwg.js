@@ -365,6 +365,7 @@ function frameLevels(){
 function levelOf(p, L){ L = L || frameLevels(); if(!L || L.length < 2) return 0; const h = zU(p); if(h == null) return 0; let k = 0; L.forEach((z, i)=>{ if(Math.abs(z - h) < Math.abs(L[k] - h)) k = i; }); return k; }
 const LV_COL = ["#1d6fd1", "#d97706", "#7b3fb5", "#0f9d8a", "#c2185b", "#6d4c41", "#2e7d32", "#455a64"];
 function levelName(i, L){ const nm = typeof REP !== "undefined" && REP.edt && REP.edt["fl:" + i]; if(nm) return nm; L = L || frameLevels() || [0]; const z = L[i] || 0; return `Sàn ${i + 1} (Z ${z >= 0 ? "+" : ""}${z.toFixed(3)})`; }
+function devOn(){ return !!DEVSET.show && (DWG.loaded || (typeof PLN !== "undefined" && PLN.list.length > 0)); }
 function zU(p){ return p.H == null ? null : p.H - zBase(); }
 function stationDisp(){ return disp({E:+$("stE").value||0, N:+$("stN").value||0}); }
 
@@ -374,8 +375,10 @@ function dvS(dv, k){ return k === "x" ? dv.na !== "x" && !dv.hx : dv.na !== "y" 
 const tolPos = ()=>DEVSET.posOn !== false, tolZ = ()=>DEVSET.zOn !== false, tolOnlyBad = ()=>!!DEVSET.onlyBad;
 function dvHidden(dv){ return tolOnlyBad() && dv && dv.ok; }       // "Chỉ điểm vượt": ẩn mũi tên, số, vòng ΔZ của điểm đạt
 function deviation(p){
-  if(!DWG.loaded || !DEVSET.show) return null;
-  if(p.ctrOf || p._ctrIn) return null;          // điểm bề mặt ống dùng cho Nội suy tâm: không tính độ lệch riêng (tâm nội suy mới là điểm kiểm tra)
+  if(!DEVSET.show) return null;
+  if(p.ctrOf || p._ctrIn) return null;
+  if(typeof PLN !== "undefined" && PLN.list.length){ if(p._dv === DEVVER) return p._dev; const pd = plDev(p); if(pd){ p._dv = DEVVER; p._dev = pd; return pd; } }   // điểm thuộc đường / ống đã vẽ: lệch về đường tâm
+  if(!DWG.loaded) return null;          // điểm bề mặt ống dùng cho Nội suy tâm: không tính độ lệch riêng (tâm nội suy mới là điểm kiểm tra)
   if(p._dv === DEVVER) return p._dev;
   const q = disp(p), m = p.mem || null;
   let tgt = null, type = "", cx = q.x, cy = q.y, shift = 0;
@@ -482,7 +485,7 @@ function dwgDrawOver(){
   const ok = css("--ok"), bad = css("--bad"), acc = css("--accent");
   // đường lệch
   const dimpro = DEVSET.style !== "line";
-  if(DWG.loaded && DEVSET.show && DEVSET.lines && dimpro){
+  if(devOn() && DEVSET.lines && dimpro){
     const tol = +DEVSET.tol || 10, red = css("--bad"), L = 42;
     scrkUpdate();
     // lượt 1: đăng ký thân mũi tên của mọi điểm để số của điểm khác né ra
@@ -497,7 +500,7 @@ function dwgDrawOver(){
       if(h){ ctx.save(); ctx.strokeStyle = "#1f6fd1"; ctx.lineWidth = 2.5; ctx.setLineDash([]); ctx.strokeRect(h.b.x - 4, h.b.y - 4, h.b.w + 8, h.b.h + 8); ctx.restore(); } }
     if(typeof asBuiltCanvas === "function") asBuiltCanvas();
   }
-  if(DWG.loaded && DEVSET.show && DEVSET.lines && !dimpro){
+  if(devOn() && DEVSET.lines && !dimpro){
     pts.forEach((p,i)=>{
       const dv = deviation(p); if(!dv) return;
       const [x1,y1] = toPx(dv.cx,dv.cy), [x2,y2] = toPx(dv.tx,dv.ty);

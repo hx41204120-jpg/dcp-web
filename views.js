@@ -12,6 +12,10 @@ const ICONS = {
   ctr: IC(`<circle cx="40" cy="44" r="26" stroke="${VK}" stroke-width="2"/><circle cx="46" cy="46" r="28" stroke="#1e9e3e" stroke-width="3.2"/><g fill="${O}"><circle cx="46" cy="18" r="5.5"/><circle cx="70" cy="32" r="5.5"/><circle cx="71" cy="60" r="5.5"/><circle cx="46" cy="74" r="5.5"/><circle cx="21" cy="60" r="5.5"/><circle cx="21" cy="32" r="5.5"/></g><path d="M36 44h8M40 40v8" stroke="${VK}" stroke-width="2.4"/><path d="M41 46h10M46 41v10" stroke="#1e9e3e" stroke-width="3.4"/>`),
   // Nội suy tâm ống (mẫu B): ống nghiêng, tâm các mặt cắt quanh đường tâm xanh, đồ thị lệch đỏ bên dưới
   pipeAx: IC(`<g transform="rotate(-20 46 46)"><path d="M14 32h64M14 60h64" stroke="${VK}" stroke-width="3"/><ellipse cx="14" cy="46" rx="6" ry="14" fill="#fff" stroke="${VK}" stroke-width="3"/><ellipse cx="78" cy="46" rx="6" ry="14" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M14 46h64" stroke="#1e9e3e" stroke-width="2.4" stroke-dasharray="7 4"/><g fill="${O}"><circle cx="32" cy="44" r="4"/><circle cx="50" cy="50" r="4"/><circle cx="66" cy="45" r="4"/></g></g><path d="M20 82h52" stroke="${VK}" stroke-width="2"/><path d="M24 78l8-4 10 6 10-8 10 5 8-3" stroke="${R}" stroke-width="2.6"/>`),
+  // Vẽ đường thẳng: 2 điểm + đường offset song song
+  pline: IC(`<path d="M16 72L76 20" stroke="${VK}" stroke-width="3.4"/><path d="M26 80L86 28" stroke="${O}" stroke-width="2.4" stroke-dasharray="6 4"/><circle cx="16" cy="72" r="7" fill="${O}"/><circle cx="76" cy="20" r="7" fill="${O}"/>`),
+  // Vẽ ống: 3 đoạn khác Ø nối lại trên đường tâm
+  pdraw: IC(`<path d="M8 32h26v28H8z" fill="#dbe8f7" stroke="${VK}" stroke-width="2.6"/><path d="M34 37h28v18H34z" fill="${F}" stroke="${VK}" stroke-width="2.6"/><path d="M62 40h24v12H62z" fill="#eadff5" stroke="${VK}" stroke-width="2.6"/><path d="M3 46h86" stroke="${O}" stroke-width="2" stroke-dasharray="8 3 2 3"/><path d="M34 66v8M62 66v8" stroke="${VK}" stroke-width="2"/>`),
   // Đường chéo: hình chữ nhật + 2 đường dim chéo có mũi tên và số
   diag: IC(`<rect x="12" y="20" width="68" height="52" stroke="${VK}" stroke-width="3"/><path d="M16 68L76 24" stroke="${O}" stroke-width="2.6"/><path d="M16 24L76 68" stroke="${O}" stroke-width="2.6" stroke-dasharray="6 4"/><path d="M16 68l9-2-4-5zM76 24l-9 2 4 5z" fill="${O}"/><rect x="34" y="37" width="24" height="12" rx="2" fill="#fff" stroke="${O}" stroke-width="1.6"/><path d="M38 43h16" stroke="${VK}" stroke-width="2.4"/>`),
   jobNew: IC(`<path d="M24 14h32l14 14v50H24z" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M56 14v14h14" stroke="${VK}" stroke-width="3"/><path d="M33 40h22M33 49h16" stroke="${G}" stroke-width="3"/><circle cx="62" cy="64" r="15" fill="${O}"/><path d="M62 56v16M54 64h16" stroke="#fff" stroke-width="3.4"/>`),
@@ -76,7 +80,7 @@ const HOME_TABS = [
     ["lastCard","Điểm mới nhất", ()=>mobLastOpen(), false, "phone"], ["chipsBar","Hàng thông tin trên", ()=>mobToggle("chipsOff"), false, "phone"], ["shotBar","Thanh bắn điểm", ()=>mobToggle("barOff"), false, "phone"],
     H_("Từ file & bản vẽ"),
     ["dwg","Bản vẽ DXF / DWG", click("btnDwgOpen")], ["gsi","Nạp file GSI", ()=>gsiImportOpen()],
-    ["grid","Khung lưới trục", ()=>fpGrid()], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
+    ["grid","Khung lưới trục", ()=>fpGrid()], ["pline","Vẽ đường thẳng", ()=>plNew("line")], ["pdraw","Vẽ ống", ()=>plNew("pipe")], ["pdraw","Đường / ống đã vẽ", ()=>plPage()], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
   {id:"cal", name:"② Chọn chế độ", icon:"refline", tiles:[
     ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["ctr","Nội suy tâm", ()=>ctrPage()], ["pipeAx","Nội suy tâm ống", ()=>pipeOpen()], ["resect","Giao hội nghịch", click("btnResPanel")],
     ["member","Cấu kiện hộp", click("btnMemPanel")]]},

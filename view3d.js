@@ -260,7 +260,7 @@ function flBar(L){
       else if(t.dataset.f === "nm" && typeof pvTxEdit === "function") pvTxEdit("fl:" + FL.cur, levelName(FL.cur, L2), v=>{ REP.edt = REP.edt || {}; if(v == null || v === "") delete REP.edt["fl:" + FL.cur]; else REP.edt["fl:" + FL.cur] = v.slice(0, 60); try{ pvSaveRep(); }catch(err){} draw(); });
     }); }
   const P = pts.filter(p=>levelOf(p, L) === FL.cur && !p.noRep); let n = 0, ok = 0, bad = 0, mx = 0;
-  P.forEach(p=>{ const d = (DWG.loaded && DEVSET.show) ? deviation(p) : null; if(!d) return; n++; if(d.ok) ok++; else bad++; if(d.d > mx) mx = d.d; });
+  P.forEach(p=>{ const d = devOn() ? deviation(p) : null; if(!d) return; n++; if(d.ok) ok++; else bad++; if(d.d > mx) mx = d.d; });
   const col = LV_COL[FL.cur % LV_COL.length];
   b.innerHTML = `<button type="button" data-f="p" aria-label="Sàn dưới">◀</button><button type="button" class="flnm" data-f="nm" style="color:${col};border-color:${col}" title="Chạm để đổi tên sàn (in vào báo cáo)">${esc(levelName(FL.cur, L))} <span aria-hidden="true">✎</span></button><button type="button" data-f="n" aria-label="Sàn trên">▶</button>`
     + `<span class="flst">${P.length} điểm${n ? ` · <b class="ok">Đạt ${ok}</b> · <b class="${bad ? "bad" : "ok"}">Vượt ${bad}</b> · lớn nhất ${(mx*1000).toFixed(1)} mm` : ""}</span>`;

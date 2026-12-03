@@ -1,0 +1,145 @@
+/* ---------- Bản vẽ › Vẽ đường thẳng / Vẽ ống ----------
+   Đường thẳng: chạm 2 điểm (điểm đo, đỉnh bản vẽ – có bắt điểm) → đường chuẩn, có offset song song (mm, đầu = cuối).
+   Ống: đường tâm 2 điểm + bảng đoạn ống (Ø mm, chiều dài m, chainage cộng dồn) – các đoạn khác Ø nối lại, vẽ đúng Ø.
+   Độ lệch: điểm đo gần đường / ống được tính về ĐƯỜNG THẲNG TÂM (chiếu vuông góc → chainage):
+     – đường thẳng: lệch ngang = khoảng vuông góc − offset; lệch đứng so với đường nối cao độ 2 đầu (nếu 2 đầu là điểm đo).
+     – ống: điểm trên đường đỉnh (gần tâm theo mặt bằng) → lệch ĐỨNG = (H − R) − cao độ tâm chuẩn; điểm trên đường hông
+       (cách tâm ≈ R) → lệch NGANG = (khoảng vuông góc − R) theo phía; R = Ø/2 của đoạn chứa điểm. */
+const PLN = { list: [], sel: -1 };
+try{ const o = JSON.parse(localStorage.getItem("ts16_pl") || "null"); if(o && Array.isArray(o.list)) PLN.list = o.list; }catch(e){}
+function plSave(){ try{ localStorage.setItem("ts16_pl", JSON.stringify({list: PLN.list})); }catch(e){} if(typeof DEVVER !== "undefined") DEVVER++; }
+const PL_COL = ["#1d6fd1", "#d97706", "#7b3fb5", "#0f9d8a", "#c2185b", "#6d4c41"];
+
+function plGeom(l){ const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, L = Math.hypot(dx, dy) || 1e-9; return {ux: dx/L, uy: dy/L, nx: -dy/L, ny: dx/L, L}; }
+function plSegs(l){ let c = 0; return (l.segs || []).map((s, i)=>{ const o = {i, d: +s.d || 0, L: +s.L || 0, c0: c, c1: c + (+s.L || 0), note: s.note || ""}; c = o.c1; return o; }); }
+function plSegAt(l, ch){ const S = plSegs(l); if(!S.length) return null; return S.find(s=>ch >= s.c0 - 1e-6 && ch <= s.c1 + 1e-6) || (ch < 0 ? S[0] : S[S.length-1]); }
+function plMaxR(l){ const S = plSegs(l); return S.length ? Math.max(...S.map(s=>s.d))/2000 : 0; }
+
+// độ lệch của điểm đo so với đường / ống gần nhất (null nếu không thuộc đường nào)
+function plDev(p){
+  if(!PLN.list.length) return null;
+  const q = disp(p); let best = null;
+  PLN.list.forEach((l, li)=>{
+    const g = plGeom(l), vx = q.x - l.a.x, vy = q.y - l.a.y, ch = vx*g.ux + vy*g.uy, e = vx*g.nx + vy*g.ny;
+    const reach = l.kind === "pipe" ? plMaxR(l) + 0.15 : Math.abs((+l.off || 0)/1000) + 0.15;
+    if(ch < -0.2 || ch > g.L + 0.2 || Math.abs(e) > reach) return;
+    if(!best || Math.abs(e) < Math.abs(best.e)) best = {l, li, g, ch, e};
+  });
+  if(!best) return null;
+  const {l, g, ch, e} = best;
+  // cao độ tâm chuẩn: nối cao độ 2 đầu nếu 2 đầu lấy từ điểm đo (ống: đầu là điểm đỉnh → trừ R của đoạn đầu / cuối)
+  let zref = null;
+  if(l.a.H != null && l.b.H != null){ let za = l.a.H, zb = l.b.H;
+    if(l.kind === "pipe" && l.topEnds !== false){ const s0 = plSegAt(l, 0), s1 = plSegAt(l, g.L); za -= (s0 ? s0.d : 0)/2000; zb -= (s1 ? s1.d : 0)/2000; }
+    zref = za + (zb - za)*Math.max(0, Math.min(1, ch / g.L)); }
+  let side = 0, dPer = 0, dz = null, part, R = 0;
+  if(l.kind === "pipe"){
+    const s = plSegAt(l, ch); R = s ? s.d/2000 : 0;
+    if(Math.abs(e) < R*0.5){ part = "đỉnh"; if(zref != null && p.H != null) dz = (p.H - R) - zref; }
+    else { part = "hông"; side = Math.sign(e); dPer = e - side*R; }
+  } else { part = "đường"; dPer = e - (+l.off || 0)/1000; if(zref != null && p.H != null) dz = p.H - zref; }
+  // thành phần ngang đưa về trục bản vẽ (ống / đường gần song song X → chỉ có ΔY, và ngược lại)
+  const tx = l.a.x + g.ux*ch + g.nx*(l.kind === "pipe" ? side*R : (+l.off || 0)/1000), ty = l.a.y + g.uy*ch + g.ny*(l.kind === "pipe" ? side*R : (+l.off || 0)/1000);
+  const dev = {type: (l.kind === "pipe" ? "ống " : "đường ") + part, tx, ty, cx: tx + g.nx*dPer, cy: ty + g.ny*dPer, qx: q.x, qy: q.y, shift: 0, mem: null,
+    dx: g.nx*dPer, dy: g.ny*dPer, d: Math.abs(dPer), dh: dz, pl: {li: best.li, name: l.name, ch, part, R, per: dPer}};
+  if(part === "đỉnh"){ dev.na = Math.abs(g.ux) >= Math.abs(g.uy) ? "x" : "y"; dev.hx = dev.na !== "x"; dev.hy = dev.na !== "y"; dev.dx = dev.dy = 0; dev.d = 0; }
+  else dev.na = Math.abs(g.ux) >= Math.abs(g.uy) ? "x" : "y";
+  const tl = +DEVSET.tol || 0, over = v=>v != null && Math.round(Math.abs(v)*1000) > tl;
+  dev.ox = tolPos() && dev.na !== "x" && !dev.hx && over(dev.dx); dev.oy = tolPos() && dev.na !== "y" && !dev.hy && over(dev.dy); dev.oz = tolZ() && over(dev.dh);
+  dev.ok = !dev.ox && !dev.oy && !dev.oz;
+  return dev;
+}
+
+// vẽ trên màn hình đo 2D
+function plDraw2D(){
+  if(!PLN.list.length) return;
+  const s = view.s;
+  ctx.save();
+  PLN.list.forEach((l, li)=>{
+    const g = plGeom(l), A = toPx(l.a.x, l.a.y), B = toPx(l.b.x, l.b.y), P = (ch, off)=>toPx(l.a.x + g.ux*ch + g.nx*off, l.a.y + g.uy*ch + g.ny*off);
+    if(l.kind === "pipe"){
+      plSegs(l).forEach((sg, k)=>{ const r = sg.d/2000, c = PL_COL[k % PL_COL.length], p1 = P(sg.c0, r), p2 = P(sg.c1, r), p3 = P(sg.c1, -r), p4 = P(sg.c0, -r);
+        ctx.fillStyle = c + "22"; ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.lineTo(p4[0], p4[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+        const m = P((sg.c0 + sg.c1)/2, -r - 0.25/Math.max(1, s/100)); ctx.fillStyle = c; ctx.font = "bold 12px " + css("--sans"); ctx.textAlign = "center";
+        ctx.fillText(`Đoạn ${k + 1} · Ø${sg.d} · ${sg.L} m`, m[0], m[1] + 12); ctx.textAlign = "start"; });
+      // vạch chainage ở các mối nối
+      ctx.strokeStyle = css("--fg"); ctx.fillStyle = css("--fg"); ctx.lineWidth = 1; ctx.font = "11px " + css("--mono");
+      const S = plSegs(l), joints = [0].concat(S.map(x=>x.c1)), R = plMaxR(l);
+      joints.forEach(ch=>{ const a = P(ch, R + 0.05), b = P(ch, R + 0.05 + 18/s); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); const t = P(ch, R + 0.05 + 24/s); ctx.textAlign = "center"; ctx.fillText("Ch " + ch.toFixed(3), t[0], t[1]); ctx.textAlign = "start"; });
+    }
+    // đường tâm / đường chuẩn + offset
+    ctx.strokeStyle = l.kind === "pipe" ? "#9aa1a8" : css("--fg"); ctx.lineWidth = l.kind === "pipe" ? 1.4 : 2.4; ctx.setLineDash(l.kind === "pipe" ? [14, 4, 3, 4] : []);
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+    if(l.kind !== "pipe" && +l.off){ const o = (+l.off)/1000, a = P(0, o), b = P(g.L, o); ctx.strokeStyle = "#f07d1a"; ctx.lineWidth = 2; ctx.setLineDash([9, 5]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    ctx.setLineDash([]);
+    [[A, "1"], [B, "2"]].forEach(([q, t])=>{ ctx.fillStyle = "#f07d1a"; ctx.beginPath(); ctx.arc(q[0], q[1], 7, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = css("--fg"); ctx.font = "bold 12px " + css("--sans"); ctx.fillText(`${l.name || (l.kind === "pipe" ? "Ống" : "Đường")} · ${t}`, q[0] + 9, q[1] - 9); });
+  });
+  ctx.restore();
+}
+
+// tạo đường / ống: chạm điểm 1 rồi điểm 2 (bắt điểm đo hoặc đỉnh bản vẽ)
+function plPickPt(msg, cb){
+  if(typeof startPick !== "function") return;
+  startPick((x, y)=>{ endPick();
+    // gần điểm đo nào thì lấy luôn cao độ của điểm đó (để dựng cao độ tâm chuẩn)
+    let best = null, bd = Infinity; pts.forEach(p=>{ const q = disp(p), d = Math.hypot(q.x - x, q.y - y); if(d < bd){ bd = d; best = p; } });
+    const o = {x, y}; if(best && bd*view.s < 20){ o.H = best.H; o.pid = best.id; const q = disp(best); o.x = q.x; o.y = q.y; }
+    cb(o); }, msg);
+}
+function plNew(kind){
+  if(typeof homeClose === "function") try{ homeClose(); }catch(e){}
+  if(typeof lpClose === "function") try{ lpClose(); }catch(e){}
+  const nm = kind === "pipe" ? "Ống" : "Đường";
+  plPickPt(`${nm}: chạm ĐIỂM 1 (đầu) – điểm đo hoặc đỉnh bản vẽ. Esc để huỷ.`, a=>{
+    plPickPt(`${nm}: chạm ĐIỂM 2 (cuối). Esc để huỷ.`, b=>{
+      const n = PLN.list.filter(l=>l.kind === kind).length + 1;
+      const l = {kind, a, b, name: `${nm} ${n}`, off: 0, segs: kind === "pipe" ? [{d: 1000, L: +Math.hypot(b.x - a.x, b.y - a.y).toFixed(3)}] : []};
+      PLN.list.push(l); PLN.sel = PLN.list.length - 1; plSave(); draw(); plEdit(PLN.sel);
+    });
+  });
+}
+// sửa đường / ống: tên, offset (đường), bảng đoạn ống (ống)
+function plEdit(i){
+  const l = PLN.list[i]; if(!l) return;
+  const g = plGeom(l);
+  const rows = ()=>plSegs(l).map((s, k)=>`<tr><td>${k + 1}</td><td><input data-k="${k}" data-f="d" type="number" inputmode="decimal" value="${s.d}"></td><td><input data-k="${k}" data-f="L" type="number" inputmode="decimal" step="0.001" value="${s.L}"></td><td>${s.c0.toFixed(3)}</td><td>${s.c1.toFixed(3)}</td><td><input data-k="${k}" data-f="note" type="text" value="${esc(s.note)}" placeholder="côn / lệch tâm…"></td><td><button type="button" data-del="${k}" aria-label="Xoá đoạn ${k + 1}">✕</button></td></tr>`).join("");
+  const html = `<div class="plset">
+    <label>Tên<input id="plName" type="text" value="${esc(l.name || "")}" maxlength="24"></label>
+    <div class="plinf">Điểm 1 → 2: <b>${g.L.toFixed(3)} m</b>${l.a.H != null && l.b.H != null ? ` · cao độ 2 đầu ${l.a.H.toFixed(3)} / ${l.b.H.toFixed(3)}` : " · 2 đầu chưa có cao độ (chạm vào điểm đo để lấy)"}</div>
+    ${l.kind === "pipe" ? `<table class="plt"><thead><tr><th>Đoạn</th><th>Ø (mm)</th><th>Dài (m)</th><th>Ch đầu</th><th>Ch cuối</th><th>Ghi chú</th><th></th></tr></thead><tbody id="plRows">${rows()}</tbody></table>
+      <div class="plbt"><button type="button" id="plAdd">+ Thêm đoạn</button><span id="plSum"></span></div>
+      <label class="chk"><input type="checkbox" id="plTop"${l.topEnds !== false ? " checked" : ""}> Điểm 1, 2 bắn trên đỉnh ống (cao độ tâm = đỉnh − R)</label>`
+    : `<label>Offset song song (mm, đầu = cuối)<input id="plOff" type="number" inputmode="decimal" value="${+l.off || 0}"></label>`}
+    <div class="plbt"><button type="button" id="plDel" class="bad">Xoá ${l.kind === "pipe" ? "ống" : "đường"} này</button></div></div>`;
+  ctrDlg(l.kind === "pipe" ? "Vẽ ống – các đoạn ống" : "Vẽ đường thẳng", html, ()=>{
+    l.name = $("plName").value.trim() || l.name;
+    if(l.kind === "pipe"){ l.topEnds = $("plTop").checked; } else l.off = +$("plOff").value || 0;
+    plSave(); draw();
+  }, "Lưu");
+  const sum = ()=>{ const S = plSegs(l), t = S.length ? S[S.length-1].c1 : 0, d = (t - g.L)*1000, el = $("plSum");
+    if(el) el.innerHTML = `Tổng ${t.toFixed(3)} m · ${Math.abs(d) <= 20 ? `<b class="ok">khớp khoảng cách Điểm 1–2</b>` : `<b class="bad">lệch ${d >= 0 ? "+" : ""}${d.toFixed(0)} mm so với khoảng cách Điểm 1–2 – kiểm tra lại số liệu / mối nối</b>`}`; };
+  const bind = ()=>{ const T = $("plRows"); if(!T) return;
+    T.querySelectorAll("input").forEach(inp=>inp.onchange = ()=>{ const s = l.segs[+inp.dataset.k]; if(!s) return; s[inp.dataset.f] = inp.dataset.f === "note" ? inp.value : +inp.value; T.innerHTML = rows(); bind(); sum(); plSave(); draw(); });
+    T.querySelectorAll("[data-del]").forEach(b=>b.onclick = ()=>{ l.segs.splice(+b.dataset.del, 1); T.innerHTML = rows(); bind(); sum(); plSave(); draw(); }); };
+  if($("plAdd")) $("plAdd").onclick = ()=>{ const S = plSegs(l), rest = Math.max(0, g.L - (S.length ? S[S.length-1].c1 : 0)); l.segs.push({d: S.length ? S[S.length-1].d : 1000, L: +rest.toFixed(3)}); $("plRows").innerHTML = rows(); bind(); sum(); plSave(); draw(); };
+  $("plDel").onclick = ()=>{ $("ctrDlg").hidden = true; PLN.list.splice(i, 1); plSave(); draw(); toast("Đã xoá " + (l.name || ""), 1800); };
+  bind(); sum();
+}
+// danh sách đường / ống + bảng độ lệch theo chainage
+function plPage(){
+  if(!PLN.list.length){ mpick({title: "Đường / ống", items: [{val: "line", label: "Vẽ đường thẳng", sub: "chạm 2 điểm + offset"}, {val: "pipe", label: "Vẽ ống", sub: "đường tâm + các đoạn Ø"}], onPick: v=>plNew(v)}); return; }
+  mpick({title: "Đường / ống đã vẽ", items: PLN.list.map((l, i)=>({val: "e" + i, label: l.name || ("Đường " + (i + 1)), sub: l.kind === "pipe" ? plSegs(l).map(s=>"Ø" + s.d).join(" + ") : `offset ${+l.off || 0} mm`}))
+    .concat([{val: "tab", label: "Bảng độ lệch theo chainage"}, {val: "line", label: "+ Vẽ đường thẳng"}, {val: "pipe", label: "+ Vẽ ống"}]),
+    onPick: v=>{ if(v[0] === "e") plEdit(+v.slice(1)); else if(v === "tab") plTable(); else plNew(v); }});
+}
+function plTable(){
+  const rows = [];
+  pts.forEach(p=>{ const d = deviation(p); if(d && d.pl) rows.push({p, d}); });
+  rows.sort((a, b)=>(a.d.pl.li - b.d.pl.li) || (a.d.pl.ch - b.d.pl.ch));
+  const f = v=>v == null ? "—" : (v >= 0 ? "+" : "") + (v*1000).toFixed(1);
+  const html = rows.length ? `<table class="plt"><thead><tr><th>Đường / ống</th><th>Chainage (m)</th><th>Điểm</th><th>Vị trí</th><th>Lệch ngang (mm)</th><th>Lệch đứng (mm)</th></tr></thead><tbody>${rows.map((r, k)=>{ const prev = rows[k-1], jump = prev && prev.d.pl.li === r.d.pl.li && prev.d.pl.part === r.d.pl.part ? Math.abs((r.d.pl.part === "đỉnh" ? (r.d.dh || 0) - (prev.d.dh || 0) : r.d.pl.per - prev.d.pl.per))*1000 : 0;
+      return `<tr${!r.d.ok ? ' class="bad"' : ""}><td>${esc(r.d.pl.name || "")}</td><td>${r.d.pl.ch.toFixed(3)}</td><td>${esc(r.p.id)}</td><td>${r.d.pl.part}</td><td>${r.d.pl.part === "đỉnh" ? "—" : f(r.d.pl.per)}</td><td>${f(r.d.dh)}${jump > (+DEVSET.tol || 0) ? ` <small class="bad">Δ liền kề ${jump.toFixed(1)}</small>` : ""}</td></tr>`; }).join("")}</tbody></table>`
+    : `<p>Chưa có điểm đo nào nằm trên đường / ống đã vẽ.</p>`;
+  ctrDlg("Độ lệch theo chainage", `<div class="plset">${html}</div>`, ()=>{}, "Đóng");
+}

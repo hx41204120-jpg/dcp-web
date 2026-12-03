@@ -64,6 +64,7 @@ function mmCal(){ return mmPage("Chọn chế độ", "Reference Line · 4 Point
   ["mem", "member", "Cấu kiện hộp", mmGo(()=>$("btnMemPanel").click())], ["prism", "prism", "Gương & offset", mmGo(()=>$("btnMemPanel").click())]]); }
 function mmDwg(){ return mmPage("Bản vẽ & dữ liệu", DWG.loaded ? DWG.name : "chưa mở bản vẽ", ()=>[
   ["dwg", "dwg", "Mở DXF / DWG", mmGo(()=>$("btnDwgOpen").click())], ["grid", "grid", "Khung lưới trục", mmKeep(()=>fpGrid())],
+  ["pline", "pline", "Vẽ đường thẳng", mmGo(()=>plNew("line"))], ["pdraw", "pdraw", "Vẽ ống", mmGo(()=>plNew("pipe"))], ["plist", "pdraw", "Đường / ống đã vẽ", mmKeep(()=>plPage()), false, PLN.list.length ? String(PLN.list.length) : ""],
   ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())], ["gsi", "gsi", "Nạp file GSI", mmGo(()=>gsiImportOpen())],
   ["photo", "photo", "Dữ liệu ảnh", mmKeep(()=>photoPanel())]]); }
 function mmRes(){ return mmPage("Kết quả", "độ lệch, độ thẳng, kích thước", ()=>[
