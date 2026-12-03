@@ -704,9 +704,11 @@ body.mob-ui .fpan:not(.dock) .fpbody input,body.mob-ui .fpan:not(.dock) .fpbody 
 .plt{border-collapse:collapse;width:100%;font-size:14px}.plt th,.plt td{border:1px solid var(--line);padding:3px 5px;text-align:center}.plt input{width:100%;min-width:72px;font-size:15px;padding:4px}
 .plt tr.bad td{color:var(--bad)}.plinf{font-size:14px;color:var(--muted)}.plbt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}.plset .ok{color:var(--ok)}.plset .bad{color:var(--bad)}
 .pvtxc:has(.plset){width:min(720px,100%)}
+.plrow{display:flex;gap:10px}.plrow>label{flex:1;min-width:0}.plrow input{width:100%}
 /* 1.41.0: giao diện điện thoại – bỏ nút Kết nối máy trên thanh đầu (đã có trong menu ☰ › Thiết bị); iPad toàn màn hình: Safari đặt nút thoát ở góc trên trái → hạ thanh đầu xuống */
 body.mob-ui #btnConn{display:none!important}
-body.fs-ios header.top{padding-left:78px!important}   /* 1.42.1: dời nút ☰ sang phải chỗ nút ✕ của Safari (không đổi chiều cao thanh đầu → không làm trang bị cuộn) */
+/* 1.43.0: thanh đầu điện thoại / iPad: tên DIMENSIONAL CONTROL PRO + phiên bản sát trái như ban đầu, nút menu ☰ đứng SAU phiên bản (không còn nằm dưới nút ✕ của Safari khi toàn màn hình) */
+body.mob-ui header.top .brand{order:-2;flex:0 1 auto!important}body.mob-ui header.top #btnMM{order:-1;margin-left:2px}
 /* 1.40.0: chế độ Nội suy tâm ống (PipeAxis) toàn màn hình */
 .pipev{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column}.pipev[hidden]{display:none}
 .pipev .pvh{display:flex;align-items:center;gap:10px;padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
@@ -736,7 +738,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.42.1</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.43.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -1097,7 +1099,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <div id="simPanel" hidden role="dialog" aria-labelledby="simTitle">
   <div class="fhd"><span class="grip">⋮⋮</span><b id="simTitle">Giả lập bắn</b><button class="fx" aria-label="Đóng">×</button></div>
   <h4>Kịch bản tự động</h4>
-  <div class="btns"><button id="btnSim2P" class="primary">Chạy kịch bản Reference Line</button><button id="btnSim4P" class="primary">Chạy kịch bản 4 Point</button><button id="btnSimAll">Bắn tất cả tâm thiết kế</button><button id="btnSimStop" disabled>Dừng</button></div>
+  <div class="btns"><button id="btnSim2P" class="primary">Chạy kịch bản Reference Line</button><button id="btnSim4P" class="primary">Chạy kịch bản 4 Point</button><button id="btnSimAll">Bắn tất cả tâm thiết kế</button><button id="btnSimPl" title="Bắn điểm đỉnh + hông các ống, điểm trên các cạnh hình thang / đường đã vẽ">Bắn ống / hình đã vẽ</button><button id="btnSimStop" disabled>Dừng</button></div>
   <h4>Bắn 1 điểm</h4>
   <div class="row"><label for="simX">Điểm TK X / Y (m)</label><div class="two"><input id="simX" type="number" step="0.001" placeholder="X"><input id="simY" type="number" step="0.001" placeholder="Y"><button id="btnSimPick" title="Chọn trên bản vẽ">Chọn</button></div></div>
   <div class="row"><label for="simH">Cao độ TK (m)</label><input id="simH" type="number" step="0.001" placeholder="trống: lấy Cao độ TK trong Độ lệch"></div>
@@ -2061,7 +2063,7 @@ $("railTheme").onclick = ()=>{
 };
 /* ---------- Hoàn tác (Ctrl+Z): lưu ảnh trạng thái điểm đo + định vị + cài đặt độ lệch ---------- */
 const UNDO = {stack:[], cur:null, timer:0, ready:false, busy:false};
-function undoState(){ try{ return JSON.stringify([localStorage.getItem("ts16pts")||"[]", localStorage.getItem("ts16_cal")||"null", localStorage.getItem("ts16_dev")||"{}"]); }catch(e){ return null; } }
+function undoState(){ try{ return JSON.stringify([localStorage.getItem("ts16pts")||"[]", localStorage.getItem("ts16_cal")||"null", localStorage.getItem("ts16_dev")||"{}", localStorage.getItem("ts16_pl")||"null"]); }catch(e){ return null; } }
 function undoMark(){
   if(!UNDO.ready || UNDO.busy) return;
   clearTimeout(UNDO.timer); UNDO.timer = setTimeout(undoCommit, 300);
@@ -2072,11 +2074,13 @@ function undoCommit(){
   if(UNDO.cur) UNDO.stack.push(UNDO.cur); if(UNDO.stack.length > 60) UNDO.stack.shift();
   UNDO.cur = st; undoUi();
 }
-function undoUi(){ const b = $("railUndo"); if(b){ b.disabled = !UNDO.stack.length; b.title = UNDO.stack.length ? `Hoàn tác bước trước (Ctrl+Z) · còn ${UNDO.stack.length} bước` : "Chưa có bước nào để hoàn tác"; } }
+function undoUi(){ const b = $("railUndo"); if(b){ b.disabled = !UNDO.stack.length && !(typeof JOB_PREV !== "undefined" && JOB_PREV); b.title = UNDO.stack.length ? `Hoàn tác bước trước (Ctrl+Z) · còn ${UNDO.stack.length} bước` : "Chưa có bước nào để hoàn tác"; } }
 function undo(){
   if(UNDO.timer) undoCommit();
-  if(!UNDO.stack.length){ log("Không còn bước nào để hoàn tác."); return; }
-  const prev = UNDO.stack.pop(), [P, C, D] = JSON.parse(prev), oldN = pts.length, oldLast = pts[pts.length-1];
+  if(!UNDO.stack.length){
+    if(JOB_PREV && typeof mpick === "function"){ mpick({title: "Khôi phục job trước khi tạo Job mới?", items: [{val: "y", label: "Khôi phục", sub: `${JOB_PREV.job.pts.length} điểm${JOB_PREV.dwg ? " · bản vẽ " + (JOB_PREV.dwg.name || "") : ""} + định vị, cài đặt`}, {val: "", label: "Không"}], onPick: v=>{ if(v === "y") jobPrevRestore(); }}); return; }
+    log("Không còn bước nào để hoàn tác."); return; }
+  const prev = UNDO.stack.pop(), [P, C, D, PLs] = JSON.parse(prev), oldN = pts.length, oldLast = pts[pts.length-1];
   UNDO.busy = true;
   try{
     pts = JSON.parse(P) || [];
@@ -2086,6 +2090,7 @@ function undo(){
     CAL.res = null;
     const d = JSON.parse(D) || {}, tr0 = JSON.stringify(DEVSET.trims || {}); Object.keys(d).forEach(k=>DEVSET[k] = d[k]); DEVSET.trims = d.trims || {};
     if(JSON.stringify(DEVSET.trims) !== tr0 && DWG.loaded) rebuildDrawing();
+    if(typeof PLN !== "undefined"){ try{ const o = JSON.parse(PLs || "null"); PLN.list = (o && o.list) || []; localStorage.setItem("ts16_pl", JSON.stringify({list: PLN.list})); }catch(e){} }
     save(); calSave(); devSave();
     DEVVER++; devUiFill(); renderCal(); updateMenu(); renderTable(); draw();
     if(pts.length) showLast(pts[pts.length-1]); else $("lastBody").innerHTML = "—";
@@ -2114,7 +2119,17 @@ function jobSnapshot(){
   return {app:"DIMENSIONAL CONTROL PRO", ver:"1.21.0", time:new Date().toISOString(), pts:pts.map(p=>JSON.parse(JSON.stringify(p,(k,v)=>k[0]==="_"?undefined:v))),
     cal:J("ts16_cal"), pipe:J("ts16_pipe"), pl:J("ts16_pl"), dev:JSON.parse(JSON.stringify(DEVSET)), grid:J("ts16_grid"), res:J("ts16_res"), rep:J("ts16_rep"), station:st, stn: typeof STN !== "undefined" ? {E:STN.E, N:STN.N, H:STN.H, id:STN.id, src:STN.src} : null, photos: typeof photoSnapshot === "function" ? photoSnapshot() : [], nextId:$("nextId").value, drawingName: DWG.loaded ? DWG.name : ""};
 }
+// Job mới xoá hết → giữ bản chụp job cũ (cả bản vẽ đang mở) để nút ↶ khôi phục lại được
+let JOB_PREV = null;
+function jobPrevSave(){ try{ if(!pts.length && !DWG.loaded) return; JOB_PREV = {job: jobSnapshot(), dwg: DWG.loaded ? {model: DWG.model, raw: DWG.raw, name: DWG.name, levels: DWG.levels} : null}; }catch(e){ JOB_PREV = null; } }
+function jobPrevRestore(){
+  const J = JOB_PREV; if(!J) return; JOB_PREV = null;
+  jobApply(J.job, ()=>{ if(J.dwg && J.dwg.model){ applyCadResult({model: J.dwg.model, name: J.dwg.name}, true); if(J.dwg.levels) DWG.levels = J.dwg.levels; }
+    else if(J.dwg){ Object.assign(DWG, J.dwg); try{ rebuildDrawing(); }catch(e){} } });
+  try{ jobTitle(); }catch(e){} draw(); toast("Đã khôi phục job trước (điểm, định vị, bản vẽ, cài đặt)", 3000);
+}
 function jobClearAll(keep){
+  jobPrevSave();
   UNDO.busy = true;
   try{
     pts = []; save();
@@ -2216,13 +2231,8 @@ function jobWelcome(where){
   const act = {dwg:()=>$("btnDwgOpen").click(), grid:()=>fpGrid(), conn:()=>$("btnConn").click(), station:()=>fpStation(), ref:()=>$("btnCal2").click(), cal4:()=>$("btnCal4").click(), gsi:()=>gsiImportOpen()};
   $("lastBody").querySelectorAll("button[data-j]").forEach(b=>b.onclick = ()=>act[b.dataset.j]());
 }
-async function jobOpen(file){
-  if(!bridge || !bridge.jobOpen) return;
-  // sao lưu tự động job đang mở trước khi thay bằng job khác (trước khi main nạp bản vẽ mới)
-  if(pts.length && bridge.jobBackup){ try{ await bridge.jobBackup(JSON.stringify(jobSnapshot()), {auto:true}); }catch(e){} }
-  const r = await bridge.jobOpen(typeof file === "string" ? file : undefined); if(!r) return;
-  if(r.error){ alertBox("Không mở được job: " + r.error); return; }
-  const j = r.job || {};
+// áp một job (đã đọc) vào app: điểm, định vị, cài đặt, đường / ống… – dùng cho Mở job và Khôi phục job trước (↶ sau Job mới)
+function jobApply(j, cadFn){
   UNDO.busy = true;
   try{
     pts = j.pts || []; save();
@@ -2240,12 +2250,21 @@ async function jobOpen(file){
     if(j.rep && typeof REP !== "undefined"){ Object.assign(REP, j.rep); try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(e){}
       Object.entries({repProj:"proj", repItem:"item", repUser:"user", repCheck:"check", repInst:"inst", repSys:"sys", repTxt:"txt"}).forEach(([id,k])=>{ if($(id) && REP[k] != null) $(id).value = REP[k]; }); }
     jobTitle();
-    if(r.cad) applyCadResult(r.cad, true); else clearDrawing();
+    if(cadFn) cadFn();
     DEVVER++; renderCal(); updateMenu(); renderTable(); fit();
     if(pts.length) showLast(pts[pts.length-1]); else $("lastBody").innerHTML = "—";
     phonePushState();
   } finally { UNDO.busy = false; }
   UNDO.stack = []; UNDO.cur = undoState(); undoUi();
+}
+async function jobOpen(file){
+  if(!bridge || !bridge.jobOpen) return;
+  // sao lưu tự động job đang mở trước khi thay bằng job khác (trước khi main nạp bản vẽ mới)
+  if(pts.length && bridge.jobBackup){ try{ await bridge.jobBackup(JSON.stringify(jobSnapshot()), {auto:true}); }catch(e){} }
+  const r = await bridge.jobOpen(typeof file === "string" ? file : undefined); if(!r) return;
+  if(r.error){ alertBox("Không mở được job: " + r.error); return; }
+  const j = r.job || {};
+  jobApply(j, ()=>{ if(r.cad) applyCadResult(r.cad, true); else clearDrawing(); });
   log(`Đã mở job ${r.file}: ${pts.length} điểm${r.cad ? ", bản vẽ " + (r.cad.name||"") : ""}.`);
 }
 

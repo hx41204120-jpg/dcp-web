@@ -272,6 +272,10 @@ function flBar(L){
 function v3Pipes(c, pr, z0, dark){
   if(typeof PLN === "undefined" || !PLN.list.length) return;
   PLN.list.forEach(l=>{
+    if(l.kind === "trap"){ c.strokeStyle = "#1d6fd1"; c.lineWidth = 2; c.setLineDash([]);
+      trSegs(l).forEach(s=>{ const a = pr(s.p0.x, s.p0.y, z0), b = pr(s.p1.x, s.p1.y, z0); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); });
+      if(!plNoNames()){ const F = trFrame(l), t = pr(F.at(0, F.Ht).x, F.at(0, F.Ht).y, z0); c.fillStyle = "#1d6fd1"; c.font = "bold 12px " + css("--sans"); c.fillText(l.name || "", t[0] + 4, t[1] - 6); }
+      return; }
     const g = plGeom(l), S = plSegs(l), zc = ch=>plZc(l, ch, z0);
     const P = (ch, h, v)=>pr(l.a.x + g.ux*ch + g.nx*h, l.a.y + g.uy*ch + g.ny*h, zc(ch) + v);
     const line = (a, b)=>{ c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); };
@@ -280,10 +284,10 @@ function v3Pipes(c, pr, z0, dark){
         c.strokeStyle = col; c.lineWidth = 1.8; c.setLineDash([]);
         [s.c0, s.c1].forEach(ch=>{ c.beginPath(); for(let i = 0; i <= 32; i++){ const t = i/32*Math.PI*2, q = P(ch, r*Math.cos(t), r*Math.sin(t)); if(i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); } c.stroke(); });
         c.globalAlpha = 0.8; [[r, 0], [-r, 0], [0, r], [0, -r]].forEach(([h, v])=>line(P(s.c0, h, v), P(s.c1, h, v))); c.globalAlpha = 1;
-        const m = P((s.c0 + s.c1)/2, 0, r); c.fillStyle = col; c.font = "bold 12px " + css("--sans"); c.fillText(`Ø${s.d}`, m[0] + 4, m[1] - 6); });
+        if(!plNoNames()){ const m = P((s.c0 + s.c1)/2, 0, r); c.fillStyle = col; c.font = "bold 12px " + css("--sans"); c.fillText(`Ø${s.d}`, m[0] + 4, m[1] - 6); } });
     }
     const e = plLen(l); c.strokeStyle = "#e1442f"; c.lineWidth = 2.4; c.setLineDash([12, 4, 3, 4]); line(P(0, 0, 0), P(e, 0, 0)); c.setLineDash([]);
-    const t = P(0, 0, 0); c.fillStyle = "#e1442f"; c.font = "bold 12px " + css("--sans"); c.fillText((l.name || "") + " · tâm", t[0] + 6, t[1] - 6);
+    if(!plNoNames()){ const t = P(0, 0, 0); c.fillStyle = "#e1442f"; c.font = "bold 12px " + css("--sans"); c.fillText((l.name || "") + " · tâm", t[0] + 6, t[1] - 6); }
   });
 }
 function v3Init(){

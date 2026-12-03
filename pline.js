@@ -7,9 +7,11 @@
        (cách tâm ≈ R) → lệch NGANG = (khoảng vuông góc − R) theo phía; R = Ø/2 của đoạn chứa điểm. */
 const PLN = { list: [], sel: -1 };
 try{ const o = JSON.parse(localStorage.getItem("ts16_pl") || "null"); if(o && Array.isArray(o.list)) PLN.list = o.list; }catch(e){}
-function plSave(){ try{ localStorage.setItem("ts16_pl", JSON.stringify({list: PLN.list})); }catch(e){} if(typeof DEVVER !== "undefined") DEVVER++; }
+function plSave(){ try{ localStorage.setItem("ts16_pl", JSON.stringify({list: PLN.list})); }catch(e){} if(typeof DEVVER !== "undefined") DEVVER++; try{ undoMark(); }catch(e){} }
 const PL_COL = ["#1d6fd1", "#d97706", "#7b3fb5", "#0f9d8a", "#c2185b", "#6d4c41"];
 
+// Ẩn tên (nút Aa / Ẩn tên): ẩn cả tên ống, chữ đoạn, chainage
+function plNoNames(){ const e = document.getElementById("labels"); return !!(e && e.value === "none"); }
 function plGeom(l){ const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, L = Math.hypot(dx, dy) || 1e-9; return {ux: dx/L, uy: dy/L, nx: -dy/L, ny: dx/L, L}; }
 function plSegs(l){ let c = 0; return (l.segs || []).map((s, i)=>{ const o = {i, d: +s.d || 0, L: +s.L || 0, c0: c, c1: c + (+s.L || 0), note: s.note || ""}; c = o.c1; return o; }); }
 function plSegAt(l, ch){ const S = plSegs(l); if(!S.length) return null; return S.find(s=>ch >= s.c0 - 1e-6 && ch <= s.c1 + 1e-6) || (ch < 0 ? S[0] : S[S.length-1]); }
@@ -27,12 +29,15 @@ function plMaxR(l){ const S = plSegs(l); return S.length ? Math.max(...S.map(s=>
 function plDev(p){
   if(!PLN.list.length) return null;
   const q = disp(p); let best = null;
+  const tb = trDev(p, q);
   PLN.list.forEach((l, li)=>{
+    if(l.kind === "trap") return;
     const g = plGeom(l), vx = q.x - l.a.x, vy = q.y - l.a.y, ch = vx*g.ux + vy*g.uy, e = vx*g.nx + vy*g.ny;
     const reach = l.kind === "pipe" ? plMaxR(l) + 0.15 : Math.abs((+l.off || 0)/1000) + 0.15;
     if(ch < -0.2 || ch > plLen(l) + 0.2 || Math.abs(e) > reach) return;
     if(!best || Math.abs(e) < Math.abs(best.e)) best = {l, li, g, ch, e};
   });
+  if(tb && (!best || Math.abs(tb.e) <= Math.abs(best.e))) return tb.dev;
   if(!best) return null;
   const {l, g, ch, e} = best;
   // cao độ tâm chuẩn: nối cao độ 2 đầu nếu 2 đầu lấy từ điểm đo (ống: đầu là điểm đỉnh → trừ R của đoạn đầu / cuối)
@@ -64,17 +69,18 @@ function plDraw2D(){
   const s = view.s;
   ctx.save();
   PLN.list.forEach((l, li)=>{
+    if(l.kind === "trap"){ trDraw2D(l, li); return; }
     const g = plGeom(l), A = toPx(l.a.x, l.a.y), B = toPx(l.b.x, l.b.y), P = (ch, off)=>toPx(l.a.x + g.ux*ch + g.nx*off, l.a.y + g.uy*ch + g.ny*off);
     if(l.kind === "pipe"){
       plSegs(l).forEach((sg, k)=>{ const r = sg.d/2000, c = PL_COL[k % PL_COL.length], p1 = P(sg.c0, r), p2 = P(sg.c1, r), p3 = P(sg.c1, -r), p4 = P(sg.c0, -r);
         ctx.fillStyle = c + "22"; ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.setLineDash([]);
         ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.lineTo(p4[0], p4[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
         const m = P((sg.c0 + sg.c1)/2, -r - 0.25/Math.max(1, s/100)); ctx.fillStyle = c; ctx.font = "bold 12px " + css("--sans"); ctx.textAlign = "center";
-        ctx.fillText(`Đoạn ${k + 1} · Ø${sg.d} · ${sg.L} m`, m[0], m[1] + 12); ctx.textAlign = "start"; });
+        if(!plNoNames()) ctx.fillText(`Đoạn ${k + 1} · Ø${sg.d} · L${Math.round(sg.L*1000)}`, m[0], m[1] + 12); ctx.textAlign = "start"; });
       // vạch chainage ở các mối nối
       ctx.strokeStyle = css("--fg"); ctx.fillStyle = css("--fg"); ctx.lineWidth = 1; ctx.font = "11px " + css("--mono");
       const S = plSegs(l), joints = [0].concat(S.map(x=>x.c1)), R = plMaxR(l);
-      joints.forEach(ch=>{ const a = P(ch, R + 0.05), b = P(ch, R + 0.05 + 18/s); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); const t = P(ch, R + 0.05 + 24/s); ctx.textAlign = "center"; ctx.fillText("Ch " + ch.toFixed(3), t[0], t[1]); ctx.textAlign = "start"; });
+      joints.forEach(ch=>{ const a = P(ch, R + 0.05), b = P(ch, R + 0.05 + 18/s); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); if(plNoNames()) return; const t = P(ch, R + 0.05 + 24/s); ctx.textAlign = "center"; ctx.fillText("Ch " + Math.round(ch*1000), t[0], t[1]); ctx.textAlign = "start"; });
     }
     // đường thẳng tâm ống (suốt chiều dài ống) / đường chuẩn + offset
     const E = P(plLen(l), 0);
@@ -82,10 +88,11 @@ function plDraw2D(){
     ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(E[0], E[1]); ctx.stroke(); ctx.setLineDash([]);
     if(l.kind === "pipe"){ ctx.strokeStyle = "#e1442f"; ctx.lineWidth = 2;
       [0].concat(plSegs(l).map(x=>x.c1)).forEach(ch=>{ const q = P(ch, 0); ctx.beginPath(); ctx.moveTo(q[0] - 7, q[1]); ctx.lineTo(q[0] + 7, q[1]); ctx.moveTo(q[0], q[1] - 7); ctx.lineTo(q[0], q[1] + 7); ctx.stroke(); });
-      const mq = P(plLen(l)/2, 0); ctx.fillStyle = "#e1442f"; ctx.font = "bold 12px " + css("--sans"); ctx.fillText("tâm ống", mq[0] + 6, mq[1] - 6); }
+      if(!plNoNames()){ const mq = P(plLen(l)/2, 0); ctx.fillStyle = "#e1442f"; ctx.font = "bold 12px " + css("--sans"); ctx.fillText("tâm ống", mq[0] + 6, mq[1] - 6); } }
     if(l.kind !== "pipe" && +l.off){ const o = (+l.off)/1000, a = P(0, o), b = P(g.L, o); ctx.strokeStyle = "#f07d1a"; ctx.lineWidth = 2; ctx.setLineDash([9, 5]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
     ctx.setLineDash([]);
-    [[A, "1"], [B, "2"]].forEach(([q, t])=>{ ctx.fillStyle = "#f07d1a"; ctx.beginPath(); ctx.arc(q[0], q[1], 7, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = css("--fg"); ctx.font = "bold 12px " + css("--sans"); ctx.fillText(`${l.name || (l.kind === "pipe" ? "Ống" : "Đường")} · ${t}`, q[0] + 9, q[1] - 9); });
+    [[A, "1"], [B, "2"]].forEach(([q, t])=>{ ctx.fillStyle = "#f07d1a"; ctx.beginPath(); ctx.arc(q[0], q[1], 7, 0, Math.PI*2); ctx.fill(); if(plNoNames()) return; ctx.fillStyle = css("--fg"); ctx.font = "bold 12px " + css("--sans"); ctx.fillText(`${l.name || (l.kind === "pipe" ? "Ống" : "Đường")} · ${t}`, q[0] + 9, q[1] - 9); });
+    if(PLN.sel === li){ ctx.strokeStyle = "#f2c03b"; ctx.lineWidth = 6; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(E[0], E[1]); ctx.stroke(); ctx.globalAlpha = 1; }
   });
   ctx.restore();
 }
@@ -102,10 +109,15 @@ function plPickPt(msg, cb){
 function plNew(kind){
   if(typeof homeClose === "function") try{ homeClose(); }catch(e){}
   if(typeof lpClose === "function") try{ lpClose(); }catch(e){}
-  const nm = kind === "pipe" ? "Ống" : "Đường";
-  plPickPt(`${nm}: chạm ĐIỂM 1 (đầu) – điểm đo hoặc đỉnh bản vẽ. Esc để huỷ.`, a=>{
-    plPickPt(`${nm}: chạm ĐIỂM 2 (cuối). Esc để huỷ.`, b=>{
+  const nm = kind === "pipe" ? "Ống" : kind === "trap" ? "Thang" : "Đường";
+  const m1 = kind === "trap" ? "Hình thang: chạm GÓC ĐÁY 1 (đầu cạnh đáy lớn)" : `${nm}: chạm ĐIỂM 1 (đầu) – điểm đo hoặc đỉnh bản vẽ`;
+  const m2 = kind === "trap" ? "Hình thang: chạm GÓC ĐÁY 2 (cuối cạnh đáy lớn) – hình thang dựng về bên trái hướng 1→2" : `${nm}: chạm ĐIỂM 2 (cuối)`;
+  plPickPt(m1 + ". Esc để huỷ.", a=>{
+    plPickPt(m2 + ". Esc để huỷ.", b=>{
       const n = PLN.list.filter(l=>l.kind === kind).length + 1;
+      if(kind === "trap"){ const B = Math.round(Math.hypot(b.x - a.x, b.y - a.y)*1000), H = Math.round(B*0.5/2);
+        PLN.list.push({kind, a, b, name: `${nm} ${n}`, B, T: Math.round(B*0.6), flip: false, rows: [{h: H, name: "C1"}, {h: H, name: "C2"}]});
+        PLN.sel = PLN.list.length - 1; plSave(); draw(); trEdit(PLN.sel); return; }
       const l = {kind, a, b, name: `${nm} ${n}`, off: 0, segs: kind === "pipe" ? [{d: 1000, L: +Math.hypot(b.x - a.x, b.y - a.y).toFixed(3)}] : []};
       PLN.list.push(l); PLN.sel = PLN.list.length - 1; plSave(); draw(); plEdit(PLN.sel);
     });
@@ -114,12 +126,13 @@ function plNew(kind){
 // sửa đường / ống: tên, offset (đường), bảng đoạn ống (ống)
 function plEdit(i){
   const l = PLN.list[i]; if(!l) return;
+  if(l.kind === "trap"){ trEdit(i); return; }
   const g = plGeom(l);
-  const rows = ()=>plSegs(l).map((s, k)=>`<tr><td>${k + 1}</td><td><input data-k="${k}" data-f="d" type="number" inputmode="decimal" value="${s.d}"></td><td><input data-k="${k}" data-f="L" type="number" inputmode="decimal" step="0.001" value="${s.L}"></td><td>${s.c0.toFixed(3)}</td><td>${s.c1.toFixed(3)}</td><td><input data-k="${k}" data-f="note" type="text" value="${esc(s.note)}" placeholder="côn / lệch tâm…"></td><td><button type="button" data-del="${k}" aria-label="Xoá đoạn ${k + 1}">✕</button></td></tr>`).join("");
+  const rows = ()=>plSegs(l).map((s, k)=>`<tr><td>${k + 1}</td><td><input data-k="${k}" data-f="d" type="number" inputmode="decimal" value="${s.d}"></td><td><input data-k="${k}" data-f="L" type="number" inputmode="decimal" step="1" value="${Math.round(s.L*1000)}"></td><td>${Math.round(s.c0*1000)}</td><td>${Math.round(s.c1*1000)}</td><td><input data-k="${k}" data-f="note" type="text" value="${esc(s.note)}" placeholder="côn / lệch tâm…"></td><td><button type="button" data-del="${k}" aria-label="Xoá đoạn ${k + 1}">✕</button></td></tr>`).join("");
   const html = `<div class="plset">
     <label>Tên<input id="plName" type="text" value="${esc(l.name || "")}" maxlength="24"></label>
-    <div class="plinf">Điểm 1 → 2: <b>${g.L.toFixed(3)} m</b>${l.a.H != null && l.b.H != null ? ` · cao độ 2 đầu ${l.a.H.toFixed(3)} / ${l.b.H.toFixed(3)}` : " · 2 đầu chưa có cao độ (chạm vào điểm đo để lấy)"}</div>
-    ${l.kind === "pipe" ? `<table class="plt"><thead><tr><th>Đoạn</th><th>Ø (mm)</th><th>Dài (m)</th><th>Ch đầu</th><th>Ch cuối</th><th>Ghi chú</th><th></th></tr></thead><tbody id="plRows">${rows()}</tbody></table>
+    <div class="plinf">Điểm 1 → 2: <b>${Math.round(g.L*1000)} mm</b>${l.a.H != null && l.b.H != null ? ` · cao độ 2 đầu ${l.a.H.toFixed(3)} / ${l.b.H.toFixed(3)}` : " · 2 đầu chưa có cao độ (chạm vào điểm đo để lấy)"}</div>
+    ${l.kind === "pipe" ? `<table class="plt"><thead><tr><th>Đoạn</th><th>Ø (mm)</th><th>Dài (mm)</th><th>Ch đầu (mm)</th><th>Ch cuối (mm)</th><th>Ghi chú</th><th></th></tr></thead><tbody id="plRows">${rows()}</tbody></table>
       <div class="plbt"><button type="button" id="plAdd">+ Thêm đoạn</button><span id="plSum"></span></div>
       <label class="chk"><input type="checkbox" id="plTop"${l.topEnds !== false ? " checked" : ""}> Điểm 1, 2 bắn trên đỉnh ống (cao độ tâm = đỉnh − R)</label>`
     : `<label>Offset song song (mm, đầu = cuối)<input id="plOff" type="number" inputmode="decimal" value="${+l.off || 0}"></label>`}
@@ -130,9 +143,9 @@ function plEdit(i){
     plSave(); draw();
   }, "Lưu");
   const sum = ()=>{ const S = plSegs(l), t = S.length ? S[S.length-1].c1 : 0, d = (t - g.L)*1000, el = $("plSum");
-    if(el) el.innerHTML = `Tổng ${t.toFixed(3)} m · ${Math.abs(d) <= 20 ? `<b class="ok">khớp khoảng cách Điểm 1–2</b>` : `<b class="bad">lệch ${d >= 0 ? "+" : ""}${d.toFixed(0)} mm so với khoảng cách Điểm 1–2 – kiểm tra lại số liệu / mối nối</b>`}`; };
+    if(el) el.innerHTML = `Tổng ${Math.round(t*1000)} mm · ${Math.abs(d) <= 20 ? `<b class="ok">khớp khoảng cách Điểm 1–2</b>` : `<b class="bad">lệch ${d >= 0 ? "+" : ""}${d.toFixed(0)} mm so với khoảng cách Điểm 1–2 – kiểm tra lại số liệu / mối nối</b>`}`; };
   const bind = ()=>{ const T = $("plRows"); if(!T) return;
-    T.querySelectorAll("input").forEach(inp=>inp.onchange = ()=>{ const s = l.segs[+inp.dataset.k]; if(!s) return; s[inp.dataset.f] = inp.dataset.f === "note" ? inp.value : +inp.value; T.innerHTML = rows(); bind(); sum(); plSave(); draw(); });
+    T.querySelectorAll("input").forEach(inp=>inp.onchange = ()=>{ const s = l.segs[+inp.dataset.k]; if(!s) return; s[inp.dataset.f] = inp.dataset.f === "note" ? inp.value : inp.dataset.f === "L" ? (+inp.value)/1000 : +inp.value; T.innerHTML = rows(); bind(); sum(); plSave(); draw(); });
     T.querySelectorAll("[data-del]").forEach(b=>b.onclick = ()=>{ l.segs.splice(+b.dataset.del, 1); T.innerHTML = rows(); bind(); sum(); plSave(); draw(); }); };
   if($("plAdd")) $("plAdd").onclick = ()=>{ const S = plSegs(l), rest = Math.max(0, g.L - (S.length ? S[S.length-1].c1 : 0)); l.segs.push({d: S.length ? S[S.length-1].d : 1000, L: +rest.toFixed(3)}); $("plRows").innerHTML = rows(); bind(); sum(); plSave(); draw(); };
   $("plDel").onclick = ()=>{ $("ctrDlg").hidden = true; PLN.list.splice(i, 1); plSave(); draw(); toast("Đã xoá " + (l.name || ""), 1800); };
@@ -150,8 +163,131 @@ function plTable(){
   pts.forEach(p=>{ const d = deviation(p); if(d && d.pl) rows.push({p, d}); });
   rows.sort((a, b)=>(a.d.pl.li - b.d.pl.li) || (a.d.pl.ch - b.d.pl.ch));
   const f = v=>v == null ? "—" : (v >= 0 ? "+" : "") + (v*1000).toFixed(1);
-  const html = rows.length ? `<table class="plt"><thead><tr><th>Đường / ống</th><th>Chainage (m)</th><th>Điểm</th><th>Vị trí</th><th>Lệch ngang (mm)</th><th>Lệch đứng (mm)</th></tr></thead><tbody>${rows.map((r, k)=>{ const prev = rows[k-1], jump = prev && prev.d.pl.li === r.d.pl.li && prev.d.pl.part === r.d.pl.part ? Math.abs((r.d.pl.part === "đỉnh" ? (r.d.dh || 0) - (prev.d.dh || 0) : r.d.pl.per - prev.d.pl.per))*1000 : 0;
-      return `<tr${!r.d.ok ? ' class="bad"' : ""}><td>${esc(r.d.pl.name || "")}</td><td>${r.d.pl.ch.toFixed(3)}</td><td>${esc(r.p.id)}</td><td>${r.d.pl.part}</td><td>${r.d.pl.part === "đỉnh" ? "—" : f(r.d.pl.per)}</td><td>${f(r.d.dh)}${jump > (+DEVSET.tol || 0) ? ` <small class="bad">Δ liền kề ${jump.toFixed(1)}</small>` : ""}</td></tr>`; }).join("")}</tbody></table>`
+  const html = rows.length ? `<table class="plt"><thead><tr><th>Đường / ống</th><th>Chainage (mm)</th><th>Điểm</th><th>Vị trí</th><th>Lệch ngang (mm)</th><th>Lệch đứng (mm)</th></tr></thead><tbody>${rows.map((r, k)=>{ const prev = rows[k-1], jump = prev && prev.d.pl.li === r.d.pl.li && prev.d.pl.part === r.d.pl.part ? Math.abs((r.d.pl.part === "đỉnh" ? (r.d.dh || 0) - (prev.d.dh || 0) : r.d.pl.per - prev.d.pl.per))*1000 : 0;
+      return `<tr${!r.d.ok ? ' class="bad"' : ""}><td>${esc(r.d.pl.name || "")}</td><td>${Math.round(r.d.pl.ch*1000)}</td><td>${esc(r.p.id)}</td><td>${r.d.pl.part}</td><td>${r.d.pl.part === "đỉnh" ? "—" : f(r.d.pl.per)}</td><td>${f(r.d.dh)}${jump > (+DEVSET.tol || 0) ? ` <small class="bad">Δ liền kề ${jump.toFixed(1)}</small>` : ""}</td></tr>`; }).join("")}</tbody></table>`
     : `<p>Chưa có điểm đo nào nằm trên đường / ống đã vẽ.</p>`;
   ctrDlg("Độ lệch theo chainage", `<div class="plset">${html}</div>`, ()=>{}, "Đóng");
+}
+
+// Chọn & xoá đối tượng: chạm vào ống / đường đã vẽ hoặc điểm đo → Sửa / Xoá (Hoàn tác được)
+function plHit(x, y){
+  let best = null;
+  PLN.list.forEach((l, li)=>{ if(l.kind === "trap"){ const e = trSegs(l).reduce((m, s)=>Math.min(m, trDist(s, x, y).d), Infinity); if(e <= 14/view.s && (!best || e < best.d)) best = {li, d: e}; return; }
+    const g = plGeom(l), vx = x - l.a.x, vy = y - l.a.y, ch = vx*g.ux + vy*g.uy, e = Math.abs(vx*g.nx + vy*g.ny);
+    if(ch < -0.3 || ch > plLen(l) + 0.3) return; const r = (l.kind === "pipe" ? (plSegAt(l, ch) || {d: 0}).d/2000 : 0) + 14/view.s;
+    if(e <= r && (!best || e < best.d)) best = {li, d: e}; });
+  return best;
+}
+function pickDelete(){
+  if(typeof homeClose === "function") try{ homeClose(); }catch(e){}
+  if(typeof lpClose === "function") try{ lpClose(); }catch(e){}
+  startPick((x, y)=>{ endPick();
+    let bp = null, bd = Infinity; pts.forEach((p, i)=>{ if(typeof flVisible === "function" && !flVisible(p)) return; const q = disp(p), d = Math.hypot(q.x - x, q.y - y); if(d < bd){ bd = d; bp = i; } });
+    const items = [], h = plHit(x, y);
+    if(bp != null && bd*view.s < 22) items.push({val: "p" + bp, label: `Xoá điểm ${pts[bp].id}`, sub: "có thể Hoàn tác ↶"});
+    if(h){ const l = PLN.list[h.li]; PLN.sel = h.li; draw(); items.push({val: "e" + h.li, label: `Sửa ${l.name}`, sub: l.kind === "pipe" ? "bảng đoạn ống Ø / chiều dài" : l.kind === "trap" ? "đáy, các cạnh ngang" : "offset"}, {val: "d" + h.li, label: `Xoá ${l.name}`, sub: "có thể Hoàn tác ↶"}); }
+    if(!items.length){ toast("Không có đối tượng ở chỗ chạm – chạm đúng vào điểm đo hoặc ống", 2500); return; }
+    mpick({title: "Đối tượng đã chọn", items: items.concat([{val: "again", label: "Chọn đối tượng khác"}]), onPick: v=>{
+      PLN.sel = -1;
+      if(v === "again"){ pickDelete(); return; }
+      if(v[0] === "p"){ const i = +v.slice(1), p = pts[i]; pts.splice(i, 1); save(); DEVVER++; renderTable(); draw(); if(pts.length) showLast(pts[pts.length-1]); toast("Đã xoá điểm " + p.id + " – bấm ↶ để khôi phục", 2500); }
+      else if(v[0] === "d"){ const l = PLN.list.splice(+v.slice(1), 1)[0]; plSave(); try{ undoMark(); }catch(e){} draw(); toast("Đã xoá " + l.name + " – bấm ↶ để khôi phục", 2500); }
+      else if(v[0] === "e") plEdit(+v.slice(1));
+      draw(); }});
+  }, "Chạm vào đối tượng cần chọn (điểm đo, ống, hình thang). Esc để huỷ.", true);
+}
+
+/* ---------- Vẽ hình thang đều (cân) ----------
+   Chạm 2 góc đáy lớn → đáy B (mm, sửa được). Các CẠNH NGANG tuỳ chỉnh như khung 2D: mỗi dòng = khoảng cách tới cạnh trước (mm) + tên;
+   cạnh trên cùng rộng T (mm), các cạnh giữa nội suy theo 2 cạnh xiên (hình thang cân, trục đối xứng giữa đáy).
+   Độ lệch: điểm đo gần cạnh nào (≤ 150 mm) → lệch vuông góc so với cạnh đó (cạnh ngang / cạnh xiên). */
+function trFrame(l){ const g = plGeom(l), B = (+l.B || g.L*1000)/1000, s = l.flip ? -1 : 1;
+  const cx = l.a.x + g.ux*B/2, cy = l.a.y + g.uy*B/2;
+  let c = 0; const lv = [{h: 0, name: l.base || "Đáy"}].concat((l.rows || []).map((r, i)=>{ c += (+r.h || 0)/1000; return {h: c, name: r.name || ("C" + (i + 1))}; }));
+  const Ht = c || 1e-9, T = (+l.T || 0)/1000;
+  lv.forEach(v=>v.w = B + (T - B)*v.h/Ht);
+  const at = (u, h)=>({x: cx + g.ux*u + g.nx*s*h, y: cy + g.uy*u + g.ny*s*h});
+  return {g, B, T, Ht, lv, at, s};
+}
+function trSegs(l){ const F = trFrame(l), S = F.lv.map((v, i)=>({p0: F.at(-v.w/2, v.h), p1: F.at(v.w/2, v.h), name: v.name, k: "ngang", w: v.w, i}));
+  const top = F.lv[F.lv.length - 1];
+  S.push({p0: F.at(-F.B/2, 0), p1: F.at(-top.w/2, top.h), name: "Xiên trái", k: "xiên"}, {p0: F.at(F.B/2, 0), p1: F.at(top.w/2, top.h), name: "Xiên phải", k: "xiên"});
+  return S; }
+function trDist(s, x, y){ const dx = s.p1.x - s.p0.x, dy = s.p1.y - s.p0.y, L = Math.hypot(dx, dy) || 1e-9, ux = dx/L, uy = dy/L, vx = x - s.p0.x, vy = y - s.p0.y;
+  const t = vx*ux + vy*uy, e = -vx*uy + vy*ux, tc = Math.max(0, Math.min(L, t));
+  return {t, e, L, ux, uy, nx: -uy, ny: ux, d: t >= -1e-6 && t <= L + 1e-6 ? Math.abs(e) : Math.hypot(x - (s.p0.x + ux*tc), y - (s.p0.y + uy*tc))}; }
+function trDev(p, q){
+  let best = null;
+  PLN.list.forEach((l, li)=>{ if(l.kind !== "trap") return;
+    trSegs(l).forEach(s=>{ const r = trDist(s, q.x, q.y); if(r.t < -0.05 || r.t > r.L + 0.05 || Math.abs(r.e) > 0.15) return;
+      // đầu mút cạnh (góc): ưu tiên cạnh ngang
+      const sc = Math.abs(r.e) + (s.k === "xiên" ? 0.002 : 0);
+      if(!best || sc < best.sc) best = {l, li, s, r, sc, e: r.e}; }); });
+  if(!best) return null;
+  const {l, li, s, r} = best, tx = s.p0.x + r.ux*r.t, ty = s.p0.y + r.uy*r.t;
+  const dev = {type: "thang " + s.name, tx, ty, cx: q.x, cy: q.y, qx: q.x, qy: q.y, shift: 0, mem: null,
+    dx: r.nx*r.e, dy: r.ny*r.e, d: Math.abs(r.e), dh: null, pl: {li, name: l.name + " · " + s.name, ch: r.t, part: s.k === "xiên" ? "xiên" : "ngang", R: 0, per: r.e}};
+  if(s.k === "ngang") dev.na = Math.abs(r.ux) >= Math.abs(r.uy) ? "x" : "y";
+  const tl = +DEVSET.tol || 0, over = v=>v != null && Math.round(Math.abs(v)*1000) > tl;
+  dev.ox = tolPos() && dev.na !== "x" && over(dev.dx); dev.oy = tolPos() && dev.na !== "y" && over(dev.dy); dev.oz = false;
+  dev.ok = !dev.ox && !dev.oy;
+  return {e: r.e, dev};
+}
+function trDraw2D(l, li){
+  const F = trFrame(l), S = trSegs(l), px = o=>toPx(o.x, o.y), nn = plNoNames();
+  const line = (a, b)=>{ ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
+  // nền nhạt
+  const top = F.lv[F.lv.length - 1], poly = [F.at(-F.B/2, 0), F.at(F.B/2, 0), F.at(top.w/2, top.h), F.at(-top.w/2, top.h)].map(px);
+  ctx.fillStyle = "#1d6fd114"; ctx.beginPath(); poly.forEach((q, i)=>i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill();
+  // trục đối xứng
+  ctx.strokeStyle = "#e1442f"; ctx.lineWidth = 1.4; ctx.setLineDash([14, 4, 3, 4]); line(px(F.at(0, -0.3)), px(F.at(0, F.Ht + 0.3))); ctx.setLineDash([]);
+  S.forEach(s=>{ ctx.strokeStyle = s.k === "xiên" ? "#1d6fd1" : (s.i === 0 || s.i === F.lv.length - 1 ? "#1d6fd1" : "#0f9d8a"); ctx.lineWidth = s.k === "xiên" || s.i === 0 || s.i === F.lv.length - 1 ? 2.4 : 1.8; line(px(s.p0), px(s.p1)); });
+  if(PLN.sel === li){ ctx.strokeStyle = "#f2c03b"; ctx.lineWidth = 7; ctx.globalAlpha = 0.5; ctx.beginPath(); poly.forEach((q, i)=>i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.stroke(); ctx.globalAlpha = 1; }
+  [l.a].forEach(o=>{ const q = px(o); ctx.fillStyle = "#f07d1a"; ctx.beginPath(); ctx.arc(q[0], q[1], 6, 0, Math.PI*2); ctx.fill(); });
+  if(nn) return;
+  ctx.font = "bold 12px " + css("--sans"); ctx.textBaseline = "middle";
+  S.filter(s=>s.k === "ngang").forEach(s=>{ const a = px(s.p0), b = px(s.p1), m = [(a[0] + b[0])/2, (a[1] + b[1])/2];
+    ctx.fillStyle = css("--fg"); ctx.textAlign = "right"; ctx.fillText(s.name, a[0] - 8, a[1]);
+    ctx.fillStyle = "#0f9d8a"; ctx.textAlign = "left"; ctx.fillText(String(Math.round(s.w*1000)), b[0] + 8, b[1]); });
+  // kích thước khoảng cách giữa các cạnh ngang (dọc trục)
+  ctx.fillStyle = "#e1442f"; ctx.font = "11px " + css("--mono"); ctx.textAlign = "left";
+  for(let i = 1; i < F.lv.length; i++){ const q = px(F.at(0, (F.lv[i-1].h + F.lv[i].h)/2)); ctx.fillText(String(Math.round((F.lv[i].h - F.lv[i-1].h)*1000)), q[0] + 5, q[1]); }
+  const t = px(F.at(0, F.Ht)); ctx.fillStyle = css("--fg"); ctx.font = "bold 12px " + css("--sans"); ctx.textAlign = "center"; ctx.fillText(l.name || "Thang", t[0], t[1] - 14);
+  ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+}
+function trEdit(i){
+  const l = PLN.list[i]; if(!l) return;
+  const rows = ()=>{ const F = trFrame(l); return (l.rows || []).map((r, k)=>`<tr><td>${k + 1}</td><td><input data-k="${k}" data-f="name" type="text" maxlength="12" value="${esc(r.name || "")}"></td><td><input data-k="${k}" data-f="h" type="number" inputmode="decimal" step="1" value="${+r.h || 0}"></td><td>${Math.round(F.lv[k + 1].h*1000)}</td><td>${Math.round(F.lv[k + 1].w*1000)}</td><td><button type="button" data-del="${k}" aria-label="Xoá cạnh ${k + 1}">✕</button></td></tr>`).join(""); };
+  const html = `<div class="plset">
+    <label>Tên<input id="trName" type="text" value="${esc(l.name || "")}" maxlength="24"></label>
+    <div class="plrow"><label>Đáy lớn B (mm)<input id="trB" type="number" inputmode="decimal" value="${+l.B || 0}"></label><label>Cạnh trên cùng T (mm)<input id="trT" type="number" inputmode="decimal" value="${+l.T || 0}"></label></div>
+    <label>Tên cạnh đáy<input id="trBase" type="text" maxlength="12" value="${esc(l.base || "Đáy")}"></label>
+    <table class="plt"><thead><tr><th>#</th><th>Tên cạnh ngang</th><th>K.cách (mm)</th><th>Cao (mm)</th><th>Rộng (mm)</th><th></th></tr></thead><tbody id="trRows">${rows()}</tbody></table>
+    <div class="plbt"><button type="button" id="trAdd">+ Thêm cạnh ngang</button><span class="plinf">K.cách = khoảng cách tới cạnh trước. Cạnh cuối = cạnh trên cùng (rộng T); các cạnh giữa nội suy theo 2 cạnh xiên.</span></div>
+    <label class="chk"><input type="checkbox" id="trFlip"${l.flip ? " checked" : ""}> Lật phía (dựng về bên phải hướng góc 1 → 2)</label>
+    <div class="plbt"><button type="button" id="trDel" class="bad">Xoá hình thang này</button></div></div>`;
+  const rd = ()=>{ l.name = $("trName").value.trim() || l.name; l.B = +$("trB").value || l.B; l.T = +$("trT").value || 0; l.base = $("trBase").value.trim() || "Đáy"; l.flip = $("trFlip").checked; };
+  ctrDlg("Vẽ hình thang đều", html, ()=>{ rd(); plSave(); draw(); }, "Lưu");
+  const upd = ()=>{ $("trRows").innerHTML = rows(); bind(); plSave(); draw(); };
+  const bind = ()=>{ const T = $("trRows");
+    T.querySelectorAll("input").forEach(inp=>inp.onchange = ()=>{ const r = l.rows[+inp.dataset.k]; if(!r) return; r[inp.dataset.f] = inp.dataset.f === "h" ? (+inp.value || 0) : inp.value; upd(); });
+    T.querySelectorAll("[data-del]").forEach(b=>b.onclick = ()=>{ if(l.rows.length <= 1){ toast("Cần ít nhất 1 cạnh ngang (cạnh trên)", 1800); return; } l.rows.splice(+b.dataset.del, 1); upd(); }); };
+  ["trB", "trT", "trFlip", "trName", "trBase"].forEach(id=>$(id).onchange = ()=>{ rd(); upd(); });
+  $("trAdd").onclick = ()=>{ const last = l.rows[l.rows.length - 1]; l.rows.push({h: last ? +last.h || 1000 : 1000, name: "C" + (l.rows.length + 1)}); upd(); };
+  $("trDel").onclick = ()=>{ $("ctrDlg").hidden = true; PLN.list.splice(i, 1); plSave(); draw(); toast("Đã xoá " + (l.name || ""), 1800); };
+  bind();
+}
+// giả lập bắn các đối tượng đã vẽ: ống (điểm đỉnh + 2 hông mỗi đoạn), hình thang (3 điểm mỗi cạnh)
+function plSimList(){
+  const out = [], zb = zBase(), h0 = typeof designH === "function" ? designH() : 0;
+  PLN.list.forEach(l=>{
+    if(l.kind === "trap"){ trSegs(l).forEach(s=>[0.2, 0.5, 0.8].forEach(t=>out.push({x: s.p0.x + (s.p1.x - s.p0.x)*t, y: s.p0.y + (s.p1.y - s.p0.y)*t, h: h0}))); return; }
+    const g = plGeom(l), hasZ = l.a.H != null && l.b.H != null;
+    const zc = ch=>hasZ ? plZc(l, ch, 0) + zb : h0;
+    if(l.kind === "pipe") plSegs(l).forEach(s=>{ const R = s.d/2000;
+      [0.25, 0.5, 0.75].forEach(f=>{ const ch = s.c0 + (s.c1 - s.c0)*f, x = l.a.x + g.ux*ch, y = l.a.y + g.uy*ch;
+        out.push({x, y, h: zc(ch) + R}); if(f === 0.5){ out.push({x: x + g.nx*R, y: y + g.ny*R, h: zc(ch)}, {x: x - g.nx*R, y: y - g.ny*R, h: zc(ch)}); } }); });
+    else [0.25, 0.5, 0.75].forEach(f=>{ const ch = g.L*f, o = (+l.off || 0)/1000; out.push({x: l.a.x + g.ux*ch + g.nx*o, y: l.a.y + g.uy*ch + g.ny*o, h: zc(ch)}); });
+  });
+  return out;
 }

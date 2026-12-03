@@ -188,7 +188,7 @@ async function simScenario(nK){
 
 /* ---------- Giao diện ---------- */
 function simMsg(t, err){ const m = $("simMsg"); m.textContent = t; m.classList.toggle("err", !!err); }
-function simBusy(b){ $("btnSimStop").disabled = !b; ["btnSimOne","btnSimAll","btnSim2P","btnSim4P"].forEach(id=>$(id).disabled = b); }
+function simBusy(b){ $("btnSimStop").disabled = !b; ["btnSimOne","btnSimAll","btnSimPl","btnSim2P","btnSim4P"].forEach(id=>$(id).disabled = b); }
 function simSummary(label){
   SIM.results = SIM.results.filter(x=>pts.includes(x.p)); SIM.results.forEach(simEval); simRender();
   const r = SIM.results.filter(x=>x.app && !x.exact);
@@ -244,6 +244,10 @@ function simInit(){
     if(!DWG.loaded){ simMsg("Mở bản vẽ DXF trước.", true); return; }
     if(SIM.face && memSnapshot()) simApplyStation();
     simRunAll(simLevels(designPoints()), "Bắn tất cả tâm thiết kế");
+  };
+  $("btnSimPl").onclick = ()=>{
+    if(typeof PLN === "undefined" || !PLN.list.length){ simMsg("Chưa có ống / hình thang nào – vào Bản vẽ › Vẽ ống hoặc Vẽ hình thang trước.", true); return; }
+    simRunAll(plSimList(), "Bắn ống / hình đã vẽ");
   };
   $("btnSim2P").onclick = ()=>simScenario(2);
   $("btnSim4P").onclick = ()=>simScenario(4);

@@ -16,6 +16,10 @@ const ICONS = {
   pline: IC(`<path d="M16 72L76 20" stroke="${VK}" stroke-width="3.4"/><path d="M26 80L86 28" stroke="${O}" stroke-width="2.4" stroke-dasharray="6 4"/><circle cx="16" cy="72" r="7" fill="${O}"/><circle cx="76" cy="20" r="7" fill="${O}"/>`),
   // Vẽ ống: 3 đoạn khác Ø nối lại trên đường tâm
   pdraw: IC(`<path d="M8 32h26v28H8z" fill="#dbe8f7" stroke="${VK}" stroke-width="2.6"/><path d="M34 37h28v18H34z" fill="${F}" stroke="${VK}" stroke-width="2.6"/><path d="M62 40h24v12H62z" fill="#eadff5" stroke="${VK}" stroke-width="2.6"/><path d="M3 46h86" stroke="${O}" stroke-width="2" stroke-dasharray="8 3 2 3"/><path d="M34 66v8M62 66v8" stroke="${VK}" stroke-width="2"/>`),
+  // Hình thang đều: đáy lớn, các cạnh ngang tuỳ chỉnh, trục đối xứng, kích thước khoảng cách
+  ptrap: IC(`<path d="M10 76h72L62 16H30z" fill="#dbe8f7" stroke="${VK}" stroke-width="3"/><path d="M17 56h58M23 36h46" stroke="#0f9d8a" stroke-width="2.6"/><path d="M46 8v76" stroke="${R}" stroke-width="2" stroke-dasharray="7 3 2 3"/><path d="M86 76v-20M86 56v-20M86 36v-20M83 76h6M83 56h6M83 36h6M83 16h6" stroke="${O}" stroke-width="2"/>`),
+  // Chọn & xoá: con trỏ chạm vào đối tượng + thùng rác
+  pdel: IC(`<path d="M16 14l26 44 6-16 16-4z" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M52 56h26M56 56l3 24h12l3-24M60 50h10" stroke="${R}" stroke-width="3"/><path d="M62 62v12M68 62v12" stroke="${R}" stroke-width="2.4"/>`),
   // Đường chéo: hình chữ nhật + 2 đường dim chéo có mũi tên và số
   diag: IC(`<rect x="12" y="20" width="68" height="52" stroke="${VK}" stroke-width="3"/><path d="M16 68L76 24" stroke="${O}" stroke-width="2.6"/><path d="M16 24L76 68" stroke="${O}" stroke-width="2.6" stroke-dasharray="6 4"/><path d="M16 68l9-2-4-5zM76 24l-9 2 4 5z" fill="${O}"/><rect x="34" y="37" width="24" height="12" rx="2" fill="#fff" stroke="${O}" stroke-width="1.6"/><path d="M38 43h16" stroke="${VK}" stroke-width="2.4"/>`),
   jobNew: IC(`<path d="M24 14h32l14 14v50H24z" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M56 14v14h14" stroke="${VK}" stroke-width="3"/><path d="M33 40h22M33 49h16" stroke="${G}" stroke-width="3"/><circle cx="62" cy="64" r="15" fill="${O}"/><path d="M62 56v16M54 64h16" stroke="#fff" stroke-width="3.4"/>`),
@@ -80,7 +84,7 @@ const HOME_TABS = [
     ["lastCard","Điểm mới nhất", ()=>mobLastOpen(), false, "phone"], ["chipsBar","Hàng thông tin trên", ()=>mobToggle("chipsOff"), false, "phone"], ["shotBar","Thanh bắn điểm", ()=>mobToggle("barOff"), false, "phone"],
     H_("Từ file & bản vẽ"),
     ["dwg","Bản vẽ DXF / DWG", click("btnDwgOpen")], ["gsi","Nạp file GSI", ()=>gsiImportOpen()],
-    ["grid","Khung lưới trục", ()=>fpGrid()], ["pline","Vẽ đường thẳng", ()=>plNew("line")], ["pdraw","Vẽ ống", ()=>plNew("pipe")], ["pdraw","Đường / ống đã vẽ", ()=>plPage()], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
+    ["grid","Khung lưới trục", ()=>fpGrid()], ["pdraw","Vẽ ống", ()=>plNew("pipe")], ["ptrap","Vẽ hình thang", ()=>plNew("trap")], ["pdel","Chọn & xoá", ()=>pickDelete()], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
   {id:"cal", name:"② Chọn chế độ", icon:"refline", tiles:[
     ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["ctr","Nội suy tâm", ()=>ctrPage()], ["pipeAx","Nội suy tâm ống", ()=>pipeOpen()], ["resect","Giao hội nghịch", click("btnResPanel")],
     ["member","Cấu kiện hộp", click("btnMemPanel")]]},
