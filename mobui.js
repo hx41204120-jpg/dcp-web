@@ -60,7 +60,7 @@ function mmMain(){
 function mmCal(){ return mmPage("Chọn chế độ", "Reference Line · 4 Point · Nội suy tâm · trạm máy", ()=>[
   ["ref", "refline", "Reference Line", mmGo(()=>$("btnCal2").click())], ["c4", "cal4", "4 Point", mmGo(()=>$("btnCal4").click())],
   ["res", "resect", "Giao hội nghịch", mmGo(()=>$("btnResPanel").click())], ["st", "station", "Trạm máy", mmKeep(()=>fpStation())],
-  ["ctr", "resect", "Nội suy tâm", mmKeep(()=>ctrPage()), false, CTR.on ? "●" : ""],
+  ["ctr", "resect", "Nội suy tâm", mmKeep(()=>ctrPage()), false, CTR.on ? "●" : ""], ["pipe", "member", "Nội suy tâm ống", mmGo(()=>pipeOpen()), false, PIPE.list.length ? String(PIPE.list.length) : ""],
   ["mem", "member", "Cấu kiện hộp", mmGo(()=>$("btnMemPanel").click())], ["prism", "prism", "Gương & offset", mmGo(()=>$("btnMemPanel").click())]]); }
 function mmDwg(){ return mmPage("Bản vẽ & dữ liệu", DWG.loaded ? DWG.name : "chưa mở bản vẽ", ()=>[
   ["dwg", "dwg", "Mở DXF / DWG", mmGo(()=>$("btnDwgOpen").click())], ["grid", "grid", "Khung lưới trục", mmKeep(()=>fpGrid())],

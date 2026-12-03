@@ -1,0 +1,1354 @@
+<!doctype html>
+<html lang="vi"><head>
+<script>/* DIMENSIONAL CONTROL PRO: chạy trong khung của DCP – lưu file qua cầu nối của DCP (Windows: hộp thoại lưu; Android / iPad: chia sẻ / Tệp) */
+try{ if(window.parent && window.parent !== window && window.parent.pipeDesktop) window.desktop = window.parent.pipeDesktop; }catch(e){}</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PipeAxis Pro</title></head><body>
+<link rel="stylesheet" href="vendor/fonts.css">
+<style>
+/* Bố cục: thanh tuỳ chọn cố định bên trái, kết quả bên phải; xếp một cột trên điện thoại.
+   Màu: xanh lục thẫm làm nhấn, xanh/đỏ/lam cho đạt - không đạt - mốc. */
+:root{
+  --bg:#F3F6F4; --surface:#FFFFFF; --ink:#12201D; --mute:#5A6A66; --line:#DAE2DE; --grid:#E7EDEA;
+  --accent:#0F766E; --accent-ink:#FFFFFF; --ok:#15803D; --okbg:#E3F4E8; --bad:#B42318; --badbg:#FDE9E7;
+  --ref:#0369A1; --refbg:#E1F0F9; --arrow:#A21CAF; --pt:#64748B; --warn:#B45309; --warnbg:#FEF1DC;
+  --font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0D1413; --surface:#151E1C; --ink:#E5EDEA; --mute:#93A59F; --line:#26322E; --grid:#1F2A27;
+  --accent:#3CC0AE; --accent-ink:#04201B; --ok:#4ADE80; --okbg:#12301D; --bad:#F87171; --badbg:#3A1714;
+  --ref:#5CB8EC; --refbg:#10293A; --arrow:#E879F9; --pt:#94A3B8; --warn:#FBBF24; --warnbg:#3A2A10; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1413; --surface:#151E1C; --ink:#E5EDEA; --mute:#93A59F; --line:#26322E; --grid:#1F2A27;
+  --accent:#3CC0AE; --accent-ink:#04201B; --ok:#4ADE80; --okbg:#12301D; --bad:#F87171; --badbg:#3A1714;
+  --ref:#5CB8EC; --refbg:#10293A; --arrow:#E879F9; --pt:#94A3B8; --warn:#FBBF24; --warnbg:#3A2A10; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5;
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{font-size:26px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--mute);margin:4px 0 0;max-width:60ch}
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:16px}
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+legend{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:0;margin-bottom:6px}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+input[type=text],input[type=number],input[type=date]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%;min-width:0}
+input:focus-visible,button:focus-visible,select:focus-visible,.drop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.radio{flex-direction:row;align-items:flex-start;gap:8px;color:var(--ink);font-size:13px;cursor:pointer}
+.radio input{margin-top:3px;accent-color:var(--accent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:18px 12px;text-align:center;cursor:pointer;color:var(--mute);transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--bg)}
+.drop b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
+.fname{font-family:var(--mono);font-size:12px;color:var(--ink);overflow-wrap:anywhere}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:7px;padding:8px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:hover{filter:brightness(1.06)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hint{font-size:12px;color:var(--mute);margin:0}
+.exports{display:flex;gap:8px;flex-wrap:wrap}
+.msg{font-size:12px;min-height:1.2em;color:var(--mute)} .msg.err{color:var(--bad)}
+
+.verdict{border-radius:10px;padding:16px 18px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid}
+.verdict.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.verdict.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.verdict.ref{background:var(--refbg);border-color:var(--ref);color:var(--ref)}
+.verdict h2{margin:0;font-size:22px;font-weight:700}
+.verdict p{margin:2px 0 0;color:var(--ink);font-size:13px}
+.verdict .meta{font-size:12px;color:var(--mute);text-align:right}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat span{display:block;font-size:11px;color:var(--mute);letter-spacing:.04em}
+.stat b{font-family:var(--mono);font-weight:500;font-size:18px}
+#lvPend{font-family:var(--mono);font-size:12px;padding:6px 8px;border:1px dashed var(--line);border-radius:8px;min-height:32px;word-break:break-all}
+.lv2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lvbig{font-size:15px!important;font-weight:700;padding:11px 8px!important}
+#lvLog{font-family:var(--mono);font-size:10.5px;color:var(--mute);max-height:74px;overflow:auto;white-space:pre-wrap}
+#lvPick{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center}
+#lvPick .box2{background:var(--surface);color:var(--ink);border-radius:12px;padding:16px;min-width:300px;max-width:92vw;display:flex;flex-direction:column;gap:8px}
+input.dsn,input.mth{width:90px;font-family:var(--mono);padding:3px 6px;text-align:right}
+.fsbox{position:fixed;inset:0;z-index:50;border-radius:0!important;overflow:auto;padding:16px!important;background:var(--surface)}
+.fsbox svg{max-height:calc(100vh - 210px)}
+.stat input.ovr{width:100%;font-family:var(--mono);font-size:17px;padding:3px 6px;margin-top:2px}.stat small{display:block;font-size:11px;color:var(--mute);margin-top:3px}
+.sec-title{font-size:13px;font-weight:600;margin:0 0 8px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:13px}
+th{background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:11px;text-align:right;padding:8px 10px;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:8px 10px;border-top:1px solid var(--line);text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td:first-child{font-family:var(--font);font-weight:600}
+td.bad{color:var(--bad);font-weight:500}
+.pill{display:inline-block;font-family:var(--font);font-weight:600;font-size:11px;padding:2px 9px;border-radius:99px}
+.notice{background:var(--warnbg);border:1px solid var(--warn);border-radius:10px;padding:12px 14px;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.notice b{color:var(--warn)}
+.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:13px;cursor:pointer}
+.chk input{accent-color:var(--accent)}
+.pill.warn{background:var(--warnbg);color:var(--warn)}
+.pill.ok{background:var(--okbg);color:var(--ok)} .pill.bad{background:var(--badbg);color:var(--bad)} .pill.ref{background:var(--refbg);color:var(--ref)}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.chart svg{display:block;width:100%;height:auto}
+.circles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.slider{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mute);margin-top:6px}
+.slider input{flex:1;accent-color:var(--accent)}
+.note{font-size:12px;color:var(--mute);margin:0}
+.tag-sample{font-size:11px;font-weight:600;color:var(--warn)}
+.results{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+/* ---- trang PDF (khổ A4, luôn nền sáng) ---- */
+#pdfhost{position:fixed;left:-20000px;top:0;pointer-events:none}
+.pg{width:794px;height:1123px;background:#fff;color:#12201D;padding:44px 46px;font-family:var(--font);
+  --ink:#12201D;--mute:#5A6A66;--line:#DAE2DE;--grid:#E7EDEA;--accent:#0F766E;--accent-ink:#fff;--ok:#15803D;--okbg:#E3F4E8;
+  --bad:#B42318;--badbg:#FDE9E7;--ref:#0369A1;--refbg:#E1F0F9;--warn:#B45309;--warnbg:#FEF1DC;--surface:#fff;--bg:#F3F6F4;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.pg{color-scheme:light}
+.pg h1{font-size:22px;color:#0F766E}
+.pg .pill{white-space:nowrap;font-size:10px;padding:2px 7px}.pg td{color:#12201D}.pg td.bad{color:#B42318}.pg td.ok{color:#15803D}.pg th{color:#fff}
+.pg .tablewrap{overflow:visible}
+.pg table{min-width:0;width:100%;font-size:10.5px;table-layout:auto}
+.pg th{white-space:normal;text-align:center;padding:6px 4px;font-size:10px;line-height:1.25}
+.pg td{padding:5px 4px;text-align:center}
+.pg td:first-child,.pg th:first-child{text-align:left;padding-left:8px}
+.pg .cards{grid-template-columns:repeat(5,1fr);gap:8px}
+.pg .stat{padding:7px 9px}.pg .stat b{font-size:15px}
+.pg .notice{font-size:11.5px;padding:9px 12px}
+.pg .verdict{padding:12px 16px}
+.pg .verdict h2{font-size:19px}
+.pg .meta2{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;font-size:12px}
+.pg .meta2 span{color:#5A6A66}
+.pg .foot{margin-top:auto;font-size:10px;color:#5A6A66;display:flex;justify-content:space-between;border-top:1px solid #DAE2DE;padding-top:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>PipeAxis Pro</h1>
+      <p class="sub"><b>Pipe Centreline &amp; Ovality Inspection</b><br>Đọc toạ độ các mặt cắt đo bằng máy toàn đạc, nội suy tâm từng mặt cắt, so với trục ống và xuất báo cáo PDF, Excel.</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+      <section class="panel" aria-label="Dữ liệu đo">
+        <fieldset>
+          <legend>Dữ liệu đo</legend>
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Chọn file GSI">
+            <b>Thả file GSI vào đây</b>hoặc bấm để chọn file (.gsi, .txt)
+          </div>
+          <input type="file" id="file" accept=".gsi,.GSI,.txt" hidden>
+          <div class="fname" id="fname"></div>
+          <button id="btnSample" type="button">Dùng dữ liệu mẫu</button>
+          <label class="chk"><input type="checkbox" id="geo" checked><span>Tự kiểm tra tên điểm theo vị trí: gom điểm theo mặt phẳng, loại điểm nghi đặt sai tên</span></label>
+          <label>Khoảng tách giữa hai mặt cắt (mm)<input type="number" id="gap" value="150" min="1" step="10"></label>
+          <p class="hint">Mỗi mặt cắt lấy theo tên điểm: <span class="fname">1A.3</span> thuộc mặt cắt <span class="fname">1A</span>. Cần từ 6 điểm trở lên.</p>
+        </fieldset>
+      </section>
+
+      <section class="panel" aria-label="Kết nối máy Leica">
+        <fieldset>
+          <legend>Kết nối máy Leica (đo trực tiếp)</legend>
+          <div class="row2">
+            <label>Tốc độ cổng (baud)<select id="lvBaud"><option>115200</option><option>57600</option><option>38400</option><option>19200</option><option>9600</option></select></label>
+            <label>Mặt cắt đang đo<input type="text" id="lvSec" value="1" autocomplete="off"></label>
+          </div>
+          <div class="lv2"><button type="button" id="lvConn" class="primary">Kết nối máy</button><button type="button" id="lvNew">Mặt cắt mới</button></div>
+          <div class="fname" id="lvSt">Chưa kết nối</div>
+          <div class="lv2"><button type="button" id="lvMeas" class="lvbig" disabled>Lấy điểm đo</button><button type="button" id="lvAdd" class="lvbig primary" disabled>+ Lưu</button></div>
+          <div id="lvPend">Chưa có điểm chờ lưu</div>
+          <label class="chk"><input type="checkbox" id="lvAuto"><span>Tự lưu ngay khi nhận điểm (không cần bấm +)</span></label>
+          <div class="lv2"><button type="button" id="lvUndo" disabled>Hoàn tác điểm cuối</button><button type="button" id="lvGsi" disabled>Lưu file GSI</button></div>
+          <div id="lvLog"></div>
+          <p class="hint">Ghép đôi Bluetooth với máy trong Windows để có cổng COM, rồi bấm Kết nối. Bấm “Lấy điểm đo”: máy đo và gửi toạ độ, sau đó bấm “+” (hoặc phím +) để lưu điểm vào mặt cắt. Máy gửi dòng GSI khi ghi điểm cũng được nhận. Chỉ dùng được trong bản PipeAxisPro.exe. Điểm đầu tiên lưu sẽ thay dữ liệu đang hiển thị.</p>
+        </fieldset>
+      </section>
+      <div id="lvPick"><div class="box2"><b>Chọn cổng COM của máy Leica</b><div id="lvPorts" style="display:flex;flex-direction:column;gap:6px"></div><button type="button" id="lvPickX">Huỷ</button></div></div>
+
+      <section class="panel" aria-label="Tuỳ chọn tính">
+        <fieldset>
+          <legend>Đường tâm ống</legend>
+          <label class="radio"><input type="radio" name="axis" value="ends" checked><span>Theo mốc: đường tâm nối các mặt cắt mốc. Mốc lệch 0, chỉ tính các mặt cắt còn lại.</span></label>
+          <label>Mặt cắt làm mốc (cách nhau bằng dấu phẩy, ví dụ 2, 1A). Để trống: lấy 2 đầu ống.<input type="text" id="refs" placeholder="tự động: 2 đầu ống" autocomplete="off"></label>
+          <label class="radio"><input type="radio" name="axis" value="fit"><span>Đường thẳng khớp nhất qua mọi tâm.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Phương pháp nội suy tâm mặt cắt</legend>
+          <label>Phương pháp<select id="meth"><option value="ell">Elip hình học (mặc định)</option><option value="irls">Elip chịu sai số thô (IRLS)</option><option value="circ">Đường tròn hình học</option><option value="taubin">Taubin (đại số)</option><option value="kasa">Kasa (đại số)</option><option value="mzc">Vùng nhỏ nhất (MZC)</option></select></label>
+          <p class="hint" id="methHint">Elip hình học: khớp đường tròn rồi thêm ovality, phù hợp hầu hết ống. Xem file hướng dẫn chọn phương pháp, và bảng so sánh ở phần kết quả.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Ovality mặt cắt</legend>
+          <div class="row2">
+            <label>Dung sai ovality (%)<input type="number" id="ovtol" min="0" step="0.1" placeholder="chưa đặt"></label>
+          </div>
+          <p class="hint">Ovality = (Dmax − Dmin) / Dtb × 100. Để trống thì chỉ báo cáo số liệu, không kết luận đạt hay không.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Dung sai lệch tâm</legend>
+          <input type="radio" name="tol" value="rate" checked hidden><input type="hidden" id="N" value="1">
+          <p class="hint">Tiêu chuẩn: mỗi 1000 mm tính từ mốc gần nhất được lệch 1 mm, nhưng độ lệch dưới 3 mm luôn đạt (cách mốc 3 m cho phép 3 mm, gần hơn vẫn cho phép 3 mm), tối đa 9,5 mm.</p><input type="hidden" id="Nmax" value="9.5"><input type="hidden" id="Nmin" value="3">
+          <div class="row2">
+            <label>Cảnh báo sai số bán kính (% Đ.kính)<input type="number" id="out" value="0.4" min="0.01" step="0.05"></label>
+            <label>Ngưỡng tối thiểu (mm)<input type="number" id="outmin" value="2" min="0" step="0.5"></label>
+          </div>
+          <label class="chk"><input type="checkbox" id="rm"><span>Tự động loại điểm vượt ngưỡng cảnh báo (mặc định tắt: sai số lớn được đánh giá là ovality, không bị loại)</span></label>
+          <div id="baseBox">
+            <label class="radio"><input type="radio" name="base" value="total"><span>Tính theo tổng chiều dài ống</span></label>
+            <label class="radio"><input type="radio" name="base" value="near" checked><span>Tính theo khoảng cách tới mốc gần nhất</span></label>
+          </div>
+        </fieldset>
+      </section>
+
+      <section class="panel" aria-label="Thông tin báo cáo">
+        <fieldset>
+          <legend>Thông tin báo cáo</legend>
+          <label>Tên dự án<input type="text" id="proj" placeholder="Tên dự án"></label>
+          <label>Hạng mục / tuyến ống<input type="text" id="line" placeholder="Hạng mục"></label>
+          <div class="row2">
+            <label>Người đo<input type="text" id="who" placeholder="Họ tên"></label>
+            <label>Ngày đo<input type="date" id="when"></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Xuất báo cáo</legend>
+          <div class="exports">
+            <button class="primary" id="exPdf" type="button">PDF</button>
+            <button id="exXlsx" type="button">Excel</button>
+            <button id="exCsv" type="button">CSV</button>
+          </div>
+          <div class="msg" id="exMsg" role="status"></div>
+        </fieldset>
+      </section>
+    </aside>
+
+    <main class="results" id="results" aria-live="polite"></main>
+  </div>
+</div>
+<div id="pdfhost" aria-hidden="true"></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script>
+"use strict";
+/* ============ Dữ liệu mẫu (file M_ONG_0002-04.GSI của người dùng) ============ */
+const SAMPLE_NAME="M_ONG_0002-04.GSI";
+const SAMPLE=`*11....+00000000000000ST 84...0+0000000000000000 85...0+0000000000000000 86...0+0000000000000000 88...0+0000000000001508
+*11....+0000000000000T66 81...0+0000000000000000 82...0+0000000000000000 83...0+0000000000000000
+*110001+0000000000000T66 21.024+0000000018007590 22.024+0000000013429020
+*110002+00000000000002.1 21.024+0000000031041190 22.024+0000000008646170 31...0+0000000000002116 51....+000000000020+034 87...0+0000000000000100 81...0-0000000000001602 82...0+0000000000001377 83...0+0000000000001527
+*110003+00000000000002.2 21.024+0000000031041190 22.024+0000000008646170 31...0+0000000000002116 51....+000000000020+034 87...0+0000000000000000 81...0-0000000000001602 82...0+0000000000001378 83...0+0000000000001627
+*110004+00000000000002.3 21.024+0000000031524570 22.024+0000000009814460 31...0+0000000000002187 51....+000000000020+034 87...0+0000000000000000 81...0-0000000000001520 82...0+0000000000001542 83...0+0000000000001194
+*110005+00000000000002.4 21.024+0000000031047100 22.024+0000000010928330 31...0+0000000000002261 51....+000000000020+034 87...0+0000000000000000 81...0-0000000000001614 82...0+0000000000001392 83...0+0000000000000754
+*110006+0000000000002.11 21.024+0000000031041170 22.024+0000000008646260 31...0+0000000000002082 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000001576 82...0+0000000000001355 83...0+0000000000001625
+*110007+0000000000002.12 21.024+0000000031524470 22.024+0000000009817410 31...0+0000000000002154 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000001496 82...0+0000000000001518 83...0+0000000000001197
+*110008+0000000000002.13 21.024+0000000031045190 22.024+0000000010928340 31...0+0000000000002228 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000001591 82...0+0000000000001371 83...0+0000000000000765
+*110009+0000000000002.14 21.024+0000000029904050 22.024+0000000011418410 31...0+0000000000002239 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000001783 82...0+0000000000000991 83...0+0000000000000586
+*110010+0000000000002.15 21.024+0000000028710540 22.024+0000000010942400 31...0+0000000000002218 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000001994 82...0+0000000000000617 83...0+0000000000000760
+*110011+0000000000002.16 21.024+0000000028213390 22.024+0000000009839500 31...0+0000000000002135 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000002063 82...0+0000000000000447 83...0+0000000000001186
+*110012+0000000000002.17 21.024+0000000028651030 22.024+0000000008704420 31...0+0000000000002073 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000001981 82...0+0000000000000600 83...0+0000000000001614
+*110013+0000000000002.18 21.024+0000000029848170 22.024+0000000008149190 31...0+0000000000002030 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000001761 82...0+0000000000000968 83...0+0000000000001797
+*110014+00000000000003.1 21.024+0000000030453370 22.024+0000000008909160 31...0+0000000000004202 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000003446 82...0+0000000000002403 83...0+0000000000001570
+*110015+00000000000003.2 21.024+0000000030535410 22.024+0000000009822530 31...0+0000000000004285 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000003447 82...0+0000000000002468 83...0+0000000000000883
+*110016+00000000000003.3 21.024+0000000029823350 22.024+0000000010257590 31...0+0000000000004263 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000003655 82...0+0000000000001975 83...0+0000000000000551
+*110017+00000000000003.4 21.024+0000000029121250 22.024+0000000009948350 31...0+0000000000004250 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000003900 82...0+0000000000001525 83...0+0000000000000784
+*110018+00000000000003.5 21.024+0000000028923430 22.024+0000000009440100 31...0+0000000000004218 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000003966 82...0+0000000000001396 83...0+0000000000001165
+*110019+00000000000003.6 21.024+0000000029132160 22.024+0000000008840520 31...0+0000000000004162 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000003870 82...0+0000000000001528 83...0+0000000000001604
+*110020+00000000000003.7 21.024+0000000029752370 22.024+0000000008543450 31...0+0000000000004131 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000003642 82...0+0000000000001926 83...0+0000000000001816
+*110021+00000000000001.1 21.024+0000000030211190 22.024+0000000008936350 31...0+0000000000006560 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000005552 82...0+0000000000003495 83...0+0000000000001553
+*110022+00000000000001.2 21.024+0000000030303290 22.024+0000000009420520 31...0+0000000000006612 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000005526 82...0+0000000000003596 83...0+0000000000001007
+*110023+00000000000001.3 21.024+0000000029942520 22.024+0000000009802420 31...0+0000000000006598 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000005674 82...0+0000000000003238 83...0+0000000000000585
+*110024+00000000000001.4 21.024+0000000029522070 22.024+0000000009754180 31...0+0000000000006587 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000005895 82...0+0000000000002795 83...0+0000000000000602
+*110025+00000000000001.5 21.024+0000000029243430 22.024+0000000009519130 31...0+0000000000006568 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000006032 82...0+0000000000002527 83...0+0000000000000899
+*110026+00000000000001.6 21.024+0000000029225400 22.024+0000000009113230 31...0+0000000000006515 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000006021 82...0+0000000000002485 83...0+0000000000001369
+*110027+00000000000001.7 21.024+0000000029511340 22.024+0000000008758320 31...0+0000000000006522 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000005898 82...0+0000000000002774 83...0+0000000000001738
+*110028+00000000000001.8 21.024+0000000029837520 22.024+0000000008725580 31...0+0000000000006500 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000005699 82...0+0000000000003111 83...0+0000000000001799
+*110029+0000000000001A.1 21.024+0000000030035340 22.024+0000000008917580 31...0+0000000000008604 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000007406 82...0+0000000000004379 83...0+0000000000001613
+*110030+0000000000001A.2 21.024+0000000030149250 22.024+0000000009216000 31...0+0000000000008609 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000007309 82...0+0000000000004536 83...0+0000000000001168
+*110031+0000000000001A.3 21.024+0000000030034470 22.024+0000000009515110 31...0+0000000000008611 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000007382 82...0+0000000000004362 83...0+0000000000000720
+*110032+0000000000001A.4 21.024+0000000029734550 22.024+0000000009629110 31...0+0000000000008620 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000007591 82...0+0000000000003966 83...0+0000000000000534
+*110033+0000000000001A.5 21.024+0000000029434430 22.024+0000000009514450 31...0+0000000000008616 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000007802 82...0+0000000000003569 83...0+0000000000000720
+*110034+0000000000001A.6 21.024+0000000029321210 22.024+0000000009215230 31...0+0000000000008591 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000007881 82...0+0000000000003403 83...0+0000000000001170
+*110035+0000000000001A.7 21.024+0000000029436530 22.024+0000000008916360 31...0+0000000000008578 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000007798 82...0+0000000000003573 83...0+0000000000001616
+*110036+0000000000001A.8 21.024+0000000029736030 22.024+0000000008803210 31...0+0000000000008605 51....+000000000020+000 87...0+0000000000000000 81...0-0000000000007621 82...0+0000000000003984 83...0+0000000000001800`;
+
+/* ============ Toán vector ============ */
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const vlen=a=>Math.sqrt(dot(a,a)), unit=a=>{const l=vlen(a);return l>1e-15?mul(a,1/l):a};
+const mean3=P=>{const n=P.length;let s=[0,0,0];for(const p of P)s=add(s,p);return mul(s,1/n)};
+function cov6(P,c){let a=[0,0,0,0,0,0];for(const p of P){const d=sub(p,c);a[0]+=d[0]*d[0];a[1]+=d[0]*d[1];a[2]+=d[0]*d[2];a[3]+=d[1]*d[1];a[4]+=d[1]*d[2];a[5]+=d[2]*d[2]}return a}
+const matv=(m,v)=>[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[1]*v[0]+m[3]*v[1]+m[4]*v[2],m[2]*v[0]+m[4]*v[1]+m[5]*v[2]];
+function powerDir(m,v0){let v=unit(v0);for(let i=0;i<200;i++)v=unit(matv(m,v));return v}
+function planeNormal(P,c){const m=cov6(P,c),s=m[0]+m[3]+m[5];
+  const M=[s-m[0],-m[1],-m[2],s-m[3],-m[4],s-m[5]];return powerDir(M,[.5774,.3162,.7559])}
+function det3(a,b,c,d,e,f,g,h,i){return a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g)}
+function solve3(m,r){const d=det3(...m);if(Math.abs(d)<1e-18)return null;
+  return [det3(r[0],m[1],m[2],r[1],m[4],m[5],r[2],m[7],m[8])/d,
+          det3(m[0],r[0],m[2],m[3],r[1],m[5],m[6],r[2],m[8])/d,
+          det3(m[0],m[1],r[0],m[3],m[4],r[1],m[6],m[7],r[2])/d]}
+function kasa(uv){let suu=0,svv=0,suv=0,suuu=0,svvv=0,suvv=0,svuu=0;
+  for(const [u,v] of uv){suu+=u*u;svv+=v*v;suv+=u*v;suuu+=u*u*u;svvv+=v*v*v;suvv+=u*v*v;svuu+=v*u*u}
+  const det=suu*svv-suv*suv; if(suu*svv<=0||Math.abs(det)<1e-9*suu*svv)return null;
+  const a=(suuu+suvv)/2,b=(svvv+svuu)/2,uc=(a*svv-b*suv)/det,vc=(suu*b-suv*a)/det;
+  let sr=0;for(const [u,v] of uv)sr+=Math.hypot(u-uc,v-vc);return [uc,vc,sr/uv.length]}
+function gaussNewton(uv,uc,vc,R){
+  for(let it=0;it<20;it++){let aa=0,ab=0,ac=0,bb=0,bc=0,cc=0,ga=0,gb=0,gc=0;
+    for(const [x,y] of uv){const dx=x-uc,dy=y-vc,d=Math.max(Math.hypot(dx,dy),1e-12),a=-dx/d,b=-dy/d,rs=d-R;
+      aa+=a*a;ab+=a*b;ac-=a;bb+=b*b;bc-=b;cc+=1;ga+=a*rs;gb+=b*rs;gc-=rs}
+    const s=solve3([aa,ab,ac,ab,bb,bc,ac,bc,cc],[-ga,-gb,-gc]);if(!s)break;
+    uc+=s[0];vc+=s[1];R+=s[2];if(Math.abs(s[0])+Math.abs(s[1])+Math.abs(s[2])<1e-12)break}
+  return [uc,vc,R]}
+function ovality(uv,uc,vc){if(uv.length<6)return NaN;
+  // hoà bậc 2 của bán kính theo góc: A=[1,cos2t,sin2t], bình phương tối thiểu 3x3
+  let m=[0,0,0,0,0,0,0,0,0],r=[0,0,0];
+  for(const [u,v] of uv){const t=Math.atan2(v-vc,u-uc),y=Math.hypot(u-uc,v-vc),a=[1,Math.cos(2*t),Math.sin(2*t)];
+    for(let i=0;i<3;i++){r[i]+=a[i]*y;for(let j=0;j<3;j++)m[i*3+j]+=a[i]*a[j]}}
+  const s=solve3(m,r);return s?4*Math.hypot(s[1],s[2]):NaN}
+
+/* ============ Đọc GSI ============ */
+function parseGSI(text){
+  const groups=new Map();let cnt=0;
+  for(const raw of text.split(/\r?\n/)){
+    const tk=raw.trim().split(/\s+/); if(!tk[0]||!tk[0].startsWith("*11"))continue;
+    let name=tk[0].slice(8).replace(/^0+(?=.)/,""); let x,y,z;
+    for(const t of tk.slice(1)){ if(t.length>7&&t.slice(2,5)==="..."){const id=t.slice(0,2);
+      if(id!=="81"&&id!=="82"&&id!=="83")continue;
+      const u=t[5],k=(u==="6"||u==="8")?1e-4:1e-3,v=(t[6]==="-"?-1:1)*parseFloat(t.slice(7))*k;
+      if(id==="81")x=v;else if(id==="82")y=v;else z=v}}
+    const dot=name.indexOf("."); if(x===undefined||y===undefined||z===undefined||dot<1)continue;
+    const sec=name.slice(0,dot); if(!groups.has(sec))groups.set(sec,[]); groups.get(sec).push({name,p:[x,y,z],idx:cnt++});
+  }
+  return groups}
+
+
+/* ============ Kiểm tra tên điểm theo hình học: gom lại mặt cắt theo vị trí dọc trục ============ */
+function regroup(groups,gap){
+  const big=[...groups].filter(([n,it])=>it.length>=6),total=[...groups].reduce((a,[n,it])=>a+it.length,0);
+  if(!big.length||total<12)return {map:groups,mis:[],notes:[]};
+  const dirOf=sets=>{let acc=null;for(const pts of sets){const c=mean3(pts);let n=unit(planeNormal(pts,c));
+      if(acc&&dot(n,acc)<0)n=mul(n,-1);acc=acc?add(acc,n):n}return unit(acc)};
+  const all=[];groups.forEach((it,n)=>it.forEach(i=>all.push({i,pre:n})));
+  const P=all.map(x=>x.i.p),p0=mean3(P);
+  const cluster=d=>{all.forEach(x=>x.t=dot(sub(x.i.p,p0),d));all.sort((a,b)=>a.t-b.t);
+    const cl=[[all[0]]];for(let k=1;k<all.length;k++){if(all[k].t-all[k-1].t>gap)cl.push([]);cl[cl.length-1].push(all[k])}return cl};
+  // điểm số của một hướng trục: càng nhiều cụm đủ điểm càng tốt, các điểm trong cụm càng cùng một mặt phẳng càng tốt
+  const score=d=>{const cl=cluster(d).filter(c=>c.length>=6);let w=0;
+    cl.forEach(c=>{const m=c.reduce((a,x)=>a+x.t,0)/c.length;c.forEach(x=>w+=(x.t-m)**2)});
+    return {n:cl.length,w:w/Math.max(1,cl.reduce((a,c)=>a+c.length,0))}};
+  // các hướng ứng viên: phương dài nhất của cả đám điểm, và pháp tuyến các nhóm theo tên
+  const ext=[0,1,2].map(a=>{const v=P.map(q=>q[a]);return Math.max(...v)-Math.min(...v)});
+  const cands=[powerDir(cov6(P,p0),ext)];
+  if(big.length>=2)cands.push(dirOf(big.map(([n,it])=>it.map(i=>i.p))));
+  let d=cands[0],best=score(d);
+  for(const c of cands.slice(1)){const sc=score(c);if(sc.n>best.n||(sc.n===best.n&&sc.w<best.w)){d=c;best=sc}}
+  let clusters=cluster(d);
+  for(let pass=0;pass<2;pass++){const bigC=clusters.filter(c=>c.length>=6);
+    if(bigC.length>=2){d=dirOf(bigC.map(c=>c.map(x=>x.i.p)));clusters=cluster(d)}}
+  const info=clusters.map(c=>{const cnt=new Map();c.forEach(x=>cnt.set(x.pre,(cnt.get(x.pre)||0)+1));
+    let bst=null,bn=0;cnt.forEach((v,k)=>{if(v>bn){bn=v;bst=k}});
+    return {c,name:bst,share:bn/c.length,t:c.reduce((a,x)=>a+x.t,0)/c.length,idx:c.reduce((a,x)=>a+(x.i.idx||0),0)/c.length}});
+  // đánh số theo thứ tự đo trong file: mặt cắt đo trước là MC 1
+  const ts=info.map(k=>k.t),is=info.map(k=>k.idx),mt=ts.reduce((a,b)=>a+b,0)/ts.length,mi=is.reduce((a,b)=>a+b,0)/is.length;
+  let cv=0;ts.forEach((t,k)=>cv+=(t-mt)*(is[k]-mi));if(cv<0)info.reverse();
+  const map=new Map(),mis=[],notes=[],used=new Map();
+  const okBig=k=>k.c.length>=6&&k.share>=0.75;
+  const bigNames=new Set(info.filter(okBig).map(x=>x.name));
+  const cntBig=new Map();info.forEach(k=>{if(okBig(k))cntBig.set(k.name,(cntBig.get(k.name)||0)+1)});
+  const renumber=[...cntBig.values()].some(v=>v>1);let seq=0;
+  const put=(name,x)=>{if(!map.has(name))map.set(name,[]);map.get(name).push(x.i)};
+  if(renumber)notes.push(`Có nhiều mặt cắt dùng chung tên điểm, đã tự tách theo vị trí và đánh số MC 1 đến MC ${info.filter(okBig).length} theo thứ tự đo`);
+  for(const k of info){
+    if(okBig(k)){
+      let nm=k.name;
+      if(renumber)nm=String(++seq);
+      k.c.forEach(x=>{if(x.pre!==k.name)mis.push({name:x.i.name,pre:x.pre,at:nm,off:null,t:x.t});else put(nm,x)});
+    }else if(k.c.length>=6){ // nhiều tên cùng nằm trong một khoảng tách: không phân xử được, giữ theo tên
+      notes.push(`Các điểm ${[...new Set(k.c.map(x=>x.pre))].join(", ")} nằm trong cùng khoảng tách ${Math.round(gap*1000)} mm, giữ nguyên theo tên`);
+      k.c.forEach(x=>put(x.pre,x))}
+    else{ // cụm nhỏ: điểm có tên thuộc mặt cắt lớn khác là điểm đặt sai tên
+      k.c.forEach(x=>{if(bigNames.has(x.pre)){
+          const ref=info.find(z=>okBig(z)&&z.name===x.pre);mis.push({name:x.i.name,pre:x.pre,at:null,off:ref?Math.abs(x.t-ref.t)*1000:null,t:x.t})}
+        else put(x.pre,x)})}}
+  mis.forEach(m=>{const ref=info.find(z=>okBig(z)&&z.name===m.pre);if(m.off==null&&ref)m.off=Math.abs(m.t-ref.t)*1000});
+  if(renumber)return {map,mis,notes};
+  const ord=[...groups.keys()],rank=n=>{const i=ord.indexOf(String(n));return i<0?1e9:i};
+  return {map:new Map([...map].sort((a,b)=>rank(a[0])-rank(b[0]))),mis,notes}}
+
+/* ============ Nội suy một mặt cắt: đường tròn + ovality (hoà bậc 2 của bán kính) ============ */
+function gaussSolve(A,b){const n=b.length;A=A.map(r=>r.slice());b=b.slice();
+  for(let i=0;i<n;i++){let p=i;for(let k=i+1;k<n;k++)if(Math.abs(A[k][i])>Math.abs(A[p][i]))p=k;
+    if(Math.abs(A[p][i])<1e-30)return null;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];
+    for(let k=i+1;k<n;k++){const f=A[k][i]/A[i][i];for(let j=i;j<n;j++)A[k][j]-=f*A[i][j];b[k]-=f*b[i]}}
+  const x=new Array(n);for(let i=n-1;i>=0;i--){let s=b[i];for(let j=i+1;j<n;j++)s-=A[i][j]*x[j];x[i]=s/A[i][i]}return x}
+function lmFit(f,x0,iters=60){
+  let x=x0.slice(),r=f(x),cost=r.reduce((s,v)=>s+v*v,0),lam=1e-3;const n=x.length;
+  for(let it=0;it<iters;it++){
+    const J=[];for(let j=0;j<n;j++){const h=1e-7*Math.max(1,Math.abs(x[j])),xp=x.slice();xp[j]+=h;const rp=f(xp);J.push(rp.map((v,i)=>(v-r[i])/h))}
+    const A=[],g=[];for(let i=0;i<n;i++){A.push([]);g.push(0);for(let j=0;j<n;j++){let s=0;for(let k=0;k<r.length;k++)s+=J[i][k]*J[j][k];A[i].push(s)}
+      for(let k=0;k<r.length;k++)g[i]-=J[i][k]*r[k]}
+    for(let i=0;i<n;i++)A[i][i]*=1+lam;
+    const d=gaussSolve(A,g); if(!d){lam*=10;continue}
+    const xn=x.map((v,i)=>v+d[i]),rn=f(xn),cn=rn.reduce((s,v)=>s+v*v,0);
+    if(isFinite(cn)&&cn<cost){x=xn;r=rn;cost=cn;lam=Math.max(lam/3,1e-12);if(Math.max(...d.map(Math.abs))<1e-12)break}
+    else{lam*=5;if(lam>1e9)break}}
+  return x}
+// mô hình: r(θ)=a0+b·cos2θ+c·sin2θ quanh tâm (uc,vc); sai số = ρ − r(θ)
+const ellRes=uv=>q=>uv.map(([x,y])=>{const dx=x-q[0],dy=y-q[1],t=Math.atan2(dy,dx);return Math.hypot(dx,dy)-(q[2]+q[3]*Math.cos(2*t)+q[4]*Math.sin(2*t))});
+
+/* ============ Các phương pháp nội suy tâm mặt cắt ============ */
+const METH_HINT={ell:"Khớp tâm, bán kính và ovality cùng lúc. Dùng cho hầu hết ống, đặc biệt ống có ovality.",
+ irls:"Như elip nhưng điểm sai tự bị giảm trọng số. Dùng khi có điểm đo nhầm (phản xạ, gương bẩn) mà không muốn bỏ chọn tay.",
+ circ:"Đường tròn thuần theo khoảng cách hình học; ovality tính quanh tâm đó. Dùng khi ống tròn tốt hoặc chỉ có 6 đến 7 điểm.",
+ taubin:"Nghiệm đại số, ít thiên lệch khi điểm chỉ phủ một cung. Dùng khi ống bị che, chỉ đo được một phần vòng.",
+ kasa:"Nghiệm đại số nhanh; bán kính thiên thấp khi điểm phủ cung ngắn. Chủ yếu để đối chiếu.",
+ mzc:"Tâm làm khoảng cách xa nhất trừ gần nhất nhỏ nhất (ISO 12181). Dùng để đánh giá độ tròn, nhạy với điểm xa nhất."};
+const METHODS=[["ell","Elip hình học (mặc định)"],["irls","Elip chịu sai số thô (IRLS)"],["circ","Đường tròn hình học"],["taubin","Taubin (đại số)"],["kasa","Kasa (đại số)"],["mzc","Vùng nhỏ nhất (MZC)"]];
+function harmAt(uv,uc,vc,R){ // hoà bậc 2 của bán kính quanh tâm cho trước: r(θ)=a0+b·cos2θ+c·sin2θ
+  let m=[0,0,0,0,0,0,0,0,0],r=[0,0,0];
+  for(const [u,v] of uv){const t=Math.atan2(v-vc,u-uc),y=Math.hypot(u-uc,v-vc),a=[1,Math.cos(2*t),Math.sin(2*t)];
+    for(let i=0;i<3;i++){r[i]+=a[i]*y;for(let j=0;j<3;j++)m[i*3+j]+=a[i]*a[j]}}
+  const q=solve3(m,r);return q&&q.every(isFinite)&&q[0]>0?[uc,vc,q[0],q[1],q[2]]:[uc,vc,R,0,0]}
+function taubinFit(uv){
+  const n=uv.length;let xm=0,ym=0;for(const [x,y] of uv){xm+=x;ym+=y}xm/=n;ym/=n;
+  let Mxx=0,Myy=0,Mxy=0,Mxz=0,Myz=0,Mzz=0;
+  for(const [x,y] of uv){const X=x-xm,Y=y-ym,Z=X*X+Y*Y;Mxx+=X*X;Myy+=Y*Y;Mxy+=X*Y;Mxz+=X*Z;Myz+=Y*Z;Mzz+=Z*Z}
+  Mxx/=n;Myy/=n;Mxy/=n;Mxz/=n;Myz/=n;Mzz/=n;
+  const Mz=Mxx+Myy,Cxy=Mxx*Myy-Mxy*Mxy,Vz=Mzz-Mz*Mz,A3=4*Mz,A2=-3*Mz*Mz-Mzz,A1=Vz*Mz+4*Cxy*Mz-Mxz*Mxz-Myz*Myz,
+    A0=Mxz*(Mxz*Myy-Myz*Mxy)+Myz*(Myz*Mxx-Mxz*Mxy)-Vz*Cxy,A22=A2+A2,A33=A3+A3+A3;
+  let x=0,y=1e20;
+  for(let it=0;it<99;it++){const yo=y;y=A0+x*(A1+x*(A2+x*A3));if(Math.abs(y)>Math.abs(yo)){x=0;break}
+    const D=A1+x*(A22+x*A33),xo=x;x=xo-y/D;if(!isFinite(x)){x=0;break}if(Math.abs((x-xo)/(x||1))<1e-12)break}
+  const DET=x*x-x*Mz+Cxy,xc=(Mxz*(Myy-x)-Myz*Mxy)/DET/2,yc=(Myz*(Mxx-x)-Mxz*Mxy)/DET/2,R=Math.sqrt(xc*xc+yc*yc+Mz-x-x);
+  return isFinite(xc+yc+R)?[xc+xm,yc+ym,R]:null}
+function mzcFit(uv,c0){ // tâm làm (Rmax − Rmin) nhỏ nhất, Nelder–Mead 2 biến
+  const f=c=>{let mx=-1e9,mn=1e9;for(const [u,v] of uv){const d=Math.hypot(u-c[0],v-c[1]);if(d>mx)mx=d;if(d<mn)mn=d}return mx-mn};
+  const st=Math.max(1e-4,0.002*c0[2]);let P=[[c0[0],c0[1]],[c0[0]+st,c0[1]],[c0[0],c0[1]+st]].map(p=>({p,f:f(p)}));
+  for(let it=0;it<300;it++){P.sort((a,b)=>a.f-b.f);const [b,m,w]=P,cx=[(b.p[0]+m.p[0])/2,(b.p[1]+m.p[1])/2];
+    const rf=(k)=>{const p=[cx[0]+k*(cx[0]-w.p[0]),cx[1]+k*(cx[1]-w.p[1])];return {p,f:f(p)}};
+    const r=rf(1);
+    if(r.f<b.f){const e=rf(2);P[2]=e.f<r.f?e:r}
+    else if(r.f<m.f)P[2]=r;
+    else{const c=rf(r.f<w.f?0.5:-0.5);if(c.f<Math.min(w.f,r.f))P[2]=c;else{P[1]={p:[b.p[0]+(m.p[0]-b.p[0])/2,b.p[1]+(m.p[1]-b.p[1])/2]};P[1].f=f(P[1].p);P[2]={p:[b.p[0]+(w.p[0]-b.p[0])/2,b.p[1]+(w.p[1]-b.p[1])/2]};P[2].f=f(P[2].p)}}
+    if(Math.abs(P[2].f-P[0].f)<1e-10&&it>20)break}
+  P.sort((a,b)=>a.f-b.f);const c=P[0].p;let mx=-1e9,mn=1e9;for(const [u,v] of uv){const d=Math.hypot(u-c[0],v-c[1]);if(d>mx)mx=d;if(d<mn)mn=d}
+  return [c[0],c[1],(mx+mn)/2]}
+function ellRobust(uv,q0){ // IRLS với trọng số Tukey biweight
+  let q=q0.slice();
+  for(let it=0;it<10;it++){
+    const e=ellRes(uv)(q),ae=e.map(Math.abs).sort((a,b)=>a-b),med=ae[Math.floor(ae.length/2)],sg=Math.max(1.4826*med,1e-5),cc=4.685*sg;
+    const sw=e.map(v=>{const t=Math.abs(v)/cc;return t<1?1-t*t:0.03});
+    const qn=lmFit(x=>ellRes(uv)(x).map((v,i)=>v*sw[i]),q,30);
+    if(qn.some(v=>!isFinite(v))||!(qn[2]>0))break;
+    const dd=Math.hypot(qn[0]-q[0],qn[1]-q[1]);q=qn;if(dd<1e-9)break}
+  return q}
+function centreByMethod(uv,m,k0,gn){
+  const ell=()=>{const q=lmFit(ellRes(uv),[gn[0],gn[1],gn[2],0,0]);return q.some(v=>!isFinite(v))||!(q[2]>0)?[gn[0],gn[1],gn[2],0,0]:q};
+  if(m==="circ")return harmAt(uv,gn[0],gn[1],gn[2]);
+  if(m==="kasa")return harmAt(uv,k0[0],k0[1],k0[2]);
+  if(m==="taubin"){const t=taubinFit(uv)||gn;return harmAt(uv,t[0],t[1],t[2])}
+  if(m==="mzc"){const z=mzcFit(uv,gn);return harmAt(uv,z[0],z[1],z[2])}
+  if(m==="irls")return ellRobust(uv,ell());
+  return ell()}
+
+function fitSection(items,o){
+  const pts=items.map(i=>i.p); let thrNow=0,keep=pts.map((_,i)=>i).filter(i=>!(o.skip&&o.skip.has(items[i].name))),c,n,u,w,q,resE,resC,uc0,vc0,R0,uvK,k0K,gnK;
+  if(keep.length<6)keep=pts.map((_,i)=>i);
+  for(;;){
+    const K=keep.map(i=>pts[i]); c=mean3(K); n=unit(planeNormal(K,c));
+    const arb=Math.abs(n[2])<.9?[0,0,1]:[1,0,0]; u=unit(cross(arb,n)); w=cross(n,u);
+    const uv=K.map(p=>{const d=sub(p,c);return [dot(d,u),dot(d,w)]});
+    const k0=kasa(uv); if(!k0)return null; [uc0,vc0,R0]=gaussNewton(uv,...k0);
+    resC=uv.map(q2=>Math.hypot(q2[0]-uc0,q2[1]-vc0)-R0);
+    uvK=uv;k0K=k0;gnK=[uc0,vc0,R0];
+    q=centreByMethod(uv,o.meth||"ell",k0,gnK);
+    resE=ellRes(uv)(q);
+    thrNow=Math.max(o.thr/100*2*q[2],o.thrMin);
+    let wi=0,worst=0;resE.forEach((e,i)=>{if(Math.abs(e)>worst){worst=Math.abs(e);wi=i}});
+    if(o.remove&&worst>thrNow&&keep.length>6){keep.splice(wi,1);continue} break}
+  const [uc,vc,a0,b,cc]=q, amp=Math.hypot(b,cc);
+  const alt={};METHODS.forEach(([mk])=>{try{const qq=mk===(o.meth||"ell")?q:centreByMethod(uvK,mk,k0K,gnK);
+    alt[mk]={d:Math.hypot(qq[0]-uc,qq[1]-vc)*1000,dia:2*qq[2]*1000}}catch(e){alt[mk]=null}});
+  const rmsE=Math.sqrt(resE.reduce((s,e)=>s+e*e,0)/resE.length), rmsC=Math.sqrt(resC.reduce((s,e)=>s+e*e,0)/resC.length);
+  if(!(a0>0)||rmsC>0.25*a0)return null;
+  const uvAll=pts.map(p=>{const d=sub(p,c);return [dot(d,u),dot(d,w)]});
+  const keepSet=new Set(keep), flags=pts.map((_,i)=>keepSet.has(i));
+  const resEall=uvAll.map(([x,y])=>{const dx=x-uc,dy=y-vc,t=Math.atan2(dy,dx);return Math.hypot(dx,dy)-(a0+b*Math.cos(2*t)+cc*Math.sin(2*t))});
+  const warn=pts.map((_,i)=>flags[i]&&Math.abs(resEall[i])>thrNow);
+  const maxout=Math.max(...keep.map(i=>Math.abs(dot(sub(pts[i],c),n))));
+  const phi=0.5*Math.atan2(cc,b), md=add(mul(u,Math.cos(phi)),mul(w,Math.sin(phi)));
+  const dnom=2*a0,dmax=2*(a0+amp),dmin=2*(a0-amp);
+  return {alt,meth:o.meth||"ell",ctr:add(c,add(mul(u,uc),mul(w,vc))),R:a0,thr:thrNow,n,u,w,uc,vc,eb:b,ec:cc,uvAll,flags,warn,resEall,names:items.map(i=>i.name),pts,
+    rms:rmsE,rmsC,maxres:Math.max(...resE.map(Math.abs)),maxout,nUsed:keep.length,nAll:pts.length,
+    dnom,dmax,dmin,ovMM:dmax-dmin,ovPct:(dmax-dmin)/dnom*100,majElev:Math.asin(Math.min(1,Math.abs(md[2])))*180/Math.PI}}
+
+/* ============ Toàn bộ tính toán ============ */
+function tolBase(o,sPos,L,mid){return o.base==="total"?L:Math.min(sPos,L-sPos,...(mid||[]).map(p=>Math.abs(sPos-p)))}
+function compute(groups,o){
+  const secs=[],skipped=[];let mis=[];
+  if(o.edge&&groups.has(o.edge))groups=new Map([...groups].filter(([k])=>String(k)!==String(o.edge)));
+  if(o.geo){const g=regroup(groups,o.gap/1000);groups=g.map;mis=g.mis;g.notes.forEach(n=>skipped.push(n))}
+  for(const [name,items] of groups){
+    if(items.length<6){skipped.push(`MC ${name}: chỉ có ${items.length} điểm, cần từ 6 điểm`);continue}
+    const f=fitSection(items,{thr:o.thr,thrMin:o.thrMin/1000,remove:o.remove,skip:SKIP,meth:o.meth});
+    if(!f){skipped.push(`MC ${name}: các điểm không tạo thành đường tròn`);continue}
+    f.name=name;secs.push(f)}
+  if(secs.length<2)return {secs,skipped,mis,error:"Cần ít nhất 2 mặt cắt hợp lệ để dựng đường tâm ống."};
+  const C=secs.map(s=>s.ctr); let p0,d;
+  let refSet=new Set();
+  if(o.axis==="ends"){
+    const want=o.refs||[],idx=[];secs.forEach((s,i)=>{if(want.includes(String(s.name).toLowerCase()))idx.push(i)});
+    want.forEach(w=>{if(!secs.some(s=>String(s.name).toLowerCase()===w))skipped.push(`Mốc "${w}" không có trong dữ liệu`)});
+    if(idx.length>=2){
+      if(idx.length===2){p0=C[idx[0]];d=unit(sub(C[idx[1]],C[idx[0]]))}
+      else{const Q=idx.map(i=>C[i]);p0=mean3(Q);d=powerDir(cov6(Q,p0),sub(Q[Q.length-1],Q[0]))}
+      idx.forEach(i=>refSet.add(secs[i]))}
+    else{let best=-1,bi=0,bj=1;
+      if(want.length)skipped.push("Cần nhập ít nhất 2 mặt cắt mốc hợp lệ, đang dùng 2 đầu ống làm mốc");
+      for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const L=vlen(sub(C[i],C[j]));if(L>best){best=L;bi=i;bj=j}}
+      p0=C[bi];d=unit(sub(C[bj],C[bi]));refSet.add(secs[bi]);refSet.add(secs[bj])}}
+  else{p0=mean3(C);d=powerDir(cov6(C,p0),sub(C[C.length-1],C[0]))}
+  const azOf=d=>(Math.atan2(d[0],d[1])*180/Math.PI+360)%360, slOf=d=>d[2]/Math.max(Math.hypot(d[0],d[1]),1e-12)*100;
+  const meas={az:azOf(d),slope:slOf(d)};
+  if(o.ovAz!=null||o.ovSl!=null){
+    const az=(o.ovAz!=null?o.ovAz:meas.az)*Math.PI/180, ph=Math.atan((o.ovSl!=null?o.ovSl:meas.slope)/100);
+    d=unit([Math.sin(az)*Math.cos(ph),Math.cos(az)*Math.cos(ph),Math.sin(ph)]);
+    const pr=secs.map((x,i)=>refSet.has(x)?C[i]:null).filter(Boolean); p0=mean3(pr.length?pr:C)}
+  const order=secs.map((s,i)=>({s,t:dot(sub(C[i],p0),d)})).sort((a,b)=>a.t-b.t);
+  const t0=order[0].t,Lm=order[order.length-1].t-t0,L=o.ovL>0?o.ovL:Lm;
+  let h=cross(d,[0,0,1]); h=vlen(h)<1e-6?[1,0,0]:unit(h); let v=unit(cross(h,d)); if(v[2]<0)v=mul(v,-1);
+  const midRef=order.slice(1,-1).filter(x=>refSet.has(x.s)).map(x=>x.t-t0);
+  const out=order.map(({s,t},idx)=>{
+    const foot=add(p0,mul(d,t)),dv=sub(s.ctr,foot),sPos=t-t0;
+    const ref=refSet.has(s);
+    const base=o.tolMode==="rate"?tolBase(o,sPos,L,midRef):null;
+    const allow=o.tolMode==="rate"?capTol(o.N*base,o):o.N;         // mm
+    const dH=dot(dv,h)*1000,dV=dot(dv,v)*1000;
+    const devOk=ref||(Math.abs(dH)<=allow&&Math.abs(dV)<=allow), ovOk=!(o.ovTol>0)||s.ovPct<=o.ovTol;
+    return Object.assign(s,{foot,dv,s:sPos,dH,dV,total:vlen(dv)*1000,allow,ref,devOk,ovOk,ok:devOk&&ovOk})});
+  const mids=out.filter(x=>!x.ref), pool=mids.length?mids:out;
+  const maxdev=Math.max(...pool.map(x=>Math.max(Math.abs(x.dH),Math.abs(x.dV))));
+  const ovMax=out.reduce((a,b)=>b.ovPct>a.ovPct?b:a,out[0]);
+  return {secs:out,skipped,midRef,L,p0,d,h,v,mids:mids.length,maxdev,ovMax,allok:out.every(x=>x.ok),devAllOk:out.every(x=>x.devOk),ovAllOk:out.every(x=>x.ovOk),
+    Lm,meas:Object.assign({L:Lm},meas),az:azOf(d),slope:slOf(d),
+    nPts:out.reduce((s,x)=>s+x.nAll,0),o,mis,refNames:out.filter(x=>x.ref).map(x=>x.name)}}
+
+/* ============ Định dạng ============ */
+const f1=x=>x.toFixed(1), f2=x=>x.toFixed(2), sg=x=>{const t=Math.abs(x).toFixed(2);return (x<0&&t!=="0.00"?"−":"+")+t};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const axisText=(r,long)=>r.o.axis==='ends'?(long?`Nối các mặt cắt mốc: MC ${r.refNames.join(", MC ")}`:`nối ${r.refNames.length} mốc (MC ${r.refNames.join(", ")})`):'khớp nhất';
+const capTol=(v,o)=>{v=Math.max(v,o.Nmin||0);return o.Nmax>0?Math.min(v,o.Nmax):v};
+function tolText(o,L){return o.tolMode==="rate"
+  ?`${o.N} mm mỗi 1000 mm chiều dài (${o.base==="total"?"theo tổng chiều dài":"tới mốc gần nhất"})${o.Nmin>0?`, tối thiểu ${o.Nmin} mm (dưới ${o.Nmin} mm luôn đạt)`:""}${o.Nmax>0?`, tối đa ${o.Nmax} mm`:""}`
+  :`±${o.N} mm cố định`}
+const SCREEN_P={ink:"var(--ink)",mute:"var(--mute)",grid:"var(--grid)",ring:"var(--accent)",pt:"var(--pt)",bad:"var(--bad)",
+  ok:"var(--ok)",ref:"var(--ref)",arrow:"var(--arrow)",band:"var(--okbg)",axis:"var(--ok)",line:"var(--line)",warn:"var(--warn)",bg:"var(--surface)"};
+const PDF_P={hide:true,ink:"#12201D",mute:"#5A6A66",grid:"#E7EDEA",ring:"#0F766E",pt:"#64748B",bad:"#B42318",
+  ok:"#15803D",ref:"#0369A1",arrow:"#A21CAF",band:"#E3F4E8",axis:"#15803D",line:"#DAE2DE",warn:"#B45309",bg:"#FFFFFF"};
+const FONT="font-family:'Be Vietnam Pro',system-ui,sans-serif";
+
+/* ============ Hình: mặt bằng ============ */
+function planSVG(r,P,W,H,arrowScale,uid){
+  const ring=s=>{const a=[];for(let k=0;k<=72;k++){const t=k/72*2*Math.PI;
+    a.push(add(s.ctr,add(mul(s.u,s.R*Math.cos(t)),mul(s.w,s.R*Math.sin(t)))))}return a};
+  const rings=r.secs.map(ring), all=[...rings.flat(),...r.secs.flatMap(s=>s.pts),r.p0];
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  for(const p of all){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+  const pad=36,padT=56,sc=Math.min((W-2*pad)/Math.max(x1-x0,1e-6),(H-pad-padT)/Math.max(y1-y0,1e-6));
+  const ox=(W-(x1-x0)*sc)/2,oy=pad+(H-pad-padT-(y1-y0)*sc)/2;
+  const X=p=>ox+(p[0]-x0)*sc, Y=p=>H-(oy+(p[1]-y0)*sc);
+  let g=`<defs><marker id="ah${uid}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:${P.arrow}"/></marker></defs>`;
+  // thước tỉ lệ 1 m
+  g+=`<g><line x1="${pad}" y1="${H-14}" x2="${pad+sc}" y2="${H-14}" style="stroke:${P.mute};stroke-width:2"/><text x="${pad+sc+6}" y="${H-10}" style="fill:${P.mute};font-size:11px;${FONT}">1 m</text></g>`;
+  g+=`<g transform="translate(${W-26},30)"><path d="M0 -14L6 6L0 2L-6 6z" style="fill:${P.mute}"/><text x="0" y="22" text-anchor="middle" style="fill:${P.mute};font-size:11px;${FONT}">B</text></g>`;
+  // trục
+  const e0=r.secs[0].foot,e1=r.secs[r.secs.length-1].foot;
+  g+=`<line x1="${X(e0)}" y1="${Y(e0)}" x2="${X(e1)}" y2="${Y(e1)}" style="stroke:${P.axis};stroke-width:2;stroke-dasharray:7 5"/>`;
+  r.secs.forEach((s,i)=>{
+    g+=`<polyline points="${rings[i].map(p=>X(p).toFixed(1)+","+Y(p).toFixed(1)).join(" ")}" style="fill:none;stroke:${P.ring};stroke-width:1.6"/>`;
+    s.pts.forEach((p,k)=>{ if(s.flags[k])g+=`<circle cx="${X(p)}" cy="${Y(p)}" r="2.6" style="fill:${P.pt}"/>`;
+      else g+=`<path d="M${X(p)-3.5} ${Y(p)-3.5}l7 7m0-7l-7 7" style="stroke:${P.bad};stroke-width:1.6"/>`});
+    if(vlen(s.dv)>1e-6){const t=add(s.foot,mul(s.dv,arrowScale));
+      g+=`<line x1="${X(s.foot)}" y1="${Y(s.foot)}" x2="${X(t)}" y2="${Y(t)}" style="stroke:${P.arrow};stroke-width:2.2" marker-end="url(#ah${uid})"/>`}
+    const c=s.ctr;g+=`<path d="M${X(c)-6} ${Y(c)}h12M${X(c)} ${Y(c)-6}v12" style="stroke:${s.ok?P.ok:P.bad};stroke-width:2"/>`;
+    g+=`<text x="${X(c)}" y="${Y(c)-sc*s.R-8}" text-anchor="middle" style="fill:${P.ink};font-size:12px;font-weight:600;${FONT}">MC ${esc(s.name)}</text>`});
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mặt bằng các mặt cắt và mũi tên độ lệch" xmlns="http://www.w3.org/2000/svg">${g}</svg>`}
+
+/* ============ Hình: độ lệch dọc trục ============ */
+function devSVG(r,P,W,H){
+  const m={l:52,r:18,t:16,b:38},iw=W-m.l-m.r,ih=H-m.t-m.b,L=r.Lm,Lt=r.L;
+  const allow=s=>r.o.tolMode==="rate"?capTol(r.o.N*tolBase(r.o,s,Lt,r.midRef),r.o):r.o.N;
+  const samples=[];for(let k=0;k<=60;k++){const s=L*k/60;samples.push([s,allow(s)])}
+  const vals=r.secs.flatMap(s=>[s.dH,s.dV]);
+  const lim=Math.ceil(Math.max(...samples.map(a=>a[1]),...vals.map(Math.abs))*1.25*2)/2||1;
+  const X=s=>m.l+s/L*iw,Y=v=>m.t+ih/2-v/lim*(ih/2);
+  let g="";const step=lim>6?2:lim>3?1:0.5;
+  for(let v=-Math.floor(lim/step)*step;v<=lim+1e-9;v+=step){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:${P.grid}"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" style="fill:${P.mute};font-size:10.5px;font-family:'IBM Plex Mono',monospace">${v.toFixed(step<1?1:0)}</text>`}
+  g+=`<polygon points="${samples.map(([s,a])=>X(s)+","+Y(a)).join(" ")} ${samples.slice().reverse().map(([s,a])=>X(s)+","+Y(-a)).join(" ")}" style="fill:${P.band};opacity:.9"/>`;
+  g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:${P.mute};stroke-width:1"/>`;
+  const line=(key,col,dash)=>`<polyline points="${r.secs.map(s=>X(s.s)+","+Y(s[key])).join(" ")}" style="fill:none;stroke:${col};stroke-width:2;${dash}"/>`;
+  g+=line("dH",P.ring,"")+line("dV",P.arrow,"stroke-dasharray:6 4");
+  r.secs.forEach(s=>{
+    g+=`<circle cx="${X(s.s)}" cy="${Y(s.dH)}" r="4" style="fill:${P.ring}"/><rect x="${X(s.s)-3.5}" y="${Y(s.dV)-3.5}" width="7" height="7" style="fill:${P.arrow}"/>`;
+    g+=`<text x="${X(s.s)}" y="${H-20}" text-anchor="middle" style="fill:${P.ink};font-size:11px;font-weight:600;${FONT}">MC ${esc(s.name)}</text>`;
+    g+=`<text x="${X(s.s)}" y="${H-6}" text-anchor="middle" style="fill:${P.mute};font-size:10.5px;font-family:'IBM Plex Mono',monospace">${s.s.toFixed(2)} m</text>`;
+    if(!s.ref)g+=`<text x="${X(s.s)+8}" y="${Y(s.dH)-8}" style="fill:${P.ring};font-size:11px;font-family:'IBM Plex Mono',monospace">${sg(s.dH)}</text>`});
+  g+=`<text x="12" y="${m.t+ih/2}" transform="rotate(-90 12 ${m.t+ih/2})" text-anchor="middle" style="fill:${P.mute};font-size:11px;${FONT}">Độ lệch (mm)</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Độ lệch ngang và đứng dọc theo trục ống" xmlns="http://www.w3.org/2000/svg">${g}</svg>`}
+
+/* ============ Hình: từng mặt cắt (đường tròn + hình ovality phóng đại) ============ */
+function circleSVG(s,P,rr){
+  const use=i=>!(P.hide&&!s.flags[i]);
+  const hasM=rr&&(s===rr.secs[0]||s===rr.secs[rr.secs.length-1])&&mouthCalc(s),S=220,m=hasM?92:44,ext=Math.max(s.R*1.18,...s.uvAll.filter((_,i)=>use(i)).map(q=>Math.hypot(q[0]-s.uc,q[1]-s.vc)*1.05)),sc=(S/2-m/2)/ext;
+  const X=u=>S/2+(u-s.uc)*sc,Y=v=>S/2-(v-s.vc)*sc, amp=Math.hypot(s.eb,s.ec);
+  const k=amp>1e-9?Math.min(60,Math.max(1,0.04*s.R/amp)):1;
+  let g=`<circle cx="${S/2}" cy="${S/2}" r="${s.R*sc}" style="fill:none;stroke:${P.mute};stroke-width:1;stroke-dasharray:3 3"/>`;
+  const pl=[];for(let i=0;i<=90;i++){const t=i/90*2*Math.PI,r=s.R+k*(s.eb*Math.cos(2*t)+s.ec*Math.sin(2*t));pl.push((S/2+r*Math.cos(t)*sc).toFixed(1)+","+(S/2-r*Math.sin(t)*sc).toFixed(1))}
+  g+=`<polyline points="${pl.join(" ")}" style="fill:none;stroke:${P.ring};stroke-width:1.8"/>`;
+  if(rr&&(s===rr.secs[0]||s===rr.secs[rr.secs.length-1]))g+=mouthLines(s,rr,P,S,sc,S/2,S/2);
+  g+=`<path d="M${S/2-6} ${S/2}h12M${S/2} ${S/2-6}v12" style="stroke:${s.ok?P.ok:P.bad};stroke-width:2"/>`;
+  const placed=[];s.uvAll.forEach((q,i)=>{ if(!use(i))return;
+    if(!s.flags[i])g+=`<path d="M${X(q[0])-4} ${Y(q[1])-4}l8 8m0-8l-8 8" style="stroke:${P.bad};stroke-width:1.8"/>`;
+    else if(s.warn[i])g+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="5" style="fill:none;stroke:${P.warn};stroke-width:2"/><circle cx="${X(q[0])}" cy="${Y(q[1])}" r="2.4" style="fill:${P.warn}"/>`;
+    else g+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="3" style="fill:${P.pt}"/>`;
+    // tên điểm, đặt lệch ra phía ngoài vòng tròn
+    const dx=q[0]-s.uc,dy=q[1]-s.vc,dl=Math.hypot(dx,dy)||1,tx=-dy/dl,ty=-dx/dl;
+    let off=15,lx,ly,tries=0;
+    do{const sh=(tries%2?1:-1)*Math.floor((tries+1)/2)*9;lx=X(q[0])+dx/dl*off+tx*sh*0.6;ly=Y(q[1])-dy/dl*off+3+ty*sh*0.6;tries++;if(tries%3==0)off+=7}
+    while(tries<9&&placed.some(o=>Math.abs(o[0]-lx)<24&&Math.abs(o[1]-ly)<10));
+    placed.push([lx,ly]);
+    const col=!s.flags[i]?P.bad:s.warn[i]?P.warn:P.ink;
+    g+=`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" style="fill:${col};font-size:9px;font-weight:600;font-family:'IBM Plex Mono',monospace;stroke:${P.bg};stroke-width:3px;paint-order:stroke;stroke-linejoin:round">${esc(s.names[i])}</text>`});
+  g+=`<text x="${S-6}" y="${S-6}" text-anchor="end" style="fill:${P.mute};font-size:10px;font-family:'IBM Plex Mono',monospace">ovality ×${k<10?k.toFixed(1):Math.round(k)}</text>`;
+  return `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="Hình dạng mặt cắt ${esc(s.name)} với ovality phóng đại" xmlns="http://www.w3.org/2000/svg">${g}</svg>`}
+
+/* ============ Khối HTML dùng chung ============ */
+function verdictHTML(r){
+  const ovSet=r.o.ovTol>0, fail=r.mids?!r.devAllOk:false, ovFail=ovSet&&!r.ovAllOk;
+  const bad=fail||ovFail, cls=(r.mids||ovSet)?(bad?"bad":"ok"):"ref";
+  const title=(r.mids||ovSet)?(bad?"KHÔNG ĐẠT":"ĐẠT"):"CHƯA ĐÁNH GIÁ";
+  const parts=[];
+  if(r.mids)parts.push(`Độ lệch tâm lớn nhất ${f2(r.maxdev)} mm ở các mặt cắt giữa${fail?", vượt dung sai":""}.`);
+  else parts.push("Chỉ có hai mặt cắt đầu và cuối, chưa có mặt cắt giữa để đánh giá độ lệch tâm.");
+  parts.push(`Ovality lớn nhất ${f2(r.ovMax.ovPct)} % (MC ${esc(r.ovMax.name)})${ovSet?(ovFail?`, vượt dung sai ${r.o.ovTol} %`:`, trong dung sai ${r.o.ovTol} %`):", chưa đặt dung sai ovality"}.`);
+  return `<div class="verdict ${cls}"><div><h2>${title}</h2><p>${parts.join(" ")}</p></div><div class="meta">Dung sai lệch tâm: ${esc(tolText(r.o))}</div></div>`}
+function noticeHTML(r){
+  const w=r.secs.filter(s=>s.warn.some(Boolean)||s.rms>s.thr/2);
+  if(!w.length)return "";
+  return `<div class="notice"><b>Cần kiểm tra số liệu đo</b>${w.map(s=>{const n=s.names.filter((_,i)=>s.warn[i]);
+    return `<span>MC ${esc(s.name)}: ${n.length?`${n.length} điểm có sai số bán kính lớn hơn ${f1(s.thr*1000)} mm (${esc(n.join(", "))}). `:""}Sau khi tính ovality ${f2(s.ovPct)} %, sai số dư còn ${f1(s.rms*1000)} mm (nếu chỉ tính đường tròn là ${f1(s.rmsC*1000)} mm). Các điểm này vẫn được dùng để tính, không bị loại.</span>`}).join("")}</div>`}
+function misHTML(r){
+  if(!r.mis||!r.mis.length)return "";
+  return `<div class="notice"><b>Điểm nghi đặt sai tên (đã loại khỏi tính toán)</b>${r.mis.map(m=>`<span>${esc(m.name)}: tên thuộc MC ${esc(m.pre)}${m.at?`, nhưng nằm trong mặt phẳng của MC ${esc(m.at)}`:m.off!=null?`, nhưng nằm cách mặt cắt MC ${esc(m.pre)} ${f1(m.off)} mm dọc trục`:""}. Kiểm tra lại tên điểm trên máy.</span>`).join("")}</div>`}
+function statsHTML(r,inter){
+  const ov=(k,val,mv,unit,step)=>{const on=OVR[k]!=null;
+    if(!inter)return `<div class="stat"><span>${{L:"Chiều dài ống",az:"Phương vị trục",sl:"Độ dốc trục"}[k]}${on?" (nhập tay)":""}</span><b>${val}${unit}</b></div>`;
+    return `<div class="stat"><span>${{L:"Chiều dài ống (m)",az:"Phương vị trục (°)",sl:"Độ dốc trục (%)"}[k]}</span><input class="ovr" data-k="${k}" type="number" step="${step}" value="${on?OVR[k]:""}" placeholder="${mv}" aria-label="${k}">
+      <small>${on?`đo được ${mv} · <a href="#" class="ovrx" data-k="${k}">đặt lại</a>`:""}</small></div>`};
+  const sl=r.slope;
+  return `<div class="cards"><div class="stat"><span>Số mặt cắt</span><b>${r.secs.length}</b></div><div class="stat"><span>Số điểm đo</span><b>${r.nPts}</b></div>
+   ${ov("L",f2(r.L),f2(r.meas.L),inter?"":" m","0.01")}${ov("az",f2(r.az),f2(r.meas.az),inter?"":"°","0.01")}${ov("sl",(sl>=0?"+":"−")+Math.abs(sl).toFixed(3),r.meas.slope.toFixed(3),inter?"":" %","0.001")}</div>`}
+function pill(s){return s.ref?`<span class="pill ref">MỐC</span>`:s.devOk?`<span class="pill ok">ĐẠT</span>`:`<span class="pill bad">KHÔNG ĐẠT</span>`}
+function ovPill(s,r){return r.o.ovTol>0?(s.ovOk?`<span class="pill ok">ĐẠT</span>`:`<span class="pill bad">KHÔNG ĐẠT</span>`):`<span class="pill warn">CHƯA ĐẶT</span>`}
+const GLOSS=[
+ ["Viết tắt và thuật ngữ chung",[
+  ["MC","Mặt cắt: một nhóm điểm đo (từ 6 điểm trở lên) trên cùng một tiết diện ống. Tên mặt cắt lấy từ phần trước dấu chấm của tên điểm (1A.3 thuộc MC 1A)."],
+  ["MỐC","Mặt cắt chuẩn do người dùng chọn (mặc định là hai đầu ống), không đánh giá độ lệch. Đường tâm ống đi qua tâm của các mốc, chỉ đánh giá các mặt cắt còn lại."],
+  ["GSI","Định dạng file số liệu của máy toàn đạc Leica."],
+  ["E, N, Z","Toạ độ Đông, Bắc và cao độ."],
+  ["Ø","Ký hiệu đường kính."],
+  ["PCA","Phân tích thành phần chính. Dùng để tìm mặt phẳng tốt nhất đi qua các điểm của mặt cắt."],
+  ["Chainage","Khoảng cách của mặt cắt tính dọc đường tâm ống, từ mốc đầu (m)."]]],
+ ["Độ lệch tâm",[
+  ["Lệch ngang (ΔH)","Độ lệch tâm ống theo phương ngang, vuông góc với trục ống (mm)."],
+  ["Lệch đứng (ΔV)","Độ lệch tâm ống theo phương đứng, vuông góc với trục ống (mm). Dương là lệch lên trên."],
+  ["Lệch tổng","Độ lệch tổng hợp √(ΔH² + ΔV²) (mm)."],
+  ["Cho phép","Dung sai độ lệch tâm của mặt cắt (mm), tính theo cài đặt dung sai."],
+  ["ĐẠT / KHÔNG ĐẠT","Đạt khi cả |ΔH| và |ΔV| không vượt quá giá trị cho phép."]]],
+ ["Đường kính, ovality và chất lượng",[
+  ["Đ.kính TB (Dtb)","Đường kính trung bình của mặt cắt, bằng 2 lần bán kính trung bình (mm)."],
+  ["Dmax, Dmin","Đường kính lớn nhất và nhỏ nhất của mặt cắt ovan (mm)."],
+  ["Ovality (%)","Độ ovan của mặt cắt = (Dmax − Dmin) / Dtb × 100. Càng nhỏ thì mặt cắt càng tròn."],
+  ["Trục dài nghiêng","Góc nghiêng của trục dài của hình ovan so với phương ngang."],
+  ["RMS","Sai số quân phương: căn bậc hai của trung bình bình phương các sai số hướng kính của điểm đo so với đường nội suy (mm). Càng nhỏ thì nội suy càng khớp số đo."],
+  ["RMS tròn","RMS khi nội suy là đường tròn."],
+  ["RMS sau ovality","RMS khi nội suy là hình ovan. Phần ovality thật không bị tính là sai số đo."],
+  ["Sai số max","Sai số hướng kính lớn nhất của một điểm đo so với đường nội suy (mm)."],
+  ["Phương pháp nội suy tâm","Cách tính tâm và đường kính mặt cắt từ các điểm đo: elip hình học (mặc định), elip chịu sai số thô (IRLS), đường tròn hình học, Taubin, Kasa, vùng nhỏ nhất (MZC). Bảng so sánh cho biết tâm dịch bao nhiêu mm giữa các phương pháp."],
+  ["Điểm cần kiểm tra","Các điểm có sai số hướng kính vượt ngưỡng cảnh báo (% đường kính, có giá trị tối thiểu bằng mm, nên mỗi cỡ ống có ngưỡng riêng). Vẫn được dùng để tính nếu không bật tự động loại điểm."],
+  ["Ovality ×k (trên hình)","Hệ số phóng đại chỉ để vẽ hình dễ nhìn. Hình lệch k lần so với thực tế, mỗi mặt cắt có k riêng nên không so sánh các hình bằng mắt."]]]];
+function glossaryHTML(c){
+  const fs=c?"font-size:10px;":"";
+  return GLOSS.map(g=>`<div style="margin-top:${c?8:14}px"><h3 class="sec-title" style="${c?"font-size:12px;margin:0 0 4px":""}">${g[0]}</h3><table style="min-width:0;${fs}"><tbody>${g[1].map(x=>`<tr><td style="width:${c?130:170}px;vertical-align:top;white-space:nowrap">${x[0]}</td><td style="text-align:left;font-family:inherit;vertical-align:top;${c?"padding:4px 8px":""}">${x[1]}</td></tr>`).join("")}</tbody></table></div>`).join("")}
+const thrText=o=>`${o.thr} % đường kính, tối thiểu ${o.thrMin} mm`;
+function pointRows(r,all){const rows=[];
+  r.secs.forEach(s=>s.names.forEach((nm,i)=>{const man=SKIP.has(nm)&&!s.flags[i],bad=!s.flags[i]||s.warn[i];
+    if(all||bad)rows.push({s,nm,i,e:s.resEall[i]*1000,man,auto:!s.flags[i]&&!man,warn:s.warn[i],lvl:Math.abs(s.resEall[i])>3*s.thr,thr:s.thr*1000})}));
+  return rows}
+function pointsHTML(r,inter){
+  const rows=pointRows(r,inter&&SHOWALL).filter(x=>inter||!(x.man||x.auto)),thr=thrText(r.o);
+  const stat=x=>x.man?`<span class="pill ref">Bỏ qua</span>`:x.auto?`<span class="pill bad">Đã loại tự động</span>`:x.warn?`<span class="pill warn">${x.lvl?"Rất lớn":"Lớn"}</span>`:`<span class="pill ok">Tốt</span>`;
+  const body=rows.map(x=>{const dis=x.auto||(!x.man&&x.s.nUsed<=6);
+    return `<tr><td>${inter?`<input type="checkbox" class="skipchk" data-n="${esc(x.nm)}" ${x.man?"checked":""} ${dis?"disabled":""} aria-label="Bỏ qua điểm ${esc(x.nm)}"> `:""}MC ${esc(x.s.name)}</td><td style="font-family:var(--mono);font-weight:600;text-align:left">${esc(x.nm)}</td><td class="${x.warn||x.man||x.auto?"bad":""}">${sg(x.e)}</td><td>${f1(x.s.thr*1000)}</td><td>${f1(x.s.rms*1000)}</td><td style="text-align:center;font-family:inherit">${stat(x)}</td></tr>`}).join("");
+  const head=`<thead><tr><th>${inter?"Bỏ qua · ":""}Mặt cắt</th><th style="text-align:left">Điểm</th><th>Sai số hướng kính (mm)</th><th>Ngưỡng (mm)</th><th>RMS mặt cắt (mm)</th><th>Đánh giá</th></tr></thead>`;
+  const tb=rows.length?`<div class="tablewrap"><table style="min-width:0">${head}<tbody>${body}</tbody></table></div>`:`<p class="note">Không có điểm nào vượt ngưỡng cảnh báo (${thr}).</p>`;
+  if(!inter)return tb;
+  return `<div class="panel" style="display:flex;flex-direction:column;gap:10px"><p class="note">Sai số hướng kính là khoảng cách từ điểm đo đến đường nội suy của mặt cắt (dương: nằm ngoài, âm: nằm trong). Ngưỡng cảnh báo ${thr}, mức "Rất lớn" khi vượt 3 lần ngưỡng. Tick ô "Bỏ qua" để loại điểm khỏi phép tính, kết quả được tính lại ngay. Mỗi mặt cắt giữ lại ít nhất 6 điểm.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" id="skipAll">Bỏ qua tất cả điểm cần kiểm tra</button><button type="button" id="skipNone" ${SKIP.size?"":"disabled"}>Khôi phục tất cả (${SKIP.size})</button>
+   <label style="flex-direction:row;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="showAll" ${SHOWALL?"checked":""}> Hiện tất cả điểm</label></div>${tb}</div>`}
+/* ============ Hình 3D các mặt cắt, xoay được ============ */
+const V3={yaw:null,pitch:22,zoom:1,arrows:true,names:false,pts:true,ovk:true,pdf:true,preset:"persp"};
+function v3Preset(r,k){
+  const az=r.az*Math.PI/180,psi=Math.atan2(-Math.cos(az),Math.sin(az))*180/Math.PI;
+  const m={persp:[psi+55,22],plan:[0,90],side:[psi,0],axial:[psi+90,0]}[k]||[psi+35,25];
+  V3.yaw=((m[0]%360)+360)%360;V3.pitch=m[1];V3.preset=k}
+function view3dSVG(r,P,W,H,v){
+  if(V3.yaw==null)v3Preset(r,"persp");
+  const rad=Math.PI/180,cy=Math.cos(v.yaw*rad),sy=Math.sin(v.yaw*rad),cp=Math.cos(v.pitch*rad),sp=Math.sin(v.pitch*rad);
+  const c=mean3(r.secs.map(s=>s.ctr));
+  const T=(p,o)=>{const q=o?p:sub(p,c);const x1=q[0]*cy-q[1]*sy,y1=q[0]*sy+q[1]*cy,z1=q[2];return [x1,y1*sp+z1*cp,y1*cp-z1*sp]};
+  const use=(s,i)=>!(P.hide&&!s.flags[i]);
+  const rings=r.secs.map(s=>{const amp=Math.hypot(s.eb,s.ec),k=v.ovk&&amp>1e-9?Math.min(60,Math.max(1,0.03*s.R/amp)):1,a=[];
+    for(let i=0;i<=96;i++){const t=i/96*2*Math.PI,rr=s.R+k*(s.eb*Math.cos(2*t)+s.ec*Math.sin(2*t));
+      a.push(add(s.ctr,add(mul(s.u,rr*Math.cos(t)),mul(s.w,rr*Math.sin(t)))))}
+    return {s,k,a,pr:a.map(q=>T(q)),cp:T(s.ctr)}});
+  // trục ống
+  const ts=r.secs.map(s=>dot(sub(s.ctr,r.p0),r.d)),tmin=Math.min(...ts),tmax=Math.max(...ts),ext=0.04*(tmax-tmin);
+  const ax=[add(r.p0,mul(r.d,tmin-ext)),add(r.p0,mul(r.d,tmax+ext))].map(q=>T(q));
+  // mũi tên độ lệch
+  const arr=v.arrows?r.secs.filter(s=>!s.ref).map(s=>({s,a:T(s.foot),b:T(add(s.foot,mul(s.dv,arrowScale||1)))})):[];
+  const allp=[...rings.flatMap(g=>g.pr),...ax,...arr.flatMap(x=>[x.a,x.b])];
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  for(const q of allp){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
+  const m=46,sc=Math.min((W-2*m)/Math.max(x1-x0,1e-6),(H-2*m)/Math.max(y1-y0,1e-6))*v.zoom;
+  const X=q=>W/2+(q[0]-(x0+x1)/2)*sc,Y=q=>H/2-(q[1]-(y0+y1)/2)*sc;
+  const dmin=Math.min(...allp.map(q=>q[2])),dmax=Math.max(...allp.map(q=>q[2])),dn=q=>(q[2]-dmin)/Math.max(dmax-dmin,1e-9);
+  let g=`<rect x="0" y="0" width="${W}" height="${H}" style="fill:${P.bg}"/>`;
+  g+=`<line x1="${X(ax[0]).toFixed(1)}" y1="${Y(ax[0]).toFixed(1)}" x2="${X(ax[1]).toFixed(1)}" y2="${Y(ax[1]).toFixed(1)}" style="stroke:${P.axis};stroke-width:1.6;stroke-dasharray:7 5"/>`;
+  [...rings].sort((a,b)=>b.cp[2]-a.cp[2]).forEach(({s,a,pr,cp,k})=>{
+    const col=s.ref?P.ref:s.ok?P.ring:P.bad,op=(0.55+0.45*(1-dn(cp))).toFixed(2);
+    g+=`<polyline points="${pr.map(q=>X(q).toFixed(1)+","+Y(q).toFixed(1)).join(" ")}" style="fill:${col};fill-opacity:0.06;stroke:${col};stroke-width:1.8;stroke-opacity:${op}"/>`;
+    g+=`<path d="M${X(cp)-5} ${Y(cp)}h10M${X(cp)} ${Y(cp)-5}v10" style="stroke:${col};stroke-width:1.8"/>`;
+    if(v.pts)s.pts.forEach((p,i)=>{if(!use(s,i))return;const q=T(p),px=X(q),py=Y(q);
+      if(!s.flags[i])g+=`<path d="M${px-3.5} ${py-3.5}l7 7m0-7l-7 7" style="stroke:${P.bad};stroke-width:1.6"/>`;
+      else g+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${s.warn[i]?3.4:2.6}" style="fill:${s.warn[i]?P.warn:P.pt}"/>`;
+      if(v.names){const nx=px-X(cp),ny=py-Y(cp),nl=Math.hypot(nx,ny)||1;
+        g+=`<text x="${(px+nx/nl*9).toFixed(1)}" y="${(py+ny/nl*9+3).toFixed(1)}" text-anchor="middle" style="fill:${P.ink};font-size:8.5px;font-weight:600;font-family:'IBM Plex Mono',monospace;stroke:${P.bg};stroke-width:2.5px;paint-order:stroke;stroke-linejoin:round">${esc(s.names[i])}</text>`}});
+    const top=pr.reduce((b,q)=>q[1]>b[1]?q:b,pr[0]);
+    g+=`<text x="${X(cp).toFixed(1)}" y="${(Y(top)-8).toFixed(1)}" text-anchor="middle" style="fill:${P.ink};font-size:12px;font-weight:600;${FONT};stroke:${P.bg};stroke-width:3px;paint-order:stroke;stroke-linejoin:round">MC ${esc(s.name)}</text>`});
+  arr.forEach(({a,b})=>{const ax1=X(a),ay=Y(a),bx=X(b),by=Y(b),L=Math.hypot(bx-ax1,by-ay);if(L<1.5)return;
+    const ux=(bx-ax1)/L,uy=(by-ay)/L;
+    g+=`<line x1="${ax1.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" style="stroke:${P.arrow};stroke-width:2.2"/><path d="M${bx.toFixed(1)} ${by.toFixed(1)}l${(-ux*9-uy*4).toFixed(1)} ${(-uy*9+ux*4).toFixed(1)}l${(uy*8).toFixed(1)} ${(-ux*8).toFixed(1)}z" style="fill:${P.arrow}"/>`});
+  // trục toạ độ E, N, Z
+  const tri=[["E",[1,0,0]],["N",[0,1,0]],["Z",[0,0,1]]].map(([n,vv])=>[n,T(vv,true)]);
+  g+=`<g transform="translate(46,${H-46})">${tri.map(([n,q])=>`<line x1="0" y1="0" x2="${(q[0]*28).toFixed(1)}" y2="${(-q[1]*28).toFixed(1)}" style="stroke:${P.mute};stroke-width:1.5"/><text x="${(q[0]*38).toFixed(1)}" y="${(-q[1]*38+4).toFixed(1)}" text-anchor="middle" style="fill:${P.mute};font-size:11px;font-weight:600;${FONT}">${n}</text>`).join("")}</g>`;
+  g+=`<text x="${W-12}" y="${H-12}" text-anchor="end" style="fill:${P.mute};font-size:11px;${FONT}">Xoay ${Math.round(v.yaw)}° · Nghiêng ${Math.round(v.pitch)}°${v.ovk?" · Ovality phóng đại":""}${v.arrows?` · Mũi tên ×${arrowScale}`:""}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;touch-action:none">${g}</svg>`}
+function v3Panel(r){
+  if(V3.yaw==null)v3Preset(r,"persp");
+  const bt=(k,t)=>`<button type="button" class="v3p${V3.preset===k?" primary":""}" data-p="${k}">${t}</button>`;
+  return `<div class="chart" id="v3box"><h3 class="sec-title">Hình 3D các mặt cắt (kéo chuột để xoay, cuộn để phóng to)</h3>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${bt("persp","Phối cảnh")}${bt("plan","Mặt bằng")}${bt("side","Mặt đứng dọc trục")}${bt("axial","Nhìn dọc trục")}<button type="button" id="v3png">Tải ảnh PNG</button><button type="button" class="fsb" id="v3fs">Toàn màn hình</button></div>
+   <div id="v3host" style="cursor:grab;border:1px solid var(--line);border-radius:8px;overflow:hidden">${view3dSVG(r,SCREEN_P,760,460,V3)}</div>
+   <div class="v3ctl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 16px;margin-top:10px">
+     <label style="gap:2px">Xoay ngang <b class="fname" id="v3yv">${Math.round(V3.yaw)}°</b><input type="range" id="v3yaw" min="0" max="360" step="1" value="${Math.round(V3.yaw)}"></label>
+     <label style="gap:2px">Nghiêng <b class="fname" id="v3pv">${Math.round(V3.pitch)}°</b><input type="range" id="v3pitch" min="-90" max="90" step="1" value="${Math.round(V3.pitch)}"></label>
+     <label style="gap:2px">Phóng to <b class="fname" id="v3zv">${Math.round(V3.zoom*100)}%</b><input type="range" id="v3zoom" min="40" max="400" step="5" value="${Math.round(V3.zoom*100)}"></label></div>
+   <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:13px">
+     <label class="chk" style="flex-direction:row;gap:6px"><input type="checkbox" id="v3ar" ${V3.arrows?"checked":""}> Mũi tên độ lệch</label>
+     <label class="chk" style="flex-direction:row;gap:6px"><input type="checkbox" id="v3pt" ${V3.pts?"checked":""}> Điểm đo</label>
+     <label class="chk" style="flex-direction:row;gap:6px"><input type="checkbox" id="v3nm" ${V3.names?"checked":""}> Tên điểm</label>
+     <label class="chk" style="flex-direction:row;gap:6px"><input type="checkbox" id="v3ov" ${V3.ovk?"checked":""}> Phóng đại ovality</label>
+     <label class="chk" style="flex-direction:row;gap:6px"><input type="checkbox" id="v3pdf" ${V3.pdf?"checked":""}> Đưa hình này vào PDF</label></div>
+   <p class="note" style="margin-top:6px">PDF và ảnh PNG lấy đúng góc nhìn đang hiển thị. Mũi tên độ lệch dùng hệ số phóng đại của hình mặt bằng.</p></div>`}
+function v3Bind(el){
+  const host=el.querySelector("#v3host");if(!host)return;
+  const v3dim=()=>$("v3box").classList.contains("fsbox")?[1000,Math.max(420,Math.round(1000*(innerHeight-200)/Math.max(innerWidth,1)))]:[760,460];
+  const redraw=()=>{const [dw,dh]=v3dim();host.innerHTML=view3dSVG(R,SCREEN_P,dw,dh,V3);
+    const set=(id,t)=>{const e=$(id);if(e)e.textContent=t};set("v3yv",Math.round(V3.yaw)+"°");set("v3pv",Math.round(V3.pitch)+"°");set("v3zv",Math.round(V3.zoom*100)+"%");
+    const a=$("v3yaw"),b=$("v3pitch"),z=$("v3zoom");if(a)a.value=Math.round(V3.yaw);if(b)b.value=Math.round(V3.pitch);if(z)z.value=Math.round(V3.zoom*100);
+    el.querySelectorAll(".v3p").forEach(x=>x.classList.toggle("primary",x.dataset.p===V3.preset))};
+  let drag=null;
+  host.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};host.setPointerCapture(e.pointerId);host.style.cursor="grabbing"});
+  host.addEventListener("pointermove",e=>{if(!drag)return;V3.yaw=((V3.yaw-(e.clientX-drag.x)*0.5)%360+360)%360;V3.pitch=Math.max(-90,Math.min(90,V3.pitch+(e.clientY-drag.y)*0.5));V3.preset="";drag={x:e.clientX,y:e.clientY};redraw()});
+  const end=()=>{drag=null;host.style.cursor="grab"};host.addEventListener("pointerup",end);host.addEventListener("pointercancel",end);
+  host.addEventListener("wheel",e=>{e.preventDefault();V3.zoom=Math.max(.4,Math.min(4,V3.zoom*(e.deltaY<0?1.1:1/1.1)));redraw()},{passive:false});
+  el.querySelectorAll(".v3p").forEach(b=>b.addEventListener("click",()=>{v3Preset(R,b.dataset.p);V3.zoom=1;redraw()}));
+  $("v3yaw").addEventListener("input",e=>{V3.yaw=+e.target.value;V3.preset="";redraw()});
+  $("v3pitch").addEventListener("input",e=>{V3.pitch=+e.target.value;V3.preset="";redraw()});
+  $("v3zoom").addEventListener("input",e=>{V3.zoom=+e.target.value/100;redraw()});
+  [["v3ar","arrows"],["v3pt","pts"],["v3nm","names"],["v3ov","ovk"],["v3pdf","pdf"]].forEach(([id,k])=>$(id).addEventListener("change",e=>{V3[k]=e.target.checked;redraw()}));
+  $("v3png").addEventListener("click",ex3dPng);
+  $("v3fs").addEventListener("click",()=>fsToggle("v3box",redraw));el.querySelector("#v3box").addEventListener("fsexit",redraw)}
+async function ex3dPng(){
+  if(typeof html2canvas==="undefined"){msg("Thư viện ảnh chưa tải được.",true);return}
+  const host=$("pdfhost");host.innerHTML=`<div id="p3tmp" style="width:1000px;height:640px;background:#fff">${view3dSVG(R,PDF_P,1000,640,V3)}</div>`;
+  try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    const cv=await html2canvas($("p3tmp"),{scale:2,backgroundColor:"#ffffff"});
+    const blob=await new Promise(ok=>cv.toBlob(ok,"image/png"));await save(baseName()+"_3D.png",await blob.arrayBuffer())}
+  catch(e){msg("Không tạo được ảnh PNG.",true)}finally{host.innerHTML=""}}
+
+/* ============ Đường kính miệng ống (đo tay) ============ */
+const MANG=[0,45,90,135];
+function mouthEnds(r){return [r.secs[0],r.secs[r.secs.length-1]]}
+function mouthCalc(s){
+  const v=[0,1,2,3].map(i=>{const x=(MOUTH[s.name]||[])[i];return x>0?x:null}),ok=v.filter(x=>x!=null);
+  if(!ok.length)return null;
+  const mx=Math.max(...ok),mn=Math.min(...ok),mean=ok.reduce((a,b)=>a+b,0)/ok.length;
+  return {v,d:v.map(x=>x!=null?x-mean:null),rng:mx-mn,ovp:ok.length>1?(mx-mn)/mean*100:null,mean,n:ok.length}}
+function mouthInputHTML(r){
+  const rows=mouthEnds(r).map((s,i)=>{const m=MOUTH[s.name]||[];
+    return `<tr><td>MC ${esc(s.name)} (${i?"cuối":"đầu"})</td>${MANG.map((a,k)=>`<td><input class="mth" data-n="${esc(s.name)}" data-i="${k}" type="number" min="0" step="0.1" value="${m[k]>0?m[k]:""}" placeholder="${a}°"></td>`).join("")}</tr>`}).join("");
+  return `<div class="tablewrap"><table style="min-width:0"><thead><tr><th>Mặt cắt</th>${MANG.map(a=>`<th>${a}°–${a+180}° (mm)</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="note" style="margin-top:6px">Nhập đường kính đo tay tại miệng ống theo 4 hướng (0° là phương ngang, 90° là phương đứng). Bốn giá trị được so với nhau. Để trống thì báo cáo vẫn xuất bình thường, không có phần này.</p>`}
+function mouthHTML(r){
+  const rows=mouthEnds(r).map((s,i)=>({s,m:mouthCalc(s),pos:i?"cuối":"đầu"})).filter(x=>x.m);if(!rows.length)return "";
+  const body=rows.map(({s,m,pos})=>`<tr><td rowspan="2">MC ${esc(s.name)} (${pos})</td><td>Đo (mm)</td>${m.v.map(x=>`<td>${x!=null?f1(x):"—"}</td>`).join("")}<td rowspan="2">${f1(m.mean)}</td><td rowspan="2">${f1(m.rng)}</td><td rowspan="2" class="${r.o.ovTol>0&&m.ovp!=null&&m.ovp>r.o.ovTol?"bad":""}">${m.ovp!=null?f2(m.ovp):"—"}</td></tr>
+    <tr><td>Chênh so với TB (mm)</td>${m.d.map(x=>`<td>${x!=null?sg(x):"—"}</td>`).join("")}</tr>`).join("");
+  return `<div class="tablewrap"><table style="min-width:0"><thead><tr><th>Mặt cắt</th><th></th>${MANG.map(a=>`<th>${a}°</th>`).join("")}<th>Trung bình (mm)</th><th>Max−Min (mm)</th><th>Ovality miệng (%)</th></tr></thead><tbody>${body}</tbody></table></div>
+   <p class="note">Ovality miệng = (Max−Min)/trung bình × 100. Một hướng chênh nhiều so với ba hướng còn lại: miệng méo hoặc oval.</p>`}
+function mouthLines(s,r,P,S,sc,X0,Y0){
+  const m=mouthCalc(s);if(!m)return "";let g="";
+  MANG.forEach((a,k)=>{const t=a*Math.PI/180,dir=add(mul(r.h,Math.cos(t)),mul(r.v,Math.sin(t))),dx=dot(dir,s.u),dy=dot(dir,s.w),R=s.R*sc;
+    g+=`<line x1="${(X0-dx*R).toFixed(1)}" y1="${(Y0+dy*R).toFixed(1)}" x2="${(X0+dx*R).toFixed(1)}" y2="${(Y0-dy*R).toFixed(1)}" style="stroke:${P.arrow};stroke-width:1.3;stroke-opacity:.7"/>`;
+    const tx=X0+dx*(R+4),ty=Y0-dy*(R+4),an=dx<-.3?"end":dx>.3?"start":"middle";
+    g+=`<text x="${tx.toFixed(1)}" y="${(ty+(dy>.3?-2:dy<-.3?9:3)).toFixed(1)}" text-anchor="${an}" style="fill:${P.arrow};font-size:8.5px;font-weight:600;font-family:'IBM Plex Mono',monospace;stroke:${P.bg};stroke-width:2.5px;paint-order:stroke">${a}°${m.v[k]!=null?" "+f1(m.v[k]):""}</text>`});
+  return g}
+
+/* ============ Giao thoa hai ống ============ */
+function jointCalc(r,A,B){
+  const av=(x,y)=>(x+y)/2;
+  const mk=s=>{const rad=s.dnom*500;return {s,c:[s.dH,s.dV],t:0,ri:rad,ro:rad}};
+  const a=mk(A),b=mk(B),m={c:[av(a.c[0],b.c[0]),av(a.c[1],b.c[1])],ri:av(a.ri,b.ri),ro:av(a.ro,b.ro)};
+  const gr=m.ro,tm=0,d={ri:gr,ro:gr,gr};
+  const sm=(A.s+B.s)/2,Lt=r.L,allow=r.o.tolMode==="rate"?capTol(r.o.N*tolBase(r.o,sm,Lt,r.midRef),r.o):r.o.N;
+  const rho=(c,rad,e)=>{const dx=c[0]-m.c[0],dy=c[1]-m.c[1],bb=e[0]*dx+e[1]*dy,q=rad*rad-(dx*dx+dy*dy)+bb*bb;return q<0?null:bb+Math.sqrt(q)};
+  let minOv=Infinity,minTh=0,step=0,stepTh=0;
+  for(let k=0;k<360;k++){const th=k*Math.PI/180,e=[Math.cos(th),Math.sin(th)],
+    ao=rho(a.c,a.ro,e),bo=rho(b.c,b.ro,e),ai=rho(a.c,a.ri,e),bi=rho(b.c,b.ri,e);
+    if([ao,bo,ai,bi].some(x=>x==null))continue;
+    const st=Math.max(Math.abs(ao-bo),Math.abs(ai-bi));if(st>step){step=st;stepTh=th}
+    const ov=Math.max(0,Math.min(ao,bo)-Math.max(ai,bi));if(ov<minOv){minOv=ov;minTh=th}}
+  if(!isFinite(minOv))minOv=0;
+  const pts=[A,B].map((s,j)=>{const c=j?b.c:a.c,sh=0;
+    return s.pts.map((p,i)=>{const q=sub(p,s.foot),x=dot(q,r.h)*1000,y=dot(q,r.v)*1000,vx=x-c[0],vy=y-c[1],l=Math.hypot(vx,vy)||1;
+      return {vx:vx/l*(l+sh),vy:vy/l*(l+sh),ok:s.flags[i],warn:s.warn[i]}})});
+  return {A,B,a,b,m,d,tm,allow,sm,minOv,minTh,step,stepTh,pts,off:Math.hypot(a.c[0]-b.c[0],a.c[1]-b.c[1]),mOff:Math.hypot(m.c[0],m.c[1])}}
+function jointK(J){const off=Math.max(Math.hypot(J.a.c[0],J.a.c[1]),Math.hypot(J.b.c[0],J.b.c[1]),J.allow,1e-6);return Math.max(1,Math.min(500,Math.round(0.12*J.m.ro/off)))}
+function jointScene(J,P,kk,map,sc,tag,pr,inset){
+  const ci=(x,y,rr)=>`M${(x-rr).toFixed(1)} ${y.toFixed(1)}a${rr.toFixed(1)} ${rr.toFixed(1)} 0 1 0 ${(2*rr).toFixed(1)} 0a${rr.toFixed(1)} ${rr.toFixed(1)} 0 1 0 ${(-2*rr).toFixed(1)} 0`;
+  const ann=(c,ro,ri,keep)=>{const [x,y]=map(c[0]*kk,c[1]*kk);return ci(x,y,ro*sc)+(keep&&ri>0.01?ci(x,y,ri*sc):"")};
+  const dA=ann(J.a.c,J.a.ro,J.a.ri),dB=ann(J.b.c,J.b.ro,J.b.ri),o0=map(0,0);
+  let g=`<defs><clipPath id="ca${tag}"><path d="${dA}" clip-rule="evenodd"/></clipPath></defs>`;
+  if(inset)g+=`<path d="${ann([0,0],J.d.gr+J.allow,Math.max(0,J.d.gr-J.allow),true)}" fill-rule="evenodd" style="fill:${P.bad};fill-opacity:.12;stroke:${P.bad};stroke-width:.8;stroke-dasharray:4 3;stroke-opacity:.7"/>`;
+  else g+=`<circle cx="${o0[0].toFixed(1)}" cy="${o0[1].toFixed(1)}" r="${(J.allow*kk*sc).toFixed(1)}" style="fill:${P.bad};fill-opacity:.12;stroke:${P.bad};stroke-width:1;stroke-dasharray:4 3"/>`;
+  g+=`<path d="${dA}" fill-rule="evenodd" style="fill:${P.ref};fill-opacity:.2;stroke:${P.ref};stroke-width:1.1;stroke-opacity:.85"/>`;
+  g+=`<path d="${dB}" fill-rule="evenodd" style="fill:${P.warn};fill-opacity:.2;stroke:${P.warn};stroke-width:1.1;stroke-opacity:.85"/>`;
+  g+=`<path d="${dB}" fill-rule="evenodd" clip-path="url(#ca${tag})" style="fill:${P.ok};fill-opacity:.42"/>`;
+  g+=`<path d="${ann(J.m.c,J.m.ro,J.m.ri)}" fill-rule="evenodd" style="fill:none;stroke:${P.ink};stroke-width:1.4;stroke-dasharray:7 4"/>`;
+  g+=`<path d="M${o0[0]-7} ${o0[1]}h14M${o0[0]} ${o0[1]-7}v14" style="stroke:${P.axis};stroke-width:1.8"/>`;
+  [J.a,J.b].forEach((q,j)=>{const [x,y]=map(q.c[0]*kk,q.c[1]*kk);const col=j?P.warn:P.ref;
+    g+=`<path d="M${x-4} ${y-4}l8 8m0-8l-8 8" style="stroke:${col};stroke-width:1.6"/>`;
+    J.pts[j].forEach(p=>{const [px,py]=map(q.c[0]*kk+p.vx,q.c[1]*kk+p.vy);
+      if(!p.ok){if(!P.hide)g+=`<path d="M${px-3} ${py-3}l6 6m0-6l-6 6" style="stroke:${P.bad};stroke-width:1.4"/>`}
+      else g+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${p.warn?pr+1:pr}" style="fill:${col};stroke:${P.bg};stroke-width:1"/>`})});
+  return g}
+function jointSVG(r,A,B,P,W,H,k,uid){
+  const J=jointCalc(r,A,B),kk=k>0?k:jointK(J);
+  const ext=Math.max(J.d.ro,J.a.ro,J.b.ro)+Math.max(Math.hypot(J.a.c[0],J.a.c[1]),Math.hypot(J.b.c[0],J.b.c[1]))*kk,sc=185/ext,cx=235,cy=250;
+  let g=`<rect width="${W}" height="${H}" style="fill:${P.bg}"/>`;
+  g+=`<text x="20" y="26" style="fill:${P.ink};font-size:12.5px;font-weight:600;${FONT}">Nhìn dọc trục · MC ${esc(A.name)} và MC ${esc(B.name)} · độ lệch tâm phóng đại ×${kk}</text>`;
+  g+=jointScene(J,P,kk,(x,y)=>[cx+x*sc,cy-y*sc],sc,uid+"m",2.4,false);
+  g+=`<text x="${cx}" y="${cy+195+14}" text-anchor="middle" style="fill:${P.mute};font-size:10.5px;${FONT}">Bán kính các mặt cắt giữ đúng tỉ lệ; chỉ vị trí tâm được phóng đại</text>`;
+  // cận cảnh tỉ lệ thật
+  const w=Math.max(2.4*J.tm,2.5*J.step,1.6*J.allow,6),ix=470,iy=120,is=270,sc2=is/2/w,e=[Math.cos(J.stepTh),Math.sin(J.stepTh)],rm=(J.m.ri+J.m.ro)/2,F=[J.m.c[0]+e[0]*rm,J.m.c[1]+e[1]*rm];
+  g+=`<text x="${ix}" y="26" style="fill:${P.ink};font-size:12.5px;font-weight:600;${FONT}">Cận cảnh mép hai mặt cắt, tỉ lệ thật</text>`;
+  g+=`<text x="${ix}" y="46" style="fill:${P.mute};font-size:10.5px;${FONT}">chỗ lệch mép nhất, khung ${f1(2*w)} mm</text>`;
+  g+=`<clipPath id="cw${uid}"><rect x="${ix}" y="${iy}" width="${is}" height="${is}"/></clipPath><g clip-path="url(#cw${uid})"><rect x="${ix}" y="${iy}" width="${is}" height="${is}" style="fill:${P.bg}"/>`;
+  g+=jointScene(J,P,1,(x,y)=>[ix+is/2+(x-F[0])*sc2,iy+is/2-(y-F[1])*sc2],sc2,uid+"i",4,true);
+  g+=`</g><rect x="${ix}" y="${iy}" width="${is}" height="${is}" style="fill:none;stroke:${P.line}"/>`;
+  g+=`<text x="${ix+is/2}" y="${iy+is+14}" text-anchor="middle" style="fill:${P.mute};font-size:10.5px;${FONT}">(hướng ra ngoài mặt cắt: ${Math.round((J.stepTh*180/Math.PI+360)%360)}° so với phương ngang)</text>`;
+  // chú giải
+  const items=[[P.ref,`MC ${A.name}`,0],[P.warn,`MC ${B.name}`,0],[P.ok,"Phần chung hai mặt cắt",0],[P.ink,"Mặt cắt trung bình",1],[P.bad,"Dung sai tâm / hành lang",2],[P.axis,"Đường tâm ống",3]];
+  items.forEach(([col,t,ty],i)=>{const x=20+(i%3)*240,y=H-44+Math.floor(i/3)*18;
+    g+=ty===1?`<line x1="${x}" x2="${x+16}" y1="${y}" y2="${y}" style="stroke:${col};stroke-width:1.5;stroke-dasharray:5 3"/>`:ty===3?`<path d="M${x+2} ${y}h12M${x+8} ${y-6}v12" style="stroke:${col};stroke-width:1.8"/>`:`<rect x="${x}" y="${y-6}" width="16" height="12" style="fill:${col};fill-opacity:${ty===2?.18:.35};stroke:${col};${ty===2?"stroke-dasharray:3 2":""}"/>`;
+    g+=`<text x="${x+22}" y="${y+4}" style="fill:${P.ink};font-size:11px;${FONT}">${esc(t)}</text>`});
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">${g}</svg>`}
+function jointInfoHTML(J){
+  return `<div class="cards" style="margin-top:8px">
+   <div class="stat"><span>Chênh mép lớn nhất giữa hai mặt cắt</span><b>${f2(J.step)} mm</b></div>
+   <div class="stat"><span>Lệch tâm giữa hai mặt cắt</span><b>${f2(J.off)} mm</b></div>
+   <div class="stat"><span>Lệch tâm mặt cắt TB so với trục</span><b>${f2(J.mOff)} mm</b></div>
+   <div class="stat"><span>Dung sai tại mặt cắt TB</span><b>±${f2(J.allow)} mm</b></div></div>
+   <p class="note">Mặt cắt trung bình ở giữa lấy trung bình tâm và bán kính của hai mặt cắt; tâm của nó lệch ${f2(J.mOff)} mm so với đường tâm ống${J.mOff<=J.allow?", trong dung sai":", vượt dung sai"}. Hình dựng từ đường kính đo được của các điểm, không dùng kích thước thiết kế.</p>`}
+const f0=x=>Math.round(x).toString();
+function jointDefaults(r){const S=r.secs;let bi=0,bg=Infinity;for(let i=0;i<S.length-1;i++){const g=S[i+1].s-S[i].s;if(g<bg){bg=g;bi=i}}return [String(S[bi].name),String(S[bi+1].name)]}
+function jointSel(r){const names=r.secs.map(s=>String(s.name));
+  if(!names.includes(JN.a)||!names.includes(JN.b)||JN.a===JN.b)[JN.a,JN.b]=jointDefaults(r);
+  return [r.secs.find(s=>String(s.name)===JN.a),r.secs.find(s=>String(s.name)===JN.b)]}
+function jnPanel(r){
+  const [A,B]=jointSel(r),J=jointCalc(r,A,B),k=JN.k>0?JN.k:jointK(J);
+  const opt=v=>r.secs.map(s=>`<option value="${esc(s.name)}"${String(s.name)===v?" selected":""}>MC ${esc(s.name)}</option>`).join("");
+  return `<div class="chart" id="jnbox"><h3 class="sec-title">Giao thoa hai mặt cắt: phần chung, mặt cắt trung bình và dung sai</h3>
+   <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px">
+    <label style="gap:2px">Ống thứ nhất<select id="jna">${opt(JN.a)}</select></label>
+    <label style="gap:2px">Ống thứ hai<select id="jnb">${opt(JN.b)}</select></label>
+    <button type="button" class="fsb" id="jnfs">Toàn màn hình</button></div>
+   <div id="jnhost" style="border:1px solid var(--line);border-radius:8px;overflow:hidden">${jointSVG(r,A,B,SCREEN_P,760,520,JN.k,"js")}</div>
+   <div class="slider"><label for="jnk" style="flex-direction:row;gap:8px;align-items:center">Phóng đại vị trí tâm</label><input type="range" id="jnk" min="1" max="500" step="1" value="${k}"><b class="fname" id="jnkv">×${k}</b></div>
+   <label class="chk" style="flex-direction:row;gap:6px;font-size:13px;margin-top:6px"><input type="checkbox" id="jnpdf" ${JN.pdf?"checked":""}> Đưa hình này vào PDF</label>
+   <div id="jninfo">${jointInfoHTML(J)}</div></div>`}
+function fsToggle(boxId,after){const b=$(boxId);if(!b)return;const on=b.classList.toggle("fsbox");document.body.style.overflow=on?"hidden":"";
+  const bt=b.querySelector(".fsb");if(bt)bt.textContent=on?"Thu nhỏ (Esc)":"Toàn màn hình";after&&after()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){const f=document.querySelector(".fsbox");if(f){f.classList.remove("fsbox");document.body.style.overflow="";const b=f.querySelector(".fsb");if(b)b.textContent="Toàn màn hình";f.dispatchEvent(new Event("fsexit"))}}});
+function jnBind(el){
+  const host=el.querySelector("#jnhost");if(!host)return;
+  const redraw=()=>{const [A,B]=jointSel(R),J=jointCalc(R,A,B),k=JN.k>0?JN.k:jointK(J);
+    host.innerHTML=jointSVG(R,A,B,SCREEN_P,760,520,JN.k,"js");$("jninfo").innerHTML=jointInfoHTML(J);$("jnk").value=k;$("jnkv").textContent="×"+k};
+  $("jna").addEventListener("change",e=>{JN.a=e.target.value;if(JN.a===JN.b){JN.b=R.secs.map(s=>String(s.name)).find(n=>n!==JN.a);$("jnb").value=JN.b}JN.k=0;redraw()});
+  $("jnb").addEventListener("change",e=>{JN.b=e.target.value;if(JN.a===JN.b){JN.a=R.secs.map(s=>String(s.name)).find(n=>n!==JN.b);$("jna").value=JN.a}JN.k=0;redraw()});
+  $("jnk").addEventListener("input",e=>{JN.k=+e.target.value;redraw()});
+  $("jnpdf").addEventListener("change",e=>{JN.pdf=e.target.checked});
+  $("jnfs").addEventListener("click",()=>fsToggle("jnbox"))}
+
+/* ============ Biên dạng đầu ống ============ */
+function epCalc(r){
+  if(!EP.name||!GROUPS||!GROUPS.has(EP.name))return null;
+  const items=GROUPS.get(EP.name);
+  if(items.length<6)return {err:`Nhóm "${EP.name}" chỉ có ${items.length} điểm, cần từ 6 điểm.`};
+  const c=mean3(items.map(i=>i.p)),sc=mean3(r.secs.map(x=>x.ctr));
+  const e=dot(sub(c,sc),r.d)<0?mul(r.d,-1):r.d,vd=EP.view==="out"?e:mul(e,-1);
+  let h=cross(vd,[0,0,1]);h=vlen(h)<1e-6?[1,0,0]:unit(h);const v=unit(cross(h,vd));
+  const pts=items.map(it=>{const q=sub(it.p,r.p0),t=dot(q,e),rd=sub(q,mul(e,t)),x=dot(rd,h),y=dot(rd,v);
+    return {name:it.name,th:Math.atan2(x,y),rho:Math.hypot(x,y),t}});
+  const m=Array(9).fill(0),rr=[0,0,0];
+  for(const p of pts){const a=[1,Math.cos(p.th),Math.sin(p.th)];for(let i=0;i<3;i++){rr[i]+=a[i]*p.t;for(let j=0;j<3;j++)m[i*3+j]+=a[i]*a[j]}}
+  const sl=solve3(m,rr);if(!sl)return {err:"Các điểm tập trung quá hẹp theo góc, không khớp được biên dạng."};
+  let ref=r.secs.find(x=>String(x.name)===EP.ref);
+  if(!ref){let b=1e9;r.secs.forEach(x=>{const g=Math.abs(dot(sub(x.ctr,c),e));if(g<b){b=g;ref=x}})}
+  const tRef=dot(sub(ref.ctr,r.p0),e),z0=sl[0],a=sl[1],b=sl[2],A=Math.hypot(a,b),th0=Math.atan2(b,a);
+  pts.forEach(p=>{p.z=(p.t-tRef)*1000;p.zf=(z0+a*Math.cos(p.th)+b*Math.sin(p.th)-tRef)*1000;p.res=p.z-p.zf;p.deg=((p.th*180/Math.PI)%360+360)%360});
+  const rms=Math.sqrt(pts.reduce((x,p)=>x+p.res*p.res,0)/pts.length),rho=pts.reduce((x,p)=>x+p.rho,0)/pts.length;
+  const alpha=Math.atan(A/rho)*180/Math.PI,thL=((th0*180/Math.PI)%360+360)%360,thS=(thL+180)%360;
+  const near=(deg)=>pts.reduce((q,p)=>{const d=Math.abs(((p.deg-deg+540)%360)-180);return d<q.d?{d,p}:q},{d:1e9,p:null}).p;
+  const pmax=pts.reduce((q,p)=>p.z>q.z?p:q),pmin=pts.reduce((q,p)=>p.z<q.z?p:q);
+  const dLong=(z0+A-tRef)*1000,dShort=(z0-A-tRef)*1000;
+  const dlt=((EP.tgt-thL+540)%360)-180;
+  return {pts,ref:String(ref.name),dLong,dShort,thL,thS,A:A*1000,alpha,axisAng:90-alpha,D:2*rho*1000,rho,rms:rms,
+    pmax,pmin,dlt,arc:rho*Math.abs(dlt)*Math.PI/180*1000,n:pts.length,view:EP.view,name:EP.name}}
+function epSVG(e,P,W,H){
+  const pw=Math.round(W*.62),L=54,T=22,B=34,Rr=10,iw=pw-L-Rr,ih=H-T-B;
+  const zs=e.pts.flatMap(p=>[p.z,p.zf]).concat([e.dLong,e.dShort]);let z0=Math.min(...zs),z1=Math.max(...zs);const pad=(z1-z0||1)*.14;z0-=pad;z1+=pad;
+  const X=d=>L+d/360*iw,Y=z=>T+ih-(z-z0)/(z1-z0)*ih,tx=(c,sz)=>`style="fill:${c};font-size:${sz||9.5}px;${FONT}"`;
+  let g="";
+  for(let d=0;d<=360;d+=45)g+=`<line x1="${X(d)}" y1="${T}" x2="${X(d)}" y2="${T+ih}" style="stroke:${P.grid}"/><text x="${X(d)}" y="${T+ih+14}" text-anchor="middle" ${tx(P.mute)}>${d}°</text>`;
+  const st=(z1-z0)/4;for(let k=0;k<=4;k++){const z=z0+st*k;g+=`<line x1="${L}" y1="${Y(z)}" x2="${L+iw}" y2="${Y(z)}" style="stroke:${P.grid}"/><text x="${L-5}" y="${Y(z)+3}" text-anchor="end" ${tx(P.mute)}>${z.toFixed(0)}</text>`}
+  g+=`<text x="${L+iw/2}" y="${H-4}" text-anchor="middle" ${tx(P.mute)}>Góc quanh trục (° theo chiều kim đồng hồ, 0° là đỉnh ống)</text><text transform="translate(11 ${T+ih/2}) rotate(-90)" text-anchor="middle" ${tx(P.mute)}>Khoảng cách dọc trục từ MC ${esc(e.ref)} (mm)</text>`;
+  const vl=(d,col,lab,dash)=>`<line x1="${X(d)}" y1="${T}" x2="${X(d)}" y2="${T+ih}" style="stroke:${col};stroke-width:1.5;${dash?"stroke-dasharray:5 4":""}"/><text x="${Math.min(X(d)+3,L+iw-40)}" y="${T+10}" ${tx(col,9.5)} font-weight="600">${lab}</text>`;
+  g+=vl(e.thL,P.ok,"Dài "+f1(e.thL)+"°")+vl(e.thS,P.warn,"Ngắn "+f1(e.thS)+"°");
+  if(isFinite(EP.tgt)&&(EP.tgt%360)!==e.thL)g+=vl(((EP.tgt%360)+360)%360,P.arrow,"Bản vẽ "+f1(((EP.tgt%360)+360)%360)+"°",1);
+  const A0=e.pts[0],pl=[];for(let d=0;d<=360;d+=3){const th=d*Math.PI/180,z=e.pts.length?(e.dLong+e.dShort)/2+(e.dLong-e.dShort)/2*Math.cos(th-e.thL*Math.PI/180):0;pl.push(`${X(d).toFixed(1)},${Y(z).toFixed(1)}`)}
+  g+=`<polyline points="${pl.join(" ")}" style="fill:none;stroke:${P.ring};stroke-width:1.8"/>`;
+  e.pts.forEach(p=>{g+=`<circle cx="${X(p.deg)}" cy="${Y(p.z)}" r="3.6" style="fill:${P.pt};stroke:${P.bg};stroke-width:1"/><text x="${X(p.deg)+5}" y="${Y(p.z)-5}" ${tx(P.mute,8.5)}>${esc(String(p.name).split(".").pop())}</text>`});
+  const cx=pw+(W-pw)/2,cy=H/2+6,Rv=Math.min((W-pw)/2-20,(H-70)/2),pt=(deg,k)=>[cx+Rv*k*Math.sin(deg*Math.PI/180),cy-Rv*k*Math.cos(deg*Math.PI/180)];
+  g+=`<circle cx="${cx}" cy="${cy}" r="${Rv}" style="fill:none;stroke:${P.line};stroke-width:1.5"/><line x1="${cx}" y1="${cy-Rv-6}" x2="${cx}" y2="${cy+Rv+6}" style="stroke:${P.grid}"/><line x1="${cx-Rv-6}" y1="${cy}" x2="${cx+Rv+6}" y2="${cy}" style="stroke:${P.grid}"/><text x="${cx+5}" y="${cy-Rv+13}" ${tx(P.mute,8.5)}>0° (đỉnh)</text>`;
+  const rad=(deg,col,lab,dash,k)=>{const q=pt(deg,1),o=pt(deg,1.16);return `<line x1="${cx}" y1="${cy}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" style="stroke:${col};stroke-width:2;${dash?"stroke-dasharray:5 4":""}"/><text x="${o[0].toFixed(1)}" y="${(o[1]+3).toFixed(1)}" text-anchor="${o[0]<cx-4?"end":o[0]>cx+4?"start":"middle"}" ${tx(col,9.5)} font-weight="600">${lab}</text>`};
+  g+=rad(e.thL,P.ok,"Dài")+rad(e.thS,P.warn,"Ngắn");
+  if(isFinite(EP.tgt))g+=rad(((EP.tgt%360)+360)%360,P.arrow,"Bản vẽ",1);
+  e.pts.forEach(p=>{const q=pt(p.deg,1);g+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3.4" style="fill:${P.pt};stroke:${P.bg};stroke-width:1"/>`});
+  g+=`<text x="${cx}" y="${H-4}" text-anchor="middle" ${tx(P.mute)}>${e.view==="out"?"Nhìn từ thân ống ra đầu ống":"Nhìn từ đầu ống vào thân ống"}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Biên dạng đầu ống" style="display:block;max-width:100%;height:auto">${g}</svg>`}
+function epInfoHTML(e,P){
+  if(!e)return `<p class="hint">Chọn nhóm điểm đo ở mép đầu ống (từ 6 điểm trở lên, rải đều quanh vòng). Nhóm này được tách khỏi các mặt cắt dựng trục. Cần ít nhất 2 mặt cắt tròn khác để có trục ống.</p>`;
+  if(e.err)return `<p class="msg err">${esc(e.err)}</p>`;
+  const dw=(x,y)=>x!=null?`${f1(x)}<br><span class="note" style="margin:0">chênh ${sg(y-x)}</span>`:"—";
+  const long=e.dLong,sh=e.dShort,dir=e.dlt>=0?"theo chiều kim đồng hồ":"ngược chiều kim đồng hồ";
+  const flat=e.rms>3?`<p class="msg err" style="margin-top:6px">RMS khớp ${f1(e.rms)} mm khá lớn: mép đầu ống có thể không phải mặt cắt vát phẳng (cong hoặc bị gọt), các giá trị trên chỉ gần đúng.</p>`:"";
+  const body=`<tr><td>Miệng dài (điểm xa nhất)</td><td>${f1(e.thL)}°</td><td>${f1(long)}</td><td>${f1(e.pmax.z)} <span class="note" style="margin:0">(điểm ${esc(String(e.pmax.name).split(".").pop())})</span></td><td>${dw(EP.dL,long)}</td></tr>
+   <tr><td>Miệng ngắn (điểm gần nhất)</td><td>${f1(e.thS)}°</td><td>${f1(sh)}</td><td>${f1(e.pmin.z)} <span class="note" style="margin:0">(điểm ${esc(String(e.pmin.name).split(".").pop())})</span></td><td>${dw(EP.dS,sh)}</td></tr>`;
+  return `<div class="tablewrap"><table style="min-width:0"><thead><tr><th>Miệng</th><th>Vị trí (góc)</th><th>Cách MC ${esc(e.ref)}, khớp (mm)</th><th>Cách MC ${esc(e.ref)}, điểm đo (mm)</th><th>Bản vẽ (mm)</th></tr></thead><tbody>${body}</tbody></table></div>
+   <div class="stats" style="margin:8px 0;display:flex;gap:18px;flex-wrap:wrap;font-size:13px"><span>Chênh hai miệng: <b>${f1(long-sh)} mm</b></span><span>Góc cắt so với trục: <b>${f2(e.axisAng)}°</b>${EP.dA!=null?` (bản vẽ ${f2(EP.dA)}°, chênh ${sg(e.axisAng-EP.dA)}°)`:""}</span><span>Góc mặt cắt so với phương vuông góc trục: <b>${f2(e.alpha)}°</b></span><span>Ø mép TB: <b>${f1(e.D)} mm</b></span><span>RMS khớp: <b>${f2(e.rms)} mm</b></span><span>Số điểm: <b>${e.n}</b></span></div>
+   <div class="box2" style="border-left:3px solid var(--accent);padding:6px 10px;margin:6px 0;background:var(--okbg);border-radius:0 6px 6px 0"><b>Xoay ống ${f1(Math.abs(e.dlt))}° ${Math.abs(e.dlt)<0.05?"(đã đúng vị trí)":dir}</b> (${e.view==="out"?"nhìn từ thân ống ra đầu ống":"nhìn từ đầu ống vào thân ống"}) để đưa miệng dài từ ${f1(e.thL)}° về ${f1(((EP.tgt%360)+360)%360)}°. Cung cần dịch trên mép ống: khoảng <b>${f1(e.arc)} mm</b>.</div>${flat}
+   <div style="margin-top:8px">${epSVG(e,P,760,330)}</div>
+   <p class="note">Mép đầu ống được chuyển sang tọa độ (góc, khoảng cách dọc trục) quanh trục ống, rồi khớp z = z₀ + A·cos(θ − θ₀). Điểm có z lớn nhất là miệng dài, nhỏ nhất là miệng ngắn; góc cắt = 90° − arctan(A/R). Khoảng cách tính từ tâm mặt cắt MC ${esc(e.ref)} dọc theo trục.</p>${epCmpHTML(e,P)}`}
+function epSnap(e){return {file:FILE,name:e.name,ref:e.ref,dL:e.dLong,dS:e.dShort,thL:e.thL,axisAng:e.axisAng,alpha:e.alpha,D:e.D,rms:e.rms,pts:e.pts.map(p=>({deg:p.deg,z:p.z}))}}
+function epCmp(a,b){
+  const ma=(a.dL+a.dS)/2,pa=(a.dL-a.dS)/2,mb=(b.dLong+b.dShort)/2,pb=(b.dLong-b.dShort)/2,rot=EP.rot||0;
+  const zA=d=>ma+pa*Math.cos((d-a.thL)*Math.PI/180),zB=d=>mb+pb*Math.cos((d-a.thL-rot)*Math.PI/180);
+  let mx=0,mxd=0;for(let d=0;d<360;d+=1){const g=zB(d)-zA(d);if(Math.abs(g)>Math.abs(mx)){mx=g;mxd=d}}
+  const dL=b.dLong-a.dL,dS=b.dShort-a.dS,dD=(b.dLong-b.dShort)-(a.dL-a.dS),dAng=b.axisAng-a.axisAng;
+  const okA=Math.abs(dAng)<=EP.tolA,okL=Math.abs(dL)<=EP.tolL&&Math.abs(dS)<=EP.tolL,okG=Math.abs(mx)<=EP.tolL;
+  const shB=b.pts.map(p=>({deg:(p.deg-b.thL+a.thL+rot+720)%360,z:p.z}));
+  return {a,b,zA,zB,mx,mxd,dL,dS,dD,dAng,okA,okL,okG,ok:okA&&okL&&okG,shB}}
+function epCmpSVG(c,P,W,H){
+  const L=54,Rr=12,iw=W-L-Rr,h1=Math.round(H*.58),T1=20,B1=26,T2=h1+14,B2=34,h2=H-T2-B2;
+  const tx=(col,sz)=>`style="fill:${col};font-size:${sz||9.5}px;${FONT}"`,X=d=>L+d/360*iw;
+  const zs=[];for(let d=0;d<=360;d+=5)zs.push(c.zA(d),c.zB(d));let z0=Math.min(...zs),z1=Math.max(...zs);const pd=(z1-z0||1)*.1;z0-=pd;z1+=pd;
+  const Y1=z=>T1+(h1-T1-B1)-(z-z0)/(z1-z0)*(h1-T1-B1);
+  let g="";
+  for(let d=0;d<=360;d+=45)g+=`<line x1="${X(d)}" y1="${T1}" x2="${X(d)}" y2="${T2+h2}" style="stroke:${P.grid}"/><text x="${X(d)}" y="${T2+h2+13}" text-anchor="middle" ${tx(P.mute)}>${d}°</text>`;
+  for(let k=0;k<=4;k++){const z=z0+(z1-z0)*k/4;g+=`<line x1="${L}" y1="${Y1(z)}" x2="${L+iw}" y2="${Y1(z)}" style="stroke:${P.grid}"/><text x="${L-5}" y="${Y1(z)+3}" text-anchor="end" ${tx(P.mute)}>${z.toFixed(0)}</text>`}
+  const poly=(f,col,dash)=>{const a=[];for(let d=0;d<=360;d+=3)a.push(`${X(d).toFixed(1)},${Y1(f(d)).toFixed(1)}`);return `<polyline points="${a.join(" ")}" style="fill:none;stroke:${col};stroke-width:2;${dash?"stroke-dasharray:6 4":""}"/>`};
+  g+=poly(c.zA,P.ring)+poly(c.zB,P.arrow,1);
+  c.a.pts.forEach(p=>g+=`<circle cx="${X(p.deg)}" cy="${Y1(p.z)}" r="3.3" style="fill:${P.ring};stroke:${P.bg};stroke-width:1"/>`);
+  c.shB.forEach(p=>g+=`<circle cx="${X(p.deg)}" cy="${Y1(p.z)}" r="3.3" style="fill:${P.arrow};stroke:${P.bg};stroke-width:1"/>`);
+  g+=`<text x="${L+4}" y="${T1-6}" ${tx(P.ring,10.5)} font-weight="600">Ống A (nét liền)</text><text x="${L+120}" y="${T1-6}" ${tx(P.arrow,10.5)} font-weight="600">Ống B (nét đứt), xoay cho miệng dài trùng ống A${EP.rot?` thêm ${EP.rot}°`:""}</text>`;
+  g+=`<text transform="translate(11 ${T1+(h1-T1-B1)/2}) rotate(-90)" text-anchor="middle" ${tx(P.mute)}>Cách mốc (mm)</text>`;
+  const gm=Math.max(Math.abs(c.mx),EP.tolL*1.4,1);const Y2=v=>T2+h2/2-v/gm*h2/2;
+  g+=`<rect x="${L}" y="${Y2(EP.tolL)}" width="${iw}" height="${Y2(-EP.tolL)-Y2(EP.tolL)}" style="fill:${P.band}"/><line x1="${L}" y1="${Y2(0)}" x2="${L+iw}" y2="${Y2(0)}" style="stroke:${P.mute}"/>`;
+  const gp=[];for(let d=0;d<=360;d+=2)gp.push(`${X(d).toFixed(1)},${Y2(c.zB(d)-c.zA(d)).toFixed(1)}`);
+  g+=`<polyline points="${gp.join(" ")}" style="fill:none;stroke:${c.okG?P.ok:P.bad};stroke-width:2"/>`;
+  g+=`<circle cx="${X(c.mxd)}" cy="${Y2(c.mx)}" r="4" style="fill:${c.okG?P.ok:P.bad}"/><text x="${Math.min(X(c.mxd)+6,L+iw-90)}" y="${Y2(c.mx)+(c.mx>=0?-7:14)}" ${tx(c.okG?P.ok:P.bad,10.5)} font-weight="700">lệch lớn nhất ${sg(c.mx)} mm tại ${c.mxd}°</text>`;
+  g+=`<text x="${L+4}" y="${T2-3}" ${tx(P.mute,10)}>Độ hở giữa hai mép: B trừ A (mm), dải xanh là ±${EP.tolL} mm</text><text x="${L+iw/2}" y="${H-3}" text-anchor="middle" ${tx(P.mute)}>Góc quanh trục (°, tính theo ống A)</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="So sánh hai biên dạng" style="display:block;max-width:100%;height:auto">${g}</svg>`}
+function epCmpHTML(e,P){
+  if(!EP.A||!e||e.err)return "";
+  const c=epCmp(EP.A,e),pill=(ok)=>`<span class="pill ${ok?"ok":"bad"}">${ok?"Đạt":"Không đạt"}</span>`,row=(n,a,b,d,u,ok)=>`<tr><td>${n}</td><td>${a}</td><td>${b}</td><td class="${ok?"":"bad"}">${d}</td><td>${pill(ok)}</td></tr>`;
+  return `<h3 class="sec-title" style="margin-top:14px">So sánh hai đầu ống: ống A (${esc(EP.A.file)}, nhóm ${esc(EP.A.name)}) và ống B (nhóm ${esc(e.name)})</h3>
+  <div class="box2" style="border-left:3px solid ${c.ok?"var(--ok)":"var(--bad)"};padding:6px 10px;margin:6px 0;background:${c.ok?"var(--okbg)":"var(--badbg,#FDECEA)"};border-radius:0 6px 6px 0"><b>${c.ok?"Hai đầu ống ghép được":"Hai đầu ống KHÔNG khớp theo dung sai"}</b>: lệch góc cắt ${sg(c.dAng)}°, lệch miệng dài ${sg(c.dL)} mm, lệch miệng ngắn ${sg(c.dS)} mm, độ hở lớn nhất giữa hai mép ${sg(c.mx)} mm${EP.rot?` (kể cả sai lệch xoay ${EP.rot}°)`:""}.</div>
+  <div class="tablewrap"><table style="min-width:0"><thead><tr><th>Chỉ tiêu</th><th>Ống A</th><th>Ống B</th><th>B trừ A</th><th>Dung sai ±${EP.tolL} mm, ±${EP.tolA}°</th></tr></thead><tbody>
+   ${row("Miệng dài, cách mốc (mm)",f1(EP.A.dL),f1(e.dLong),sg(c.dL),"",Math.abs(c.dL)<=EP.tolL)}
+   ${row("Miệng ngắn, cách mốc (mm)",f1(EP.A.dS),f1(e.dShort),sg(c.dS),"",Math.abs(c.dS)<=EP.tolL)}
+   ${row("Chênh hai miệng (mm)",f1(EP.A.dL-EP.A.dS),f1(e.dLong-e.dShort),sg(c.dD),"",Math.abs(c.dD)<=2*EP.tolL)}
+   ${row("Góc cắt so với trục (°)",f2(EP.A.axisAng),f2(e.axisAng),sg(c.dAng),"",c.okA)}
+   ${row("Độ hở lớn nhất giữa hai mép (mm)","—","—",sg(c.mx),"",c.okG)}
+   <tr><td>Ø mép (mm)</td><td>${f1(EP.A.D)}</td><td>${f1(e.D)}</td><td>${sg(e.D-EP.A.D)}</td><td></td></tr></tbody></table></div>
+  <div style="margin-top:8px">${epCmpSVG(c,P,760,420)}</div>
+  <p class="note">Hai đường cong được vẽ sau khi xoay ống B cho miệng dài trùng miệng dài ống A (kể cả phần xoay thêm bạn nhập). Khoảng cách tính từ mặt cắt mốc của từng ống, nên chỉ so sánh được khi hai mốc nằm ở vị trí tương đương. Chênh hai miệng cho phép gấp đôi dung sai chiều dài vì cộng sai số của hai miệng.</p>`}
+
+function epPanel(r){
+  const keys=[...GROUPS.keys()].map(String),e=epCalc(r);
+  const o1=keys.map(k=>`<option value="${esc(k)}"${k===EP.name?" selected":""}>${esc(k)}</option>`).join("");
+  const o2=r.secs.map(x=>`<option value="${esc(x.name)}"${String(x.name)===EP.ref?" selected":""}>MC ${esc(x.name)}</option>`).join("");
+  const num=(id,lab,v,ph)=>`<label style="gap:2px">${lab}<input id="${id}" type="number" step="0.1" value="${v!=null&&isFinite(v)?v:""}" placeholder="${ph||""}" style="width:110px"></label>`;
+  return `<div class="chart" id="epbox"><h3 class="sec-title">Biên dạng đầu ống: miệng dài, miệng ngắn và góc xoay</h3>
+   <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px">
+    <label style="gap:2px">Nhóm điểm mép đầu ống<select id="epn"><option value="">Không dùng</option>${o1}</select></label>
+    <label style="gap:2px">Tính khoảng cách từ<select id="epr"><option value="">Mặt cắt gần nhất</option>${o2}</select></label>
+    <label style="gap:2px">Hướng nhìn<select id="epv"><option value="in"${EP.view==="in"?" selected":""}>Từ đầu ống vào thân ống</option><option value="out"${EP.view==="out"?" selected":""}>Từ thân ống ra đầu ống</option></select></label>
+    ${num("ept","Miệng dài phải ở góc (°)",EP.tgt,"0")}${num("epdl","Miệng dài bản vẽ (mm)",EP.dL,"609")}${num("epds","Miệng ngắn bản vẽ (mm)",EP.dS,"515")}${num("epda","Góc cắt bản vẽ so với trục (°)",EP.dA,"47.4")}</div>
+   <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:4px 0 8px;padding-top:8px;border-top:1px solid var(--line)">
+    <button type="button" class="fsb" id="epsave">Lưu đầu này làm ống A</button><button type="button" class="fsb" id="epclr">Xóa ống A</button>
+    ${num("eptl","Dung sai chiều dài (mm)",EP.tolL,"3")}${num("epta","Dung sai góc cắt (°)",EP.tolA,"1")}${num("eprot","Sai lệch xoay ống B (°)",EP.rot,"0")}
+    <span class="note" id="epast" style="margin:0">${EP.A?`Đã lưu ống A: ${esc(EP.A.file)}, nhóm ${esc(EP.A.name)}`:"Chưa lưu ống A. Làm xong ống A, bấm lưu, rồi nạp file ống B."}</span></div>
+   <div id="epout">${epInfoHTML(e,SCREEN_P)}</div>
+   <label class="chk" style="flex-direction:row;gap:6px;font-size:13px;margin-top:6px"><input type="checkbox" id="eppdf" ${EP.pdf?"checked":""}> Đưa phần này vào PDF</label></div>`}
+function epBind(el){
+  const box=el.querySelector("#epbox");if(!box)return;
+  const redraw=()=>{$("epout").innerHTML=epInfoHTML(epCalc(R),SCREEN_P)};
+  const nv=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:null};
+  $("epn").addEventListener("change",e=>{EP.name=e.target.value;rerun()});
+  $("epr").addEventListener("change",e=>{EP.ref=e.target.value;redraw()});
+  $("epv").addEventListener("change",e=>{EP.view=e.target.value;redraw()});
+  $("ept").addEventListener("input",()=>{EP.tgt=nv("ept")||0;redraw()});
+  $("epdl").addEventListener("input",()=>{EP.dL=nv("epdl");redraw()});
+  $("epds").addEventListener("input",()=>{EP.dS=nv("epds");redraw()});
+  $("epda").addEventListener("input",()=>{EP.dA=nv("epda");redraw()});
+  $("eppdf").addEventListener("change",e=>{EP.pdf=e.target.checked});
+  const st=()=>{$("epast").textContent=EP.A?`Đã lưu ống A: ${EP.A.file}, nhóm ${EP.A.name}`:"Chưa lưu ống A. Làm xong ống A, bấm lưu, rồi nạp file ống B."};
+  $("epsave").addEventListener("click",()=>{const e=epCalc(R);if(e&&!e.err){EP.A=epSnap(e);st();redraw()}});
+  $("epclr").addEventListener("click",()=>{EP.A=null;st();redraw()});
+  $("eptl").addEventListener("input",()=>{EP.tolL=Math.max(.01,nv("eptl")||3);redraw()});
+  $("epta").addEventListener("input",()=>{EP.tolA=Math.max(.01,nv("epta")||1);redraw()});
+  $("eprot").addEventListener("input",()=>{EP.rot=nv("eprot")||0;redraw()})}
+
+function tableHTML(r,c){
+  const rows=r.secs.map(s=>`<tr><td>MC ${esc(s.name)}</td><td>${c?s.nUsed:s.nUsed+"/"+s.nAll}</td><td>${f2(s.s)}</td><td>${f1(s.dnom*1000)}</td>
+    <td class="${!s.ref&&Math.abs(s.dH)>s.allow?"bad":""}">${sg(s.dH)}</td><td class="${!s.ref&&Math.abs(s.dV)>s.allow?"bad":""}">${sg(s.dV)}</td>
+    ${c?"":`<td>${f2(s.total)}</td>`}<td>${s.ref?"—":f2(s.allow)}</td><td>${pill(s)}</td><td class="${r.o.ovTol>0&&!s.ovOk?"bad":""}">${f2(s.ovPct)}</td><td>${ovPill(s,r)}</td></tr>`).join("");
+  return `<div class="tablewrap"><table><thead><tr><th>Mặt cắt</th><th>Điểm dùng</th><th>Chainage (m)</th><th>Đ.kính TB (mm)</th><th>Lệch ngang (mm)</th><th>Lệch đứng (mm)</th>${c?"":"<th>Lệch tổng (mm)</th>"}<th>Cho phép (mm)</th><th>Lệch tâm</th><th>Ovality (%)</th><th>Đánh giá ovality</th></tr></thead><tbody>${rows}</tbody></table></div>`}
+function methodsHTML(r,c){
+  const cur=r.secs[0].meth,hd=METHODS.map(([k,n])=>`<th${k===cur?' style="background:#0a5a54"':""}>${n.replace(/ \(.*$/,"")}${k===cur?" ✓":""}</th>`).join("");
+  const rows=r.secs.map(s=>`<tr><td>MC ${esc(s.name)}</td>${METHODS.map(([k])=>{const a=s.alt&&s.alt[k];return `<td style="text-align:center;font-family:'IBM Plex Mono',monospace">${a?f2(a.d)+" / "+f1(a.dia):"—"}</td>`}).join("")}</tr>`).join("");
+  const mx=Math.max(...r.secs.flatMap(s=>METHODS.map(([k])=>s.alt&&s.alt[k]?s.alt[k].d:0)));
+  return `<div class="tablewrap"><table><thead><tr><th>Mặt cắt</th>${hd}</tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="note">Mỗi ô: dịch tâm so với phương pháp đang chọn (mm) / đường kính (mm). Dịch tâm lớn nhất giữa các phương pháp: ${f2(mx)} mm${mx<0.3?", rất nhỏ, chọn phương pháp nào cũng cho kết quả gần như nhau":mx<1?", nhỏ":", đáng kể: nên xem lại điểm đo hoặc chọn phương pháp phù hợp với loại ống"}.</p>`}
+function qualityHTML(r,c){
+  const rows=r.secs.map(s=>{const wn=s.names.filter((_,i)=>s.warn[i]),rm=s.names.filter((_,i)=>!s.flags[i]);
+    return `<tr><td>MC ${esc(s.name)}</td><td>${f1(s.dmax*1000)}</td><td>${f1(s.dmin*1000)}</td><td>${f1(s.ovMM*1000)}</td><td class="${r.o.ovTol>0&&!s.ovOk?"bad":""}">${f2(s.ovPct)}</td>${c?"":`<td>${f1(s.majElev)}°</td><td>${f2(s.rmsC*1000)}</td>`}<td>${f2(s.rms*1000)}</td><td>${f1(s.maxres*1000)}</td>
+      <td style="text-align:${c?"center":"right"};font-family:inherit">${wn.length?`<span class="pill warn">${wn.length} điểm</span>${c?"":" "+esc(wn.join(", "))}`:"—"}${rm.length&&!c?`<br>loại: ${esc(rm.join(", "))}`:""}</td></tr>`}).join("");
+  return `<div class="tablewrap"><table><thead><tr><th>Mặt cắt</th><th>Dmax (mm)</th><th>Dmin (mm)</th><th>Dmax−Dmin (mm)</th><th>Ovality (%)</th>${c?"":"<th>Trục dài nghiêng</th><th>RMS tròn (mm)</th>"}<th>RMS sau ovality (mm)</th><th>Sai số max (mm)</th><th>Điểm cần kiểm tra</th></tr></thead><tbody>${rows}</tbody></table></div>`}
+function circlesHTML(r,P){return `<div class="circles">${r.secs.map(s=>`<div class="chart"><div class="sec-title">MC ${esc(s.name)} · Ø ${f1(s.dnom*1000)} mm</div>${circleSVG(s,P,r)}<p class="note">Ovality ${f2(s.ovPct)} % · RMS ${f2(s.rms*1000)} mm</p></div>`).join("")}</div>`}
+function legendHTML(){return `<div class="legend"><span><i style="background:var(--pt)"></i>Điểm dùng</span><span><i style="background:var(--bad)"></i>Điểm bị loại (nếu bật)</span><span><i style="background:var(--arrow)"></i>Mũi tên độ lệch</span><span><i style="background:var(--ok)"></i>Đường tâm ống</span></div>`}
+
+/* ============ Trạng thái và vẽ màn hình ============ */
+const EP={name:"",ref:"",tgt:0,dL:null,dS:null,dA:null,view:"in",pdf:true,A:null,tolA:1,tolL:3,rot:0};const MOUTH={};const JN={a:null,b:null,k:0,pdf:true};const SKIP=new Set();let SHOWALL=false;const OVR={L:null,az:null,sl:null};
+let GROUPS=null,FILE="",R=null,arrowScale=1,autoScale=1;
+const $=id=>document.getElementById(id);
+function opts(){return {axis:document.querySelector('input[name=axis]:checked').value,tolMode:document.querySelector('input[name=tol]:checked').value,
+  base:document.querySelector('input[name=base]:checked').value,geo:$("geo").checked,gap:Math.max(1,parseFloat($("gap").value)||150),ovL:OVR.L,ovAz:OVR.az,ovSl:OVR.sl,refs:$("refs").value.split(/[,;\s]+/).map(x=>x.trim().toLowerCase()).filter(Boolean),N:Math.max(.01,parseFloat($("N").value)||1),Nmax:Math.max(0,parseFloat($("Nmax").value)||0),Nmin:Math.max(0,parseFloat($("Nmin").value)||0),thr:Math.max(.01,parseFloat($("out").value)||.4),thrMin:Math.max(0,parseFloat($("outmin").value)||0),remove:$("rm").checked,
+  meth:$("meth").value,edge:EP.name,ovTol:parseFloat($("ovtol").value)||0}}
+function info(){return {proj:$("proj").value.trim(),line:$("line").value.trim(),who:$("who").value.trim(),when:$("when").value}}
+function run(){
+  if($("methHint"))$("methHint").textContent=METH_HINT[$("meth").value]||"";
+  $("baseBox").style.opacity=document.querySelector('input[name=tol]:checked').value==="rate"?1:.45;
+  const el=$("results");
+  if(!GROUPS){el.innerHTML=`<div class="panel"><p class="hint">Chọn file GSI hoặc bấm “Dùng dữ liệu mẫu” để bắt đầu.</p></div>`;R=null;toggleExport();return}
+  try{R=compute(GROUPS,opts())}catch(e){R={error:"Không tính được: "+e.message,secs:[],skipped:[]}}
+  if(R.error){el.innerHTML=`<div class="panel"><p class="msg err">${esc(R.error)}</p>${R.skipped.map(s=>`<p class="hint">${esc(s)}</p>`).join("")}</div>`;toggleExport();return}
+  const maxd=Math.max(...R.secs.map(s=>vlen(s.dv)),1e-6); autoScale=Math.max(1,Math.round(0.08*R.L/maxd/10)*10||1);
+  if(!arrowScale||arrowScale<1)arrowScale=autoScale;
+  render();toggleExport()}
+function rerun(){const y=window.scrollY;run();window.scrollTo(0,y)}
+function render(){
+  const el=$("results"),tag=FILE===SAMPLE_NAME&&SAMPLE_ACTIVE?`<span class="tag-sample"> · dữ liệu mẫu</span>`:"";
+  el.innerHTML=`
+   <div class="fname">${esc(FILE)}${tag}</div>
+   ${verdictHTML(R)}${misHTML(R)}${noticeHTML(R)}${statsHTML(R,true)}
+   <div><h3 class="sec-title">Đường kính miệng ống hai đầu (đo tay)</h3>${mouthInputHTML(R)}${mouthHTML(R)}</div>
+   <div><h3 class="sec-title">Kết quả từng mặt cắt</h3>${tableHTML(R)}</div>
+   <div class="chart"><h3 class="sec-title">Mặt bằng và mũi tên độ lệch</h3>${planSVG(R,SCREEN_P,760,380,arrowScale,"s")}${legendHTML()}
+     <div class="slider"><label for="asc" style="flex-direction:row;gap:8px;align-items:center">Phóng đại mũi tên</label><input type="range" id="asc" min="1" max="${Math.max(2000,autoScale*4)}" step="1" value="${arrowScale}"><b class="fname" id="ascv">×${arrowScale}</b></div></div>
+   <div class="chart"><h3 class="sec-title">Độ lệch dọc theo trục ống</h3>${devSVG(R,SCREEN_P,760,300)}
+     <div class="legend"><span><i style="background:var(--accent)"></i>Lệch ngang</span><span><i style="background:var(--arrow)"></i>Lệch đứng</span><span><i style="background:var(--okbg);border:1px solid var(--ok)"></i>Vùng cho phép</span></div></div>
+   ${v3Panel(R)}
+   ${jnPanel(R)}
+   ${epPanel(R)}
+   <div><h3 class="sec-title">Hình dạng và tên điểm từng mặt cắt (nét liền: đường nội suy có ovality phóng đại, nét đứt: đường tròn)</h3>${circlesHTML(R,SCREEN_P)}<div class="legend"><span><i style="background:var(--pt)"></i>Điểm dùng</span><span><i style="background:var(--warn)"></i>Điểm sai số lớn, vẫn dùng</span><span><i style="background:var(--bad)"></i>Điểm đã loại</span></div></div>
+   <div><h3 class="sec-title">Đánh giá điểm có sai số lớn</h3>${pointsHTML(R,true)}</div>
+   <div><h3 class="sec-title">Ovality và chất lượng mặt cắt</h3>${qualityHTML(R)}</div>
+   <div><h3 class="sec-title">So sánh các phương pháp nội suy tâm</h3>${methodsHTML(R)}</div>
+   <details><summary class="sec-title" style="cursor:pointer">Chú thích và từ viết tắt</summary>${glossaryHTML()}</details>
+   ${R.skipped.length?`<p class="note">Bỏ qua: ${esc(R.skipped.join("; "))}</p>`:""}
+   <p class="note">Mỗi mặt cắt: mặt phẳng tốt nhất (PCA), nghiệm đầu Kasa, rồi khớp đồng thời tâm, bán kính trung bình và ovality (hoà bậc 2 của bán kính). Tâm lệch và đường kính TB lấy từ mô hình này. Điểm sai số lớn được cảnh báo, chỉ bị loại khi bạn bật tuỳ chọn tự động loại.</p>`;
+  el.querySelectorAll(".skipchk").forEach(cb=>cb.addEventListener("change",()=>{cb.checked?SKIP.add(cb.dataset.n):SKIP.delete(cb.dataset.n);rerun()}));
+  el.querySelectorAll(".ovr").forEach(i=>i.addEventListener("change",()=>{const v=parseFloat(i.value);OVR[i.dataset.k]=isFinite(v)&&(i.dataset.k!=="L"||v>0)?v:null;rerun()}));
+  el.querySelectorAll(".ovrx").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();OVR[a.dataset.k]=null;rerun()}));
+  v3Bind(el);jnBind(el);epBind(el);
+  el.querySelectorAll(".mth").forEach(i=>i.addEventListener("change",()=>{const n=i.dataset.n,v=parseFloat(i.value);(MOUTH[n]=MOUTH[n]||[])[+i.dataset.i]=isFinite(v)&&v>0?v:null;rerun()}));
+  const sa=$("skipAll");if(sa)sa.addEventListener("click",()=>{
+    // bỏ từng điểm xấu nhất rồi tính lại, tránh bỏ nhầm điểm tốt bị kéo lệch bởi điểm xấu
+    for(let it=0;it<60;it++){let w=null,wv=0;
+      R.secs.forEach(s=>{if(s.nUsed>6)s.names.forEach((nm,i)=>{const e=Math.abs(s.resEall[i]);if(s.warn[i]&&e>wv){wv=e;w=nm}})});
+      if(!w)break;SKIP.add(w);R=compute(GROUPS,opts())}
+    rerun()});
+  const sn=$("skipNone");if(sn)sn.addEventListener("click",()=>{SKIP.clear();rerun()});
+  const sh=$("showAll");if(sh)sh.addEventListener("change",()=>{SHOWALL=sh.checked;rerun()});
+  const sl=$("asc");if(sl)sl.addEventListener("input",()=>{arrowScale=+sl.value;$("ascv").textContent="×"+arrowScale;
+    const c=sl.closest(".chart"),svg=c.querySelector("svg");svg.outerHTML=planSVG(R,SCREEN_P,760,380,arrowScale,"s")})}
+let SAMPLE_ACTIVE=false;
+function load(text,name,isSample){
+  const g=parseGSI(text);
+  if(!g.size){GROUPS=null;FILE=name;$("fname").textContent="";$("results").innerHTML=`<div class="panel"><p class="msg err">Không đọc được điểm nào từ file này. Kiểm tra lại định dạng GSI (cần word 81, 82, 83).</p></div>`;R=null;toggleExport();return}
+  SKIP.clear();for(const k in MOUTH)delete MOUTH[k];EP.name="";EP.ref="";JN.a=JN.b=null;JN.k=0;OVR.L=OVR.az=OVR.sl=null;LIVE.live=false;LIVE.pts=[];lvBtns();GROUPS=g;FILE=name;SAMPLE_ACTIVE=isSample;arrowScale=0;$("fname").textContent=name;run()}
+
+/* ============ Sự kiện ============ */
+const drop=$("drop"),fileIn=$("file");
+drop.addEventListener("click",()=>fileIn.click());
+drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fileIn.click()}});
+["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)readFile(f)});
+fileIn.addEventListener("change",()=>{if(fileIn.files[0])readFile(fileIn.files[0])});
+function readFile(f){const fr=new FileReader();fr.onload=()=>load(String(fr.result),f.name,false);fr.readAsText(f)}
+$("btnSample").addEventListener("click",()=>load(SAMPLE,SAMPLE_NAME,true));
+document.querySelectorAll("input[name=axis],input[name=tol],input[name=base],#N,#Nmax,#refs,#geo,#gap,#out,#outmin,#rm,#ovtol,#meth").forEach(i=>i.addEventListener("input",()=>{arrowScale=0;run()}));
+$("when").value=new Date().toISOString().slice(0,10);
+
+/* ============ Xuất file ============ */
+let DL=null;
+function toggleExport(){["exPdf","exXlsx","exCsv"].forEach(id=>$(id).disabled=!R||!!R.error||!DL)}
+function msg(t,err){const m=$("exMsg");m.textContent=t;m.className="msg"+(err?" err":"")}
+async function save(filename,data){
+  if(!DL){msg("Chưa lưu được file trong chế độ xem này.",true);return}
+  try{const r=await DL.save({filename,data});msg(r.status==="saved"?"Đã lưu "+filename:"Đã gửi "+filename)}
+  catch(e){msg(e&&e.code==="declined"?"Bạn đã bỏ qua việc lưu file.":"Không lưu được file ("+(e&&e.code||"lỗi")+").",e&&e.code!=="declined")}}
+const baseName=()=>(FILE||"tam_ong").replace(/\.[^.]+$/,"");
+function rowsSummary(){return R.secs.map(s=>({"Mặt cắt":s.name,"Điểm dùng":s.nUsed,"Chainage (m)":+f2(s.s),"E tâm (m)":+s.ctr[0].toFixed(4),"N tâm (m)":+s.ctr[1].toFixed(4),"Z tâm (m)":+s.ctr[2].toFixed(4),
+  "Đường kính TB (mm)":+f1(s.dnom*1000),"Dmax (mm)":+f1(s.dmax*1000),"Dmin (mm)":+f1(s.dmin*1000),"Ovality (%)":+s.ovPct.toFixed(2),"Lệch ngang (mm)":+s.dH.toFixed(2),"Lệch đứng (mm)":+s.dV.toFixed(2),"Lệch tổng (mm)":+s.total.toFixed(2),"Cho phép (mm)":s.ref?"":+s.allow.toFixed(2),
+  "Lệch tâm":s.ref?"MỐC":s.devOk?"ĐẠT":"KHÔNG ĐẠT","Đánh giá ovality":R.o.ovTol>0?(s.ovOk?"ĐẠT":"KHÔNG ĐẠT"):"Chưa đặt dung sai"}))}
+$("exCsv").addEventListener("click",()=>{
+  const rows=rowsSummary(),cols=Object.keys(rows[0]);
+  const csv="﻿"+[cols.join(","),...rows.map(r=>cols.map(c=>{const v=String(r[c]);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(","))].join("\r\n");
+  save(baseName()+"_tam.csv",csv)});
+$("exXlsx").addEventListener("click",()=>{
+  if(typeof XLSX==="undefined"){msg("Thư viện Excel chưa tải được.",true);return}
+  const i=info(),o=R.o,wb=XLSX.utils.book_new();
+  const head=[["PIPEAXIS PRO · BÁO CÁO KIỂM TRA TÂM ỐNG"],[],["Dự án",i.proj],["Hạng mục",i.line],["Người đo",i.who],["Ngày đo",i.when],["Tệp dữ liệu",FILE],
+    ["Đường tâm ống",axisText(R,1)],["Dung sai",tolText(o)],["Chiều dài ống (m)",OVR.L!=null?f2(R.L)+" (nhập tay)":+f2(R.L)],
+    ["Phương vị trục (độ)",OVR.az!=null?f2(R.az)+" (nhập tay)":+f2(R.az)],["Độ dốc trục (%)",OVR.sl!=null?R.slope.toFixed(3)+" (nhập tay)":+R.slope.toFixed(3)],["Dung sai ovality",o.ovTol>0?o.ovTol+" %":"chưa đặt"],["Phương pháp nội suy tâm",(METHODS.find(m=>m[0]===R.secs[0].meth)||[0,"?"])[1]],["Loại điểm tự động",o.remove?"Bật, ngưỡng "+thrText(o):"Tắt, ngưỡng cảnh báo "+thrText(o)],
+    ["Kết luận",(R.mids||o.ovTol>0)?(R.allok?"ĐẠT":"KHÔNG ĐẠT"):"CHƯA ĐÁNH GIÁ"],[]];
+  const ws1=XLSX.utils.aoa_to_sheet(head);XLSX.utils.sheet_add_json(ws1,rowsSummary(),{origin:"A"+(head.length+1)});
+  ws1["!cols"]=[{wch:24},{wch:18},{wch:14},{wch:12},{wch:12},{wch:12},{wch:17},{wch:12},{wch:12},{wch:12},{wch:15},{wch:15},{wch:14},{wch:12},{wch:12},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,ws1,"Tổng hợp");
+  const q=R.secs.map(s=>({"Mặt cắt":s.name,"Điểm dùng":s.nUsed,"Dmax (mm)":+f1(s.dmax*1000),"Dmin (mm)":+f1(s.dmin*1000),"Dmax-Dmin (mm)":+f1(s.ovMM*1000),
+    "Ovality (%)":+s.ovPct.toFixed(2),"Trục dài nghiêng (độ)":+s.majElev.toFixed(0),"RMS đường tròn (mm)":+f2(s.rmsC*1000),"RMS sau khi tính ovality (mm)":+f2(s.rms*1000),"Sai số max sau ovality (mm)":+f1(s.maxres*1000),
+    "Điểm cần kiểm tra":s.names.filter((_,k)=>s.warn[k]).join(", ")||"-"}));
+  const ws2=XLSX.utils.json_to_sheet(q);ws2["!cols"]=[{wch:10},{wch:10},{wch:10},{wch:11},{wch:11},{wch:14},{wch:11},{wch:18},{wch:18},{wch:22},{wch:20},{wch:22},{wch:24},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,ws2,"Ovality và chất lượng");
+  const pts=[];R.secs.forEach(s=>s.pts.forEach((p,k)=>s.flags[k]&&pts.push({"Mặt cắt":s.name,"Tên điểm":s.names[k],"E (m)":+p[0].toFixed(4),"N (m)":+p[1].toFixed(4),"Z (m)":+p[2].toFixed(4),
+    "Sai số so với đường tròn (mm)":+((Math.hypot(s.uvAll[k][0]-s.uc,s.uvAll[k][1]-s.vc)-s.R)*1000).toFixed(2),"Sai số sau khi tính ovality (mm)":+(s.resEall[k]*1000).toFixed(2),
+    "Trạng thái":s.warn[k]?"Dùng, cần kiểm tra":"Dùng"})));
+  const ws3=XLSX.utils.json_to_sheet(pts);ws3["!cols"]=[{wch:10},{wch:12},{wch:12},{wch:12},{wch:12},{wch:26},{wch:26},{wch:20}];
+  XLSX.utils.book_append_sheet(wb,ws3,"Điểm đo");
+  const mrows=[];mouthEnds(R).forEach((s,i)=>{const m=mouthCalc(s);if(!m)return;
+    mrows.push(Object.assign({"Mặt cắt":s.name,"Vị trí":i?"cuối":"đầu","Loại":"Đo (mm)"},...MANG.map((a,k)=>({[a+"°"]:m.v[k]!=null?m.v[k]:""})),{"Trung bình (mm)":+m.mean.toFixed(2),"Max-Min (mm)":+m.rng.toFixed(2),"Ovality miệng (%)":m.ovp!=null?+m.ovp.toFixed(2):""}));
+    mrows.push(Object.assign({"Mặt cắt":s.name,"Vị trí":i?"cuối":"đầu","Loại":"Chênh so với TB (mm)"},...MANG.map((a,k)=>({[a+"°"]:m.d[k]!=null?+m.d[k].toFixed(2):""}))))});
+  if(mrows.length){const wsm=XLSX.utils.json_to_sheet(mrows);wsm["!cols"]=[{wch:10},{wch:12},{wch:22},{wch:10},{wch:10},{wch:10},{wch:10},{wch:16},{wch:14},{wch:18}];XLSX.utils.book_append_sheet(wb,wsm,"Miệng ống")}
+  {const [JA,JB]=jointSel(R),J=jointCalc(R,JA,JB);const wsj=XLSX.utils.aoa_to_sheet([["Giao thoa hai ống"],["Mặt cắt thứ nhất","MC "+JA.name],["Mặt cắt thứ hai","MC "+JB.name],["Lệch mép lớn nhất (mm)",+J.step.toFixed(2)],["Bề dày giao thoa nhỏ nhất (mm)",J.tm>0?+J.minOv.toFixed(2):"chưa có t"],["Lệch tâm giữa hai mặt cắt (mm)",+J.off.toFixed(2)],["Lệch tâm mặt cắt trung bình so với trục (mm)",+J.mOff.toFixed(2)],["Dung sai tại mặt cắt trung bình (mm)",+J.allow.toFixed(2)]]);wsj["!cols"]=[{wch:44},{wch:16}];XLSX.utils.book_append_sheet(wb,wsj,"Giao thoa")}
+  {const mr=R.secs.map(s=>{const o2={"Mặt cắt":s.name};METHODS.forEach(([k,n])=>{const a=s.alt&&s.alt[k];o2[n+" - dịch tâm (mm)"]=a?+a.d.toFixed(3):"";o2[n+" - đ.kính (mm)"]=a?+a.dia.toFixed(2):""});return o2});
+    const wsq=XLSX.utils.json_to_sheet(mr);wsq["!cols"]=[{wch:10},...METHODS.flatMap(()=>[{wch:26},{wch:22}])];XLSX.utils.book_append_sheet(wb,wsq,"So sánh phương pháp")}
+  {const ee=epCalc(R);if(ee&&!ee.err){const er=[{"Mục":"Nhóm điểm mép","Giá trị":ee.name},{"Mục":"Tính từ mặt cắt","Giá trị":"MC "+ee.ref},{"Mục":"Miệng dài: góc (°)","Giá trị":+ee.thL.toFixed(2)},{"Mục":"Miệng dài: cách mốc, khớp (mm)","Giá trị":+ee.dLong.toFixed(2)},{"Mục":"Miệng ngắn: góc (°)","Giá trị":+ee.thS.toFixed(2)},{"Mục":"Miệng ngắn: cách mốc, khớp (mm)","Giá trị":+ee.dShort.toFixed(2)},{"Mục":"Chênh hai miệng (mm)","Giá trị":+(ee.dLong-ee.dShort).toFixed(2)},{"Mục":"Góc cắt so với trục (°)","Giá trị":+ee.axisAng.toFixed(2)},{"Mục":"Miệng dài bản vẽ (mm)","Giá trị":EP.dL==null?"":EP.dL},{"Mục":"Miệng ngắn bản vẽ (mm)","Giá trị":EP.dS==null?"":EP.dS},{"Mục":"Góc cắt bản vẽ (°)","Giá trị":EP.dA==null?"":EP.dA},{"Mục":"Góc xoay cần (°, dương: theo chiều kim đồng hồ)","Giá trị":+ee.dlt.toFixed(2)},{"Mục":"Cung cần dịch (mm)","Giá trị":+ee.arc.toFixed(1)},...(EP.A?(()=>{const c=epCmp(EP.A,ee);return [{"Mục":"So sánh với ống A","Giá trị":EP.A.file+" / "+EP.A.name},{"Mục":"Lệch miệng dài B−A (mm)","Giá trị":+c.dL.toFixed(2)},{"Mục":"Lệch miệng ngắn B−A (mm)","Giá trị":+c.dS.toFixed(2)},{"Mục":"Lệch góc cắt B−A (°)","Giá trị":+c.dAng.toFixed(3)},{"Mục":"Độ hở lớn nhất (mm)","Giá trị":+c.mx.toFixed(2)},{"Mục":"Kết luận","Giá trị":c.ok?"Đạt":"Không đạt"}]})():[]),{"Mục":"","Giá trị":""},{"Mục":"Điểm","Giá trị":"Góc (°) | z đo (mm) | z khớp (mm) | dư (mm)"}];
+    ee.pts.forEach(p=>er.push({"Mục":p.name,"Giá trị":[p.deg.toFixed(2),p.z.toFixed(2),p.zf.toFixed(2),p.res.toFixed(2)].join(" | ")}));
+    const wse=XLSX.utils.json_to_sheet(er);wse["!cols"]=[{wch:46},{wch:44}];XLSX.utils.book_append_sheet(wb,wse,"Biên dạng đầu ống")}}
+  const gr=[];GLOSS.forEach(g=>{gr.push({"Nhóm":g[0],"Thuật ngữ":"","Ý nghĩa":""});g[1].forEach(x=>gr.push({"Nhóm":"","Thuật ngữ":x[0],"Ý nghĩa":x[1]}))});
+  const ws4=XLSX.utils.json_to_sheet(gr);ws4["!cols"]=[{wch:30},{wch:26},{wch:110}];XLSX.utils.book_append_sheet(wb,ws4,"Chú thích");
+  save(baseName()+"_bao_cao.xlsx",XLSX.write(wb,{bookType:"xlsx",type:"array"}))});
+
+function pdfPages(){
+  const i=info(),o=R.o,P=PDF_P;
+  const head=t=>`<div><h1>${t}</h1><div class="meta2" style="margin-top:8px"><div><span>Dự án: </span>${esc(i.proj||"—")}</div><div><span>Hạng mục: </span>${esc(i.line||"—")}</div><div><span>Người đo: </span>${esc(i.who||"—")}</div><div><span>Ngày đo: </span>${esc(i.when||"—")}</div><div><span>Tệp dữ liệu: </span>${esc(FILE)}</div><div><span>Đường tâm ống: </span>${axisText(R)}</div></div></div>`;
+  const per=6,groups=[];for(let k=0;k<R.secs.length;k+=per)groups.push(R.secs.slice(k,k+per));
+  const x3=V3.pdf?1:0,mth=mouthHTML(R),xj=(JN.pdf||mth)?1:0,ee=EP.pdf&&EP.name?epCalc(R):null,xe=ee?1:0,total=3+x3+xj+xe+groups.length;
+  const foot2=n=>`<div class="foot"><span>PipeAxis Pro · ${new Date().toLocaleDateString("vi-VN")}</span><span>Trang ${n}/${total}</span></div>`;
+  const p1=`<div class="pg">${head("PipeAxis Pro · Báo cáo kiểm tra tâm ống")}${verdictHTML(R)}${noticeHTML(R)}${statsHTML(R)}${tableHTML(R,1)}
+    <div class="chart" style="padding:8px 10px"><div class="sec-title">Mặt bằng và mũi tên độ lệch (phóng đại ×${arrowScale})</div>${planSVG(R,P,680,270,arrowScale,"p")}</div>${foot2(1)}</div>`;
+  const p2=`<div class="pg"><div><h1>Độ lệch tâm và ovality mặt cắt</h1></div>
+    <div class="chart" style="padding:10px"><div class="sec-title">Độ lệch dọc theo trục ống (ngang: đường liền, đứng: đường đứt)</div>${devSVG(R,P,680,250)}</div>
+    ${qualityHTML(R,1)}
+    <div class="sec-title" style="font-size:12px;margin:12px 0 4px">So sánh các phương pháp nội suy tâm (dịch tâm mm / đường kính mm)</div>${methodsHTML(R,1)}
+    <div class="sec-title" style="font-size:12px;margin:12px 0 4px">Đánh giá điểm có sai số lớn</div>${pointsHTML(R,false)}
+    <p class="note" style="font-size:10px">Mặt cắt: mặt phẳng PCA, khớp đồng thời tâm, bán kính TB và ovality (hoà bậc 2). Ovality = (Dmax − Dmin)/Dtb×100. Điểm có sai số hướng kính lớn hơn ngưỡng (${thrText(o)}) được cảnh báo (vòng cam).</p>${foot2(2)}</div>`;
+  const pc=groups.map((gp,gi)=>`<div class="pg"><div><h1>Hình dạng và tên điểm từng mặt cắt</h1><p class="note" style="font-size:11px;margin-top:4px">Nét liền: đường nội suy có ovality phóng đại. Nét đứt: đường tròn trung bình. Chấm xám: điểm dùng; vòng cam: sai số lớn, vẫn dùng.</p></div>
+    <div class="circles" style="grid-template-columns:repeat(2,1fr);gap:12px">${gp.map(s=>`<div class="chart" style="padding:8px"><div class="sec-title" style="font-size:12px">MC ${esc(s.name)} · Ø ${f1(s.dnom*1000)} mm · ovality ${f2(s.ovPct)} % · RMS ${f2(s.rms*1000)} mm</div>${circleSVG(s,P,R)}</div>`).join("")}</div>${foot2(3+x3+xj+xe+gi)}</div>`);
+  const pg=`<div class="pg"><div><h1>Chú thích và từ viết tắt</h1></div>${glossaryHTML(1)}${foot2(total)}</div>`;
+  const p3=x3?`<div class="pg"><div><h1>Hình 3D các mặt cắt</h1><p class="note" style="font-size:11px;margin-top:4px">Góc nhìn: xoay ${Math.round(V3.yaw)}°, nghiêng ${Math.round(V3.pitch)}°. Nét liền: đường nội suy từng mặt cắt${V3.ovk?" (ovality phóng đại)":""}. Nét đứt: đường tâm ống${V3.arrows?`. Mũi tên: độ lệch tâm phóng đại ×${arrowScale}`:""}.</p></div><div class="chart" style="padding:6px">${view3dSVG(R,PDF_P,700,560,V3)}</div>${foot2(3)}</div>`:"";
+  let pj="";if(xj){const [JA,JB]=jointSel(R),J=jointCalc(R,JA,JB);
+    pj=`<div class="pg"><div><h1>Miệng ống và giao thoa hai ống</h1></div>${mth?`<div class="sec-title" style="font-size:12px;margin:8px 0 4px">Đường kính miệng ống hai đầu (đo tay)</div>${mth}`:""}
+      ${JN.pdf?`<div class="sec-title" style="font-size:12px;margin:12px 0 4px">Giao thoa MC ${esc(JA.name)} và MC ${esc(JB.name)}</div><div class="chart" style="padding:6px">${jointSVG(R,JA,JB,PDF_P,760,520,JN.k,"jp")}</div>${jointInfoHTML(J)}`:""}${foot2(3+x3)}</div>`}
+  const pe=xe?`<div class="pg"><div><h1>Biên dạng đầu ống: miệng dài, miệng ngắn và góc xoay</h1><p class="note" style="font-size:11px;margin-top:4px">Nhóm điểm mép đầu ống: ${esc(EP.name)}</p></div>${epInfoHTML(ee,PDF_P)}${foot2(3+x3+xj)}</div>`:"";
+  return [p1,p2,...(x3?[p3]:[]),...(xj?[pj]:[]),...(xe?[pe]:[]),...pc,pg]}
+$("exPdf").addEventListener("click",async()=>{
+  if(typeof html2canvas==="undefined"||!window.jspdf){msg("Thư viện PDF chưa tải được.",true);return}
+  msg("Đang tạo PDF...");$("exPdf").disabled=true;
+  try{
+    const host=$("pdfhost");host.innerHTML=pdfPages().join("");
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
+    const pages=host.querySelectorAll(".pg");
+    for(let k=0;k<pages.length;k++){
+      const cv=await html2canvas(pages[k],{scale:2,backgroundColor:"#ffffff",useCORS:true,logging:false});
+      if(k)doc.addPage();doc.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",0,0,210,297)}
+    host.innerHTML="";
+    await save(baseName()+"_bao_cao.pdf",doc.output("arraybuffer"));
+  }catch(e){msg("Không tạo được PDF: "+(e&&e.message||e),true)}
+  finally{$("exPdf").disabled=!R||!!R.error||!DL}});
+
+
+/* ============ Kết nối máy Leica qua cổng COM (Bluetooth SPP / cáp) ============ */
+const LIVE={port:null,reader:null,writer:null,buf:"",pending:null,wait:null,busy:false,live:false,pts:[],idx:0,enc:new TextEncoder(),dec:new TextDecoder(),log:[]};
+function lvSt(t,err){const e=$("lvSt");e.textContent=t;e.style.color=err?"var(--bad)":""}
+function lvLog(t){LIVE.log.push(t);if(LIVE.log.length>40)LIVE.log.shift();const e=$("lvLog");e.textContent=LIVE.log.slice(-6).join("\n");e.scrollTop=e.scrollHeight}
+function lvBtns(){const c=!!LIVE.port;$("lvMeas").disabled=!c||LIVE.busy;$("lvAdd").disabled=!LIVE.pending;$("lvUndo").disabled=!LIVE.pts.length;$("lvGsi").disabled=!LIVE.pts.length;$("lvConn").textContent=c?"Ngắt kết nối":"Kết nối máy"}
+function lvPendShow(){const p=LIVE.pending;$("lvPend").textContent=p?`${LIVE.secName()}.${LIVE.nextN()}  E ${p.p[0].toFixed(4)}  N ${p.p[1].toFixed(4)}  Z ${p.p[2].toFixed(4)}  (${p.src})`:"Chưa có điểm chờ lưu";lvBtns()}
+LIVE.secName=()=>($("lvSec").value.trim()||"1").replace(/[\s.]/g,"");
+LIVE.nextN=()=>{const g=GROUPS&&LIVE.live?GROUPS.get(LIVE.secName()):null;return (g?g.length:0)+1};
+function lvGsiLine(line){ // *11.... + các từ 81, 82, 83
+  const tk=line.trim().split(/\s+/);if(!tk[0]||!tk[0].startsWith("*11"))return null;let x,y,z;
+  for(const t of tk.slice(1)){if(t.length>7&&t.slice(2,5)==="..."){const id=t.slice(0,2);if(id!=="81"&&id!=="82"&&id!=="83")continue;
+    const u=t[5],k=(u==="6"||u==="8")?1e-4:1e-3,v=(t[6]==="-"?-1:1)*parseFloat(t.slice(7))*k;if(id==="81")x=v;else if(id==="82")y=v;else z=v}}
+  return x===undefined||y===undefined||z===undefined?null:[x,y,z]}
+function lvOnLine(line){
+  line=line.replace(/[\u0000-\u0008\u000b-\u001f]/g,"").trim();if(!line)return;lvLog(line.length>70?line.slice(0,70)+"…":line);
+  if(line.startsWith("%R1P")&&LIVE.wait){const w=LIVE.wait;LIVE.wait=null;clearTimeout(w.t);
+    const body=line.slice(line.indexOf(":")+1).split(",");w.res({rc:parseInt(body[0],10),f:body.slice(1).map(Number)});return}
+  const p=lvGsiLine(line);if(p){LIVE.pending={p,src:"GSI",t:Date.now()};lvPendShow();if($("lvAuto").checked)lvAdd()}}
+function lvCmd(cmd,ms){return new Promise((res,rej)=>{
+  LIVE.wait={res,rej,t:setTimeout(()=>{LIVE.wait=null;rej(new Error("Máy không trả lời"))},ms)};
+  LIVE.writer.write(LIVE.enc.encode("\r\n"+cmd+"\r\n")).catch(e=>{clearTimeout(LIVE.wait&&LIVE.wait.t);LIVE.wait=null;rej(e)})})}
+async function lvReadLoop(port){
+  try{LIVE.reader=port.readable.getReader();
+    for(;;){const {value,done}=await LIVE.reader.read();if(done)break;
+      LIVE.buf+=LIVE.dec.decode(value,{stream:true});const parts=LIVE.buf.split(/\r\n|\n|\r/);LIVE.buf=parts.pop();parts.forEach(lvOnLine)}}
+  catch(e){if(LIVE.port===port)lvSt("Mất kết nối: "+(e&&e.message||e),true)}
+  finally{try{LIVE.reader&&LIVE.reader.releaseLock()}catch(e){}}}
+function lvPickPort(list){return new Promise(res=>{
+  const box=$("lvPorts");box.innerHTML="";
+  if(!list.length)box.innerHTML='<p class="hint">Không thấy cổng COM nào. Hãy ghép đôi Bluetooth với máy trong Windows (Cài đặt, Bluetooth), mở lại app rồi thử lại.</p>';
+  list.forEach(p=>{const b=document.createElement("button");b.type="button";b.textContent=p.name||p.port||p.id;b.addEventListener("click",()=>{$("lvPick").style.display="none";res(p.id)});box.appendChild(b)});
+  $("lvPickX").onclick=()=>{$("lvPick").style.display="none";res("")};$("lvPick").style.display="flex"})}
+if(window.desktop&&window.desktop.onSerialList)window.desktop.onSerialList(async list=>{const id=await lvPickPort(list);window.desktop.serialPick(id)});
+async function lvConnect(){
+  if(LIVE.port){await lvDisconnect();return}
+  if(!navigator.serial){lvSt("Cần dùng bản PipeAxisPro.exe (trình duyệt này không hỗ trợ cổng COM)",true);return}
+  try{lvSt("Chọn cổng COM...");
+    const port=await navigator.serial.requestPort();
+    await port.open({baudRate:+$("lvBaud").value,dataBits:8,stopBits:1,parity:"none"});
+    LIVE.port=port;LIVE.writer=port.writable.getWriter();LIVE.buf="";lvReadLoop(port);lvBtns();lvSt("Đã mở cổng, đang kiểm tra máy...");
+    try{const r=await lvCmd("%R1Q,0:",3000);lvSt(r.rc===0?"Đã kết nối máy (GeoCOM)":"Máy trả mã "+r.rc)}
+    catch(e){lvSt("Đã mở cổng nhưng chưa thấy GeoCOM trả lời. Vẫn nhận được dòng GSI nếu máy gửi khi ghi điểm.")}
+  }catch(e){LIVE.port=null;lvBtns();lvSt(e&&e.name==="NotFoundError"?"Chưa chọn cổng":"Không mở được cổng: "+(e&&e.message||e),true)}}
+async function lvDisconnect(){const p=LIVE.port;LIVE.port=null;
+  try{if(LIVE.reader)await LIVE.reader.cancel()}catch(e){} try{LIVE.writer&&LIVE.writer.releaseLock()}catch(e){} try{p&&await p.close()}catch(e){}
+  LIVE.reader=LIVE.writer=null;lvBtns();lvSt("Đã ngắt kết nối")}
+const LV_WARN=[1283,1284,1285];
+async function lvMeasure(){
+  if(!LIVE.port||LIVE.busy)return;LIVE.busy=true;lvBtns();
+  try{lvSt("Đang đo...");
+    let r=await lvCmd("%R1Q,2008:1,1",25000);if(r.rc!==0&&!LV_WARN.includes(r.rc))throw new Error("Máy báo lỗi đo, mã "+r.rc);
+    r=await lvCmd("%R1Q,2082:3000,1",10000);if(r.rc!==0&&!LV_WARN.includes(r.rc))throw new Error("Máy báo lỗi lấy toạ độ, mã "+r.rc);
+    const p=r.f.slice(0,3);if(p.length<3||p.some(v=>!isFinite(v)))throw new Error("Toạ độ máy trả không hợp lệ");
+    LIVE.pending={p,src:"GeoCOM",t:Date.now()};lvSt("Đã nhận toạ độ, bấm + để lưu");lvPendShow();if($("lvAuto").checked)lvAdd();
+  }catch(e){lvSt((e&&e.message)||"Lỗi đo",true)}
+  finally{LIVE.busy=false;lvBtns()}}
+function lvStart(){GROUPS=new Map();FILE="Đo trực tiếp";SAMPLE_ACTIVE=false;SKIP.clear();for(const k in MOUTH)delete MOUTH[k];
+  OVR.L=OVR.az=OVR.sl=null;JN.a=JN.b=null;JN.k=0;arrowScale=0;LIVE.live=true;LIVE.pts=[];LIVE.idx=0;$("fname").textContent=FILE}
+function lvAdd(){
+  const pd=LIVE.pending;if(!pd)return;if(!LIVE.live)lvStart();
+  const sec=LIVE.secName(),n=LIVE.nextN(),name=sec+"."+n,it={name,p:pd.p,idx:LIVE.idx++};
+  if(!GROUPS.has(sec))GROUPS.set(sec,[]);GROUPS.get(sec).push(it);LIVE.pts.push({sec,it});LIVE.pending=null;
+  lvSt(`Đã lưu ${name} (mặt cắt ${sec}: ${GROUPS.get(sec).length} điểm)`);lvPendShow();run()}
+function lvUndo(){const l=LIVE.pts.pop();if(!l)return;const g=GROUPS.get(l.sec);g.pop();if(!g.length)GROUPS.delete(l.sec);LIVE.idx--;
+  lvSt("Đã hoàn tác "+l.it.name);lvPendShow();GROUPS.size?run():(R=null,$("results").innerHTML='<div class="panel"><p class="hint">Chưa có điểm nào.</p></div>',toggleExport())}
+function lvNewSec(){const cur=LIVE.secName(),m=cur.match(/^(.*?)(\d+)$/);$("lvSec").value=m?m[1]+(+m[2]+1):cur+"2";lvSt("Mặt cắt "+$("lvSec").value);lvPendShow()}
+function lvGsiText(){return LIVE.pts.map(({it},i)=>{const w=(id,v)=>id+"...0"+(v<0?"-":"+")+String(Math.round(Math.abs(v)*1000)).padStart(16,"0");
+  return `*11${String(i+1).padStart(4,"0")}+${it.name.padStart(16,"0")} ${w("81",it.p[0])} ${w("82",it.p[1])} ${w("83",it.p[2])} `}).join("\r\n")+"\r\n"}
+$("lvConn").addEventListener("click",lvConnect);$("lvMeas").addEventListener("click",lvMeasure);$("lvAdd").addEventListener("click",lvAdd);
+$("lvUndo").addEventListener("click",lvUndo);$("lvNew").addEventListener("click",lvNewSec);$("lvSec").addEventListener("input",lvPendShow);
+$("lvGsi").addEventListener("click",()=>save("do_truc_tiep_"+new Date().toISOString().slice(0,10)+".GSI",lvGsiText()));
+document.addEventListener("keydown",e=>{const t=e.target&&e.target.tagName;if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT")return;
+  if(e.key==="+"||e.code==="NumpadAdd"){if(LIVE.pending){e.preventDefault();lvAdd()}}});
+lvBtns();
+
+/* ============ Khởi động ============ */
+(async()=>{try{DL=window.desktop?{save:async({filename,data})=>{const r=await window.desktop.save(filename,data);if(!r||r.canceled){const e=new Error("declined");e.code="declined";throw e}return {status:"saved"}}}:null}catch(e){DL=null}
+  if(!DL)msg("Không lưu được file trong chế độ xem này.");
+  toggleExport()})();
+load(SAMPLE,SAMPLE_NAME,true);
+</script>
+
+<script>/* ---- Cầu nối DIMENSIONAL CONTROL PRO (chế độ "Nội suy tâm ống") ----
+   DCP lo kết nối máy + nút ĐO; điểm đo gửi vào đây qua window.DCP.add(); danh sách điểm do DCP lưu trong job. */
+(function(){
+  const inDcp = (()=>{ try{ return window.parent && window.parent !== window && !!window.parent.pipeDesktop; }catch(e){ return false; } })();
+  function push(o){ if(!GROUPS || !LIVE.live){ GROUPS = GROUPS && LIVE.live ? GROUPS : new Map(); }
+    if(!GROUPS.has(o.sec)) GROUPS.set(o.sec, []); const it = {name: o.name, p: o.p, idx: LIVE.idx++}; GROUPS.get(o.sec).push(it); LIVE.pts.push({sec: o.sec, it}); }
+  window.DCP = {
+    reset(list, name){ lvStart(); FILE = name || "Đo trực tiếp"; $("fname").textContent = FILE;
+      (list || []).forEach(push);
+      if(LIVE.pts.length) run(); else { GROUPS = null; R = null; LIVE.live = true; $("results").innerHTML = '<div class="panel"><p class="hint">Chưa có điểm nào. Bấm <b>ĐO</b> ở thanh dưới để bắn điểm vào mặt cắt đang đo (cần từ 6 điểm mỗi mặt cắt).</p></div>'; toggleExport(); }
+      lvBtns(); },
+    add(o){ if(!LIVE.live) lvStart(); if(!GROUPS) GROUPS = new Map(); push(o); run(); lvBtns(); },
+    undo(){ if(LIVE.pts.length) lvUndo(); },
+    count(sec){ const g = GROUPS && GROUPS.get(sec); return g ? g.length : 0; },
+    summary(sec){ if(!R || !R.secs) return null; const s = R.secs.find(x=>x.name === sec); return s ? {d: s.dnom*1000, ov: s.ovPct, dH: s.dH, dV: s.dV, ref: s.ref, ok: s.devOk} : null; },
+    gsi(){ return lvGsiText(); },
+    fileLoaded(){ return !LIVE.live && !!GROUPS; }
+  };
+  if(inDcp){
+    document.documentElement.classList.add("dcp");
+    const fs = $("lvSec") && $("lvSec").closest("fieldset"); if(fs) fs.hidden = true;           // kết nối máy do DCP lo
+    const st = document.createElement("style");
+    st.textContent = `.dcp .top{display:none}.dcp .wrap{padding-top:10px}
+      @media (max-width:900px){.dcp .wrap{max-width:100vw;min-width:0;overflow-x:hidden}.dcp .layout{display:flex;flex-direction:column;min-width:0;max-width:100%}.dcp .layout>*{min-width:0;max-width:100%}.dcp .results{order:-1}.dcp .results>*{min-width:0;max-width:100%}.dcp .panel{min-width:0;overflow-x:auto}}`;   // màn hình nhỏ: kết quả lên trước, phần nhập xuống dưới
+    document.head.appendChild(st);
+    try{ window.parent.postMessage({pipe: "ready"}, "*"); }catch(e){}
+  }
+})();
+</script>
+</body></html>

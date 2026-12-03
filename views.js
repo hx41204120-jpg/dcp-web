@@ -72,7 +72,7 @@ const HOME_TABS = [
     ["dwg","Bản vẽ DXF / DWG", click("btnDwgOpen")], ["gsi","Nạp file GSI", ()=>gsiImportOpen()],
     ["grid","Khung lưới trục", ()=>fpGrid()], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
   {id:"cal", name:"② Chọn chế độ", icon:"refline", tiles:[
-    ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["resect","Nội suy tâm", ()=>ctrPage()], ["resect","Giao hội nghịch", click("btnResPanel")],
+    ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["resect","Nội suy tâm", ()=>ctrPage()], ["member","Nội suy tâm ống", ()=>pipeOpen()], ["resect","Giao hội nghịch", click("btnResPanel")],
     ["member","Cấu kiện hộp", click("btnMemPanel")]]},
   {id:"out", name:"③ Kết quả", icon:"plan", tiles:[
     ["plan","Mặt bằng sai số", ()=>fsvOpen("plan"), true], ["data","Số liệu điểm đo", ()=>fsvOpen("data")], ["coords","Toạ độ trước / sau xét trục", ()=>fsvOpen("coords")],

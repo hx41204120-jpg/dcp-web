@@ -699,6 +699,14 @@ body.mob-ui .fpan:not(.dock) .fpbody > .row,body.mob-ui .fpan:not(.dock) .fpbody
 body.mob-ui .fpan:not(.dock) .fpbody > .row:first-of-type{border-radius:8px 8px 0 0}
 body.mob-ui .fpan:not(.dock) .fpbody > .row label:first-child{flex:1 1 140px;font-weight:600}
 body.mob-ui .fpan:not(.dock) .fpbody input,body.mob-ui .fpan:not(.dock) .fpbody select{min-height:40px;font-size:16px}
+/* 1.40.0: chế độ Nội suy tâm ống (PipeAxis) toàn màn hình */
+.pipev{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column}.pipev[hidden]{display:none}
+.pipev .pvh{display:flex;align-items:center;gap:10px;padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
+.pipev .pvh b{font-size:17px}.pipev .pvh button{min-height:38px;font-size:16px}.pipeconn{margin-left:auto;font-size:13px;color:var(--bad)}.pipeconn.on{color:var(--ok)}
+.pipev iframe{flex:1;border:0;width:100%;background:#f3f5f4}
+.pipebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+.pipebar button{min-height:44px;font-size:15px}.pipebar .pfld b{font-size:19px;margin:0 3px}.pipebar .pinfo{flex:1;min-width:150px;font-size:14px}.pipebar .pw{color:var(--warn,#d97706)}
+.pipebar .pmeas{min-width:96px;min-height:56px;border-radius:28px;background:#b4530a;color:#fff;font-size:20px;font-weight:800;border-color:#b4530a}
 /* 1.38.0: thanh sàn ở dưới màn hình đo 2D (khung nhiều sàn) */
 .flbar{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:10px;z-index:6;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
 .flbar[hidden]{display:none}.flbar button{min-height:36px;padding:0 10px;font-size:15px}.flbar .flnm{font-weight:700;border-width:2px;background:var(--bg)}
@@ -720,7 +728,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.39.0</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.40.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -975,7 +983,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
   <section>
     <h3>Chọn chế độ</h3>
     <div class="state" id="calState">Chưa định vị</div>
-    <div class="btns"><button id="btnResPanel" class="primary">Giao hội nghịch</button><button id="btnCtr" type="button" onclick="ctrPage()">Nội suy tâm</button><button id="btnCal2">Reference Line</button><button id="btnCal4">Định vị 4 Point</button><button id="btnCalShow">Bảng định vị</button><button id="btnCalClear">Bỏ định vị</button></div>
+    <div class="btns"><button id="btnResPanel" class="primary">Giao hội nghịch</button><button id="btnCtr" type="button" onclick="ctrPage()">Nội suy tâm</button><button id="btnPipe" type="button" onclick="pipeOpen()">Nội suy tâm ống</button><button id="btnCal2">Reference Line</button><button id="btnCal4">Định vị 4 Point</button><button id="btnCalShow">Bảng định vị</button><button id="btnCalClear">Bỏ định vị</button></div>
   </section>
   <section>
     <h3>Độ lệch</h3>
@@ -1149,6 +1157,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <script src="mobui.js"></script>
 <script src="view3d.js"></script>
 <script src="ctr.js"></script>
+<script src="pipe.js"></script>
 <script src="tolbar.js"></script>
 <script>
 "use strict";
@@ -1268,6 +1277,8 @@ function handleLine(line){
   if(!p){ log("  (dòng này không có toạ độ – bỏ qua)"); return; }
   p.t = Date.now();
   // Bắn 2 lần cho 1 điểm: lần 1 lấy X, lần 2 lấy Y (theo hệ bản vẽ), cao độ = lần X / lần Y / trung bình
+  // chế độ Nội suy tâm ống: điểm vào mặt cắt đang đo của ống, không vào danh sách điểm khung
+  if(typeof PIPE !== "undefined" && PIPE.on){ measPending = 0; pipeAdd(p); return; }
   if(typeof TWO !== "undefined" && TWO.on && !CAL.capturing){
     if(!TWO.first){ TWO.first = p; measPending = 0; log(`  Bắn 2 lần: đã có lần 1 (lấy X) – bắn lần 2 để lấy Y`); measSt("Lần 1 xong (lấy X) – bắn lần 2 để lấy Y", "ok", 5000); beep("rec"); twoUi(); return; }
     p = twoMerge(TWO.first, p); TWO.first = null; twoUi(); try{ measSt("Lần 2 xong – đã ghép X (lần 1) + Y (lần 2)","ok",3000); }catch(e){}
@@ -2085,12 +2096,13 @@ function jobSnapshot(){
   const J = k=>{ try{ return JSON.parse(localStorage.getItem(k) || "null"); }catch(e){ return null; } };
   const st = {}; ["stE","stN","stH","stX","stY","hi"].forEach(id=>{ if($(id)) st[id] = $(id).value; });
   return {app:"DIMENSIONAL CONTROL PRO", ver:"1.21.0", time:new Date().toISOString(), pts:pts.map(p=>JSON.parse(JSON.stringify(p,(k,v)=>k[0]==="_"?undefined:v))),
-    cal:J("ts16_cal"), dev:JSON.parse(JSON.stringify(DEVSET)), grid:J("ts16_grid"), res:J("ts16_res"), rep:J("ts16_rep"), station:st, stn: typeof STN !== "undefined" ? {E:STN.E, N:STN.N, H:STN.H, id:STN.id, src:STN.src} : null, photos: typeof photoSnapshot === "function" ? photoSnapshot() : [], nextId:$("nextId").value, drawingName: DWG.loaded ? DWG.name : ""};
+    cal:J("ts16_cal"), pipe:J("ts16_pipe"), dev:JSON.parse(JSON.stringify(DEVSET)), grid:J("ts16_grid"), res:J("ts16_res"), rep:J("ts16_rep"), station:st, stn: typeof STN !== "undefined" ? {E:STN.E, N:STN.N, H:STN.H, id:STN.id, src:STN.src} : null, photos: typeof photoSnapshot === "function" ? photoSnapshot() : [], nextId:$("nextId").value, drawingName: DWG.loaded ? DWG.name : ""};
 }
 function jobClearAll(keep){
   UNDO.busy = true;
   try{
     pts = []; save();
+    if(typeof PIPE !== "undefined"){ PIPE.list = []; PIPE.sec = "1"; pipeSave(); if(PIPE.ready && pipeW()) pipeW().reset([], "Đo trực tiếp – DCP"); }
     // đóng mọi bảng nổi / màn hình phủ
     ["calPanel","memPanel","resPanel","simPanel","menu"].forEach(id=>{ if($(id)) $(id).hidden = true; });
     if(typeof fsvClose === "function" && $("fsv") && !$("fsv").hidden) fsvClose();
@@ -2197,6 +2209,7 @@ async function jobOpen(file){
   UNDO.busy = true;
   try{
     pts = j.pts || []; save();
+    if(typeof PIPE !== "undefined"){ PIPE.list = (j.pipe && j.pipe.list) || []; PIPE.sec = (j.pipe && j.pipe.sec) || "1"; pipeSave(); if(PIPE.ready && pipeW()) pipeW().reset(PIPE.list, "Đo trực tiếp – DCP"); }
     if(typeof photoRestore === "function") photoRestore(j.photos || []);
     if(typeof stnClear === "function"){ stnClear(); if(j.stn && j.stn.E != null) stnSet(j.stn.E, j.stn.N, j.stn.H, j.stn.id, j.stn.src); }
     const c = j.cal; if(c){ CAL.n=c.n||2; CAL.mode=c.mode||"k"; CAL.flip=!!c.flip; CAL.rot=+c.rot||0; CAL.pairs=c.pairs||[]; CAL.keepScale=c.keepScale!==false; CAL.anchor=c.anchor||"k1"; CAL.zFix=+c.zFix||0; CAL.T=c.T||null; CAL.capturing=false; } else { CAL.T=null; CAL.pairs=[]; }
