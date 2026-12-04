@@ -827,8 +827,9 @@ function dimproMark(x, y, dv, L, tol, okc, badc, last, p){
   L = Math.round(L*1.35*K);
   const dx = Math.round(dv.dx*1000), dy = Math.round(dv.dy*1000), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
   const arrow = (x2, y2, col)=>{ ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = (last ? 3.2 : 2.6)*Math.sqrt(K);
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
-    const a = Math.atan2(y2-y, x2-x), h = 21*K, w = ARW_W; ctx.beginPath(); ctx.moveTo(x2 + Math.cos(a)*2*K, y2 + Math.sin(a)*2*K);
+    const a = Math.atan2(y2-y, x2-x), h = 21*K, w = ARW_W;
+    // thân dừng trước đầu mũi tên (không đè lên đầu nhọn)
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2 - Math.cos(a)*h*0.7, y2 - Math.sin(a)*h*0.7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x2 + Math.cos(a)*2*K, y2 + Math.sin(a)*2*K);
     ctx.lineTo(x2 - h*Math.cos(a-w), y2 - h*Math.sin(a-w)); ctx.lineTo(x2 - h*Math.cos(a+w), y2 - h*Math.sin(a+w)); ctx.closePath(); ctx.fill(); };
   // như bản vẽ DIM PRO: mũi tên + số xanh lá; con số nào vượt dung sai thì khoanh mây đỏ quanh đúng số đó
   // dv.na = "x" / "y": điểm chỉ bắt vuông góc về 1 trục → thành phần dọc trục không có, không vẽ mũi tên đó
