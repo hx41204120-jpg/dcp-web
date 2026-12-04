@@ -88,7 +88,7 @@ function v3Draw(){
     for(let i = 0; i < I.length && i < 20000; i += 2){ const a = pr(I[i], I[i+1], LV[0]), b = pr(I[i], I[i+1], LV[LV.length-1]); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
     c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
     c.font = "11px " + css("--sans"); c.fillStyle = dark ? "#9fb0c0" : "#56636f";
-    LV.forEach((lz, li)=>{ const q = pr(fx1, y0, lz), t = levelName(li, LV); c.font = "bold 12px " + css("--sans"); const tw = c.measureText(t).width, tx = Math.min(q[0] + 12, w - tw - 70); c.fillStyle = dark ? "rgba(17,22,27,.85)" : "rgba(255,255,255,.85)"; c.fillRect(tx - 3, q[1] - 9, tw + 6, 17); c.fillStyle = LV_COL[li % LV_COL.length]; c.fillText(t, tx, q[1] + 4); }); }
+    if(flNmOn()) LV.forEach((lz, li)=>{ const q = pr(fx1, y0, lz), t = levelName(li, LV); c.font = "bold 12px " + css("--sans"); const tw = c.measureText(t).width, tx = Math.min(q[0] + 12, w - tw - 70); c.fillStyle = dark ? "rgba(17,22,27,.85)" : "rgba(255,255,255,.85)"; c.fillRect(tx - 3, q[1] - 9, tw + 6, 17); c.fillStyle = LV_COL[li % LV_COL.length]; c.fillText(t, tx, q[1] + 4); }); }
   // tên trục (1,2,3… / A,B,C…) ở tầng dưới cùng, ngoài đầu đường trục
   if(/^Khung /.test(DWG.name || "") && typeof gridInfo === "function"){ const gi = gridInfo(); if(gi.sx.length || gi.sy.length){
     const xs = [+GRID.x0 || 0], ys = [+GRID.y0 || 0]; gi.sx.forEach(d=>xs.push(xs[xs.length-1] + d/1000)); gi.sy.forEach(d=>ys.push(ys[ys.length-1] + d/1000));
@@ -126,8 +126,8 @@ function v3Draw(){
       for(let i = 0; i < S.length && i < 400000; i += 4){ const a = P2(S[i], S[i+1]), b = P2(S[i+2], S[i+3]); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
       c.stroke();
       const tq = PORT ? P2(fx0 - 2.5, (fy0 + fy1)/2) : P2((fx0 + fx1)/2, fy1 + 1.5); const t = levelName(li, LV); c.font = "bold 14px " + css("--sans"); const tw = c.measureText(t).width;
-      c.fillStyle = dark ? "rgba(17,22,27,.9)" : "rgba(255,255,255,.9)"; c.fillRect(tq[0] - tw/2 - 5, tq[1] - 12, tw + 10, 20); c.strokeStyle = lc; c.lineWidth = 1.5; c.strokeRect(tq[0] - tw/2 - 5, tq[1] - 12, tw + 10, 20);
-      c.fillStyle = lc; c.textAlign = "center"; c.fillText(t, tq[0], tq[1] + 3); c.textAlign = "start";
+      if(flNmOn()){ c.fillStyle = dark ? "rgba(17,22,27,.9)" : "rgba(255,255,255,.9)"; c.fillRect(tq[0] - tw/2 - 5, tq[1] - 12, tw + 10, 20); c.strokeStyle = lc; c.lineWidth = 1.5; c.strokeRect(tq[0] - tw/2 - 5, tq[1] - 12, tw + 10, 20);
+      c.fillStyle = lc; c.textAlign = "center"; c.fillText(t, tq[0], tq[1] + 3); c.textAlign = "start"; }
       v3Dims(c, pr, LV, z0, dark, {z: lz, pr: P2});
       P.filter(p=>(p.lv || 0) === li).sort((a, b)=>depth(b) - depth(a)).forEach(p=>sym(p, (x, y)=>P2(x, y)));
     }); }
@@ -250,6 +250,9 @@ function flWrapDraw(){
   };
   w.__fl = true; window.draw = w;
 }
+// tuỳ chọn ẩn / hiện tên sàn trên màn hình (Cài đặt hiển thị › Tên sàn); báo cáo PDF vẫn in tên sàn
+function flNmOn(){ try{ return localStorage.getItem("ts16_flnm") !== "0"; }catch(e){ return true; } }
+function flNmSet(v){ try{ localStorage.setItem("ts16_flnm", v ? "1" : "0"); }catch(e){} draw(); if(typeof V3 !== "undefined" && V3.on) v3Draw(); }
 function flBar(L){
   let b = $("flBar");
   // chỉ hiện khi đã có điểm ở ≥ 2 sàn (hoặc đang xem sàn trên); ẩn khi đang định vị (thanh calBar dùng chỗ dưới màn hình)
@@ -264,7 +267,7 @@ function flBar(L){
   const P = pts.filter(p=>levelOf(p, L) === FL.cur && !p.noRep); let n = 0, ok = 0, bad = 0, mx = 0;
   P.forEach(p=>{ const d = devOn() ? deviation(p) : null; if(!d) return; n++; if(d.ok) ok++; else bad++; if(d.d > mx) mx = d.d; });
   const col = LV_COL[FL.cur % LV_COL.length];
-  b.innerHTML = `<button type="button" data-f="p" aria-label="Sàn dưới">◀</button><button type="button" class="flnm" data-f="nm" style="color:${col};border-color:${col}" title="Chạm để đổi tên sàn (in vào báo cáo)">${esc(levelName(FL.cur, L))} <span aria-hidden="true">✎</span></button><button type="button" data-f="n" aria-label="Sàn trên">▶</button>`
+  b.innerHTML = `<button type="button" data-f="p" aria-label="Sàn dưới">◀</button><button type="button" class="flnm" data-f="nm" style="color:${col};border-color:${col}" title="Chạm để đổi tên sàn (in vào báo cáo)">${flNmOn() ? esc(levelName(FL.cur, L)) + ' <span aria-hidden="true">✎</span>' : "Sàn " + (FL.cur + 1) + "/" + L.length}</button><button type="button" data-f="n" aria-label="Sàn trên">▶</button>`
     + `<span class="flst">${P.length} điểm${n ? ` · <b class="ok">Đạt ${ok}</b> · <b class="${bad ? "bad" : "ok"}">Vượt ${bad}</b> · lớn nhất ${(mx*1000).toFixed(1)} mm` : ""}</span>`;
   b.hidden = false;
 }
@@ -297,7 +300,7 @@ function v3Init(){
     if(P.size === 2){ const [a, b] = [...P.values()]; pin = {d: Math.hypot(a[0]-b[0], a[1]-b[1]), z: V3.zoom, c: [(a[0]+b[0])/2, (a[1]+b[1])/2], px: V3.panX, py: V3.panY}; } });
   cv.addEventListener("pointermove", e=>{ if(!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]);
     if(P.size >= 2 && pin){ const [a, b] = [...P.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]), cc = [(a[0]+b[0])/2, (a[1]+b[1])/2];
-      V3.zoom = Math.max(0.2, Math.min(40, pin.z * d / Math.max(1, pin.d))); V3.panX = pin.px + cc[0] - pin.c[0]; V3.panY = pin.py + cc[1] - pin.c[1]; v3Draw(); return; }
+      V3.zoom = Math.max(0.02, Math.min(80, pin.z * d / Math.max(1, pin.d))); V3.panX = pin.px + cc[0] - pin.c[0]; V3.panY = pin.py + cc[1] - pin.c[1]; v3Draw(); return; }
     if(!last) return; const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY];
     if(e.shiftKey || e.button === 2 || e.buttons === 4){ V3.panX += dx; V3.panY += dy; }
     else { V3.az += dx * 0.008; V3.el = Math.max(0, Math.min(Math.PI/2, V3.el + dy * 0.008)); }
@@ -315,7 +318,7 @@ function v3Init(){
   cv.addEventListener("pointermove", e=>{ if(typeof pickCb === "undefined" || !pickCb || e.pointerType === "touch") return; const n = near(e); if(n !== V3.hover){ V3.hover = n; v3Draw(); } });
   const up = e=>{ P.delete(e.pointerId); if(P.size < 2) pin = null; if(!P.size){ last = null; v3Save(); } else last = [...P.values()][0]; };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-  cv.addEventListener("wheel", e=>{ e.preventDefault(); V3.zoom = Math.max(0.2, Math.min(40, V3.zoom * Math.exp(-e.deltaY*0.0015))); v3Draw(); }, {passive:false});
+  cv.addEventListener("wheel", e=>{ e.preventDefault(); V3.zoom = Math.max(0.02, Math.min(80, V3.zoom * Math.exp(-e.deltaY*0.0015))); v3Draw(); }, {passive:false});
   $("v3Bar").addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return;
     if(b.dataset.zk){ V3.k = +b.dataset.zk; v3Ui(); v3Save(); v3Draw(); return; }
     const v = b.dataset.v;

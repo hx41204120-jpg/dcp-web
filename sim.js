@@ -96,7 +96,9 @@ function simRandomDev(){
 function designPoints(){
   // chỉ bắn giao điểm các đường tâm (center line) – không bắn tâm tròn, đỉnh hay đối tượng khác; bản vẽ không có đường tâm thì mới dùng tâm / đỉnh
   const c = (DWG.dvAxis && DWG.dvInts && DWG.dvInts.length) ? DWG.dvInts : (DWG.cents && DWG.cents.length) ? DWG.cents : DWG.verts, out = [];
-  for(let i=0;i<c.length;i+=2) out.push({x:c[i], y:c[i+1]});
+  if(DWG.loaded) for(let i=0;i<c.length;i+=2) out.push({x:c[i], y:c[i+1]});
+  // node hình thang / đầu & mối nối ống đã vẽ cũng là tâm thiết kế (bỏ trùng ≤ 1 mm)
+  if(typeof plSnapPts === "function"){ const e = plSnapPts(); for(let i=0;i<e.length;i+=2){ const x = e[i], y = e[i+1]; if(!out.some(q=>Math.hypot(q.x - x, q.y - y) < 0.001)) out.push({x, y}); } }
   return out.sort((a,b)=> (a.y-b.y) || (a.x-b.x));
 }
 // khung K3D có nhiều tầng (DWG.levels): nhân danh sách điểm cho mọi tầng (bắn giả lập 3D)
@@ -138,7 +140,7 @@ function simRect4(P){
   return ord.slice(s0).concat(ord.slice(0, s0));
 }
 async function simScenario(nK){
-  if(!DWG.loaded){ simMsg("Mở bản vẽ DXF trước (Tuỳ chỉnh → Mở file DXF).", true); return; }
+  if(!DWG.loaded && !simHasPl()){ simMsg("Mở bản vẽ DXF (hoặc vẽ hình thang / ống) trước.", true); return; }
   const P = designPoints();
   if(P.length < nK + 1){ simMsg("Bản vẽ không đủ điểm thiết kế để chạy kịch bản.", true); return; }
   SIM.results = [];
@@ -164,8 +166,11 @@ async function simScenario(nK){
   }
   // 3) chưa có gì → tự chọn mốc K
   const by = f => P.reduce((a,b)=> f(b) < f(a) ? b : a);
-  const R4 = nK === 4 ? simRect4(P) : null;
-  if(nK === 4 && !R4){ simMsg("Bản vẽ không có 4 giao điểm tạo thành hình chữ nhật để làm mốc 4 Point.", true); return; }
+  // có hình thang đã vẽ: 4 Point lấy 4 góc hình thang (đáy trái → đáy phải → trên phải → trên trái, quay lại K1)
+  const TR = nK === 4 && typeof PLN !== "undefined" ? PLN.list.find(l=>l.kind === "trap") : null;
+  const pick = q=>P.reduce((a, b)=>Math.hypot(b.x - q.x, b.y - q.y) < Math.hypot(a.x - q.x, a.y - q.y) ? b : a);
+  const R4 = nK === 4 ? (TR ? trCorners(TR).map(pick) : simRect4(P)) : null;
+  if(nK === 4 && !R4){ simMsg("Bản vẽ không có 4 giao điểm tạo thành hình chữ nhật (hoặc hình thang) để làm mốc 4 Point.", true); return; }
   const K = nK === 4 ? R4 : [by(p=>p.x+p.y), by(p=>-p.x-p.y)];
   const uniq = K.filter((k,i)=>K.indexOf(k)===i);
   while(uniq.length < nK){                                   // bổ sung điểm xa nhất so với các K đã chọn
@@ -187,6 +192,7 @@ async function simScenario(nK){
 }
 
 /* ---------- Giao diện ---------- */
+function simHasPl(){ return typeof plSnapPts === "function" && plSnapPts().length > 0; }
 function simMsg(t, err){ const m = $("simMsg"); m.textContent = t; m.classList.toggle("err", !!err); }
 function simBusy(b){ $("btnSimStop").disabled = !b; ["btnSimOne","btnSimAll","btnSimPl","btnSim2P","btnSim4P"].forEach(id=>$(id).disabled = b); }
 function simSummary(label){
@@ -225,7 +231,7 @@ function simInit(){
   $("btnSimPresetSame").onclick = ()=>{ Object.assign(SIM,{rot:0,E0:0,N0:0}); ["simRot","simE0","simN0"].forEach(id=>$(id).value=0); simSave(); simMsg("Hệ máy = hệ bản vẽ (không cần định vị)."); };
   $("btnSimPresetOff").onclick = ()=>{ Object.assign(SIM,{rot:27.5,E0:5000,N0:8000}); $("simRot").value=27.5; $("simE0").value=5000; $("simN0").value=8000; simSave(); simMsg("Hệ máy lệch hệ bản vẽ (xoay 27.5°, dời 5000/8000 m): phải định vị 2P/4 Point mới khớp."); };
   $("btnSimPick").onclick = ()=>{
-    if(!DWG.loaded){ simMsg("Chưa có bản vẽ. Nhập X/Y bằng tay hoặc mở DXF.", true); return; }
+    if(!DWG.loaded && !simHasPl()){ simMsg("Chưa có bản vẽ. Nhập X/Y bằng tay hoặc mở DXF.", true); return; }
     startPick((x,y)=>{ $("simX").value = x.toFixed(4); $("simY").value = y.toFixed(4);
       if(typeof V3 !== "undefined" && V3.on && V3.pick && frameLevels()){ $("simH").value = (V3.pick.z + zBase()).toFixed(3); }   // chọn trong 3D: lấy luôn cao độ tầng
       endPick(); simMsg(`Đã chọn điểm thiết kế ${x.toFixed(3)}, ${y.toFixed(3)}. Bấm "Bắn 1 điểm".`); }, "Bấm điểm thiết kế trên bản vẽ. Esc để huỷ.");
@@ -241,7 +247,7 @@ function simInit(){
     if(r && r.app && !r.exact) simMsg(`${r.id}: đặt (${r.set.dx.toFixed(1)}, ${r.set.dy.toFixed(1)}) · app (${r.app.dx.toFixed(1)}, ${r.app.dy.toFixed(1)}) · sai khác ${r.diff.toFixed(1)} mm` + (r.shiftMm ? ` · gương ở mặt, dời ${r.shiftMm.toFixed(0)} mm` : ""));
   };
   $("btnSimAll").onclick = ()=>{
-    if(!DWG.loaded){ simMsg("Mở bản vẽ DXF trước.", true); return; }
+    if(!DWG.loaded && !simHasPl()){ simMsg("Mở bản vẽ DXF (hoặc vẽ hình thang / ống) trước.", true); return; }
     if(SIM.face && memSnapshot()) simApplyStation();
     simRunAll(simLevels(designPoints()), "Bắn tất cả tâm thiết kế");
   };

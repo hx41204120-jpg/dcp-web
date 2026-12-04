@@ -105,6 +105,7 @@ function mapSetPage(){
         lpRow("outk", "Nét & chữ ngoài trời", LP_CH)])
       + lpGrp("Các điểm", [
         lpRow("labels", "Tên điểm", LP_V((LABELS.find(x=>x[0] === lb) || LABELS[0])[1])),
+        lpRow("flnm", "Tên sàn (Sàn 1, Sàn 2…)", LP_CB(flNmOn()), "2D & 3D; báo cáo vẫn in tên sàn"),
         lpRow("tol:bad", "Chỉ hiện điểm vượt", LP_CB(tolGet("bad")))])
       + lpGrp("Độ lệch", [
         lpRow("tol:pos", "Mũi tên ΔX / ΔY", LP_CB(tolGet("pos")), `dung sai ±${+DEVSET.tol || 0} mm`),
@@ -120,7 +121,7 @@ function mapSetPage(){
         lpRow("v3", "Xem 3D", LP_CH, "xoay, phóng đại ΔZ")]);
   }, act: k=>{
     if(k.startsWith("tol:")){ const t = k.slice(4); tolSet(t, !tolGet(t)); lpRefresh(); return; }
-    ({ dwgOpen: ()=>{ lpClose(); $("btnDwgOpen").click(); }, dwgShow: ()=>{ chkToggle("dwgShowToggle"); lpRefresh(); }, theme: themePick, outk: ()=>fpOutdoor(),
+    ({ dwgOpen: ()=>{ lpClose(); $("btnDwgOpen").click(); }, dwgShow: ()=>{ chkToggle("dwgShowToggle"); lpRefresh(); }, flnm: ()=>{ flNmSet(!flNmOn()); lpRefresh(); }, theme: themePick, outk: ()=>fpOutdoor(),
        labels: ()=>mpick({title:"Tên điểm trên bản vẽ", value: $("labels").value, items: LABELS.map(([v, l])=>({val:v, label:l})),
          onPick: v=>{ const el = $("labels"); if(v === "none" && el.value !== "none") el.dataset.prev = el.value; el.value = v; try{ localStorage.setItem("ts16_labels", v); }catch(e){} draw(); if(typeof namesUi === "function") namesUi(); if(typeof tolRender === "function") tolRender(); lpRefresh(); } }),
        diag: diagPage, tolp: ()=>fpTol(), devp: ()=>fpDev(), snap: ()=>fpSnap(), v3: ()=>{ lpClose(); v3Toggle(true); } }[k] || (()=>{}))();

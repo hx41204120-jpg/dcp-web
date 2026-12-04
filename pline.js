@@ -234,25 +234,45 @@ function trDev(p, q){
   return {e: r.e, dev};
 }
 function trDraw2D(l, li){
-  const F = trFrame(l), S = trSegs(l), px = o=>toPx(o.x, o.y), nn = plNoNames();
+  const F = trFrame(l), S = trSegs(l), px = o=>toPx(o.x, o.y), nn = plNoNames(), s = view.s, fg = css("--fg"), AX = "#d23c3c", DM = "#0f8a78";
   const line = (a, b)=>{ ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
-  // nền nhạt
   const top = F.lv[F.lv.length - 1], poly = [F.at(-F.B/2, 0), F.at(F.B/2, 0), F.at(top.w/2, top.h), F.at(-top.w/2, top.h)].map(px);
-  ctx.fillStyle = "#1d6fd114"; ctx.beginPath(); poly.forEach((q, i)=>i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill();
-  // trục đối xứng
-  ctx.strokeStyle = "#e1442f"; ctx.lineWidth = 1.4; ctx.setLineDash([14, 4, 3, 4]); line(px(F.at(0, -0.3)), px(F.at(0, F.Ht + 0.3))); ctx.setLineDash([]);
-  S.forEach(s=>{ ctx.strokeStyle = s.k === "xiên" ? "#1d6fd1" : (s.i === 0 || s.i === F.lv.length - 1 ? "#1d6fd1" : "#0f9d8a"); ctx.lineWidth = s.k === "xiên" || s.i === 0 || s.i === F.lv.length - 1 ? 2.4 : 1.8; line(px(s.p0), px(s.p1)); });
+  // các đường hình thang = TÂM TRỤC: nét trục (chấm gạch), kéo dài quá node 1 đoạn như khung lưới
+  const ext = 0.6/Math.max(1, s/60) + 14/s;
+  ctx.strokeStyle = AX; ctx.lineWidth = 1.6; ctx.setLineDash([16, 4, 3, 4]);
+  S.forEach(sg=>{ const dx = sg.p1.x - sg.p0.x, dy = sg.p1.y - sg.p0.y, L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L;
+    line(toPx(sg.p0.x - ux*ext, sg.p0.y - uy*ext), toPx(sg.p1.x + ux*ext, sg.p1.y + uy*ext)); });
+  ctx.globalAlpha = 0.6; line(px(F.at(0, -ext)), px(F.at(0, F.Ht + ext))); ctx.globalAlpha = 1; ctx.setLineDash([]);
   if(PLN.sel === li){ ctx.strokeStyle = "#f2c03b"; ctx.lineWidth = 7; ctx.globalAlpha = 0.5; ctx.beginPath(); poly.forEach((q, i)=>i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.stroke(); ctx.globalAlpha = 1; }
-  [l.a].forEach(o=>{ const q = px(o); ctx.fillStyle = "#f07d1a"; ctx.beginPath(); ctx.arc(q[0], q[1], 6, 0, Math.PI*2); ctx.fill(); });
+  // node (giao trục)
+  ctx.fillStyle = AX; trNodes(l).forEach(q=>{ const p = px(q); ctx.beginPath(); ctx.arc(p[0], p[1], q.k === 1 ? 2.5 : 3.5, 0, Math.PI*2); ctx.fill(); });
   if(nn) return;
-  ctx.font = "bold 12px " + css("--sans"); ctx.textBaseline = "middle";
-  S.filter(s=>s.k === "ngang").forEach(s=>{ const a = px(s.p0), b = px(s.p1), m = [(a[0] + b[0])/2, (a[1] + b[1])/2];
-    ctx.fillStyle = css("--fg"); ctx.textAlign = "right"; ctx.fillText(s.name, a[0] - 8, a[1]);
-    ctx.fillStyle = "#0f9d8a"; ctx.textAlign = "left"; ctx.fillText(String(Math.round(s.w*1000)), b[0] + 8, b[1]); });
-  // kích thước khoảng cách giữa các cạnh ngang (dọc trục)
-  ctx.fillStyle = "#e1442f"; ctx.font = "11px " + css("--mono"); ctx.textAlign = "left";
-  for(let i = 1; i < F.lv.length; i++){ const q = px(F.at(0, (F.lv[i-1].h + F.lv[i].h)/2)); ctx.fillText(String(Math.round((F.lv[i].h - F.lv[i-1].h)*1000)), q[0] + 5, q[1]); }
-  const t = px(F.at(0, F.Ht)); ctx.fillStyle = css("--fg"); ctx.font = "bold 12px " + css("--sans"); ctx.textAlign = "center"; ctx.fillText(l.name || "Thang", t[0], t[1] - 14);
+  // bóng tên trục ngang ở đầu trái (ngoài hình)
+  const ux = F.g.ux, uy = F.g.uy, nx = F.g.nx*F.s, ny = F.g.ny*F.s;
+  const pxOff = (o, du, dn)=>{ const p = toPx(o.x, o.y); return [p[0] + (ux*du + nx*dn)*1, p[1] - (uy*du + ny*dn)*1]; };   // dịch theo px (trục y màn hình ngược)
+  ctx.font = "bold 12px " + css("--sans"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  F.lv.forEach(v=>{ const a = F.at(-v.w/2, v.h), c = pxOff(a, -(ext*s + 16), 0); ctx.strokeStyle = AX; ctx.lineWidth = 1.4; ctx.fillStyle = css("--plot") || "#fff";
+    const r = Math.max(11, ctx.measureText(v.name).width/2 + 5); ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle = fg; ctx.fillText(v.name, c[0], c[1] + 1); });
+  // dim: đường dim + vạch, đặt NGOÀI hình
+  const dim = (A, B, dn, txt)=>{ const a = pxOff(A, 0, dn), b = pxOff(B, 0, dn), a0 = px(A), b0 = px(B);
+    ctx.strokeStyle = DM; ctx.lineWidth = 1; ctx.globalAlpha = 0.55; line(a0, a); line(b0, b); ctx.globalAlpha = 1; line(a, b);
+    const t = (q, k)=>{ const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ex = (dx - dy)/L*4, ey = (dy + dx)/L*4; ctx.beginPath(); ctx.moveTo(q[0] - ex, q[1] - ey); ctx.lineTo(q[0] + ex, q[1] + ey); ctx.stroke(); };
+    t(a); t(b); const m = [(a[0] + b[0])/2, (a[1] + b[1])/2]; let ang = Math.atan2(b[1] - a[1], b[0] - a[0]); if(ang > Math.PI/2) ang -= Math.PI; if(ang < -Math.PI/2) ang += Math.PI;
+    ctx.save(); ctx.translate(m[0], m[1]); ctx.rotate(ang); ctx.fillStyle = DM; ctx.font = "12px " + css("--mono"); ctx.fillText(txt, 0, -8); ctx.restore(); };
+  // cạnh dưới cùng: dim dưới đáy; cạnh trên cùng: dim trên đỉnh
+  dim(F.at(-F.B/2, 0), F.at(F.B/2, 0), -28, String(Math.round(F.B*1000)));
+  dim(F.at(-top.w/2, top.h), F.at(top.w/2, top.h), 28, String(Math.round(top.w*1000)));
+  // khoảng cách các cạnh ngang: chuỗi dim bên phải, ngoài cạnh xiên
+  const xr = Math.max(F.B, top.w)/2;
+  for(let i = 1; i < F.lv.length; i++){ const A = F.at(xr, F.lv[i-1].h), B = F.at(xr, F.lv[i].h), a = pxOff(A, 34, 0), b = pxOff(B, 34, 0);
+    ctx.strokeStyle = DM; ctx.lineWidth = 1; line(a, b); [a, b].forEach(q=>{ ctx.beginPath(); ctx.moveTo(q[0] - 4, q[1] + 4); ctx.lineTo(q[0] + 4, q[1] - 4); ctx.stroke(); });
+    ctx.globalAlpha = 0.45; [[F.at(F.lv[i].w/2, F.lv[i].h), b], [F.at(F.lv[i-1].w/2, F.lv[i-1].h), a]].forEach(([o, q])=>line(px(o), q)); ctx.globalAlpha = 1;
+    const m = [(a[0] + b[0])/2, (a[1] + b[1])/2]; let ang = Math.atan2(b[1] - a[1], b[0] - a[0]); if(ang > Math.PI/2) ang -= Math.PI; if(ang < -Math.PI/2) ang += Math.PI;
+    ctx.save(); ctx.translate(m[0], m[1]); ctx.rotate(ang); ctx.fillStyle = DM; ctx.font = "12px " + css("--mono"); ctx.fillText(String(Math.round((F.lv[i].h - F.lv[i-1].h)*1000)), 0, -8); ctx.restore(); }
+  // bề rộng cạnh ngang ở giữa: số ngoài đầu phải
+  ctx.textAlign = "left"; ctx.fillStyle = DM; ctx.font = "12px " + css("--mono");
+  F.lv.forEach((v, i)=>{ if(i === 0 || i === F.lv.length - 1) return; const q = pxOff(F.at(v.w/2, v.h), ext*s + 6, 0); ctx.fillText("↔ " + Math.round(v.w*1000), q[0], q[1] - 9); });
+  const t = pxOff(F.at(0, F.Ht), 0, 52); ctx.fillStyle = fg; ctx.font = "bold 12px " + css("--sans"); ctx.textAlign = "center"; ctx.fillText(l.name || "Thang", t[0], t[1]);
   ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
 }
 function trEdit(i){
@@ -291,3 +311,21 @@ function plSimList(){
   });
   return out;
 }
+
+// Điểm tâm (node) của hình thang: 2 đầu + giao trục đối xứng trên mỗi cạnh ngang. Góc: [đáy trái, đáy phải, trên phải, trên trái]
+function trNodes(l){ const F = trFrame(l), out = [];
+  F.lv.forEach((v, i)=>{ [-v.w/2, 0, v.w/2].forEach((u, k)=>{ const q = F.at(u, v.h); out.push({x: q.x, y: q.y, lv: i, k, name: v.name}); }); });
+  return out; }
+function trCorners(l){ const F = trFrame(l), t = F.lv[F.lv.length - 1]; return [F.at(-F.B/2, 0), F.at(F.B/2, 0), F.at(t.w/2, t.h), F.at(-t.w/2, t.h)]; }
+// điểm bắt (snap) / điểm thiết kế từ đối tượng đã vẽ: node hình thang; ống & đường: 2 đầu + mối nối đoạn (trên đường tâm)
+function plSnapPts(){
+  const out = []; if(typeof PLN === "undefined") return out;
+  PLN.list.forEach(l=>{
+    if(l.kind === "trap"){ trNodes(l).forEach(q=>out.push(q.x, q.y)); return; }
+    const g = plGeom(l), chs = l.kind === "pipe" ? [0].concat(plSegs(l).map(s=>s.c1)) : [0, g.L];
+    chs.forEach(ch=>out.push(l.a.x + g.ux*ch, l.a.y + g.uy*ch));
+  });
+  return out; }
+// 4 mốc K đều là góc của cùng 1 hình thang → chấp nhận (4 Point hình thang)
+function trIsK4(P){ if(typeof PLN === "undefined") return false;
+  return PLN.list.some(l=>{ if(l.kind !== "trap") return false; const C = trCorners(l); return P.every(p=>C.some(c=>Math.hypot(c.x - p.X, c.y - p.Y) < 0.002)); }); }

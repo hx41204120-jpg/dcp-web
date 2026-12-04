@@ -365,6 +365,8 @@ function frameLevels(){
 function levelOf(p, L){ L = L || frameLevels(); if(!L || L.length < 2) return 0; const h = zU(p); if(h == null) return 0; let k = 0; L.forEach((z, i)=>{ if(Math.abs(z - h) < Math.abs(L[k] - h)) k = i; }); return k; }
 const LV_COL = ["#1d6fd1", "#d97706", "#7b3fb5", "#0f9d8a", "#c2185b", "#6d4c41", "#2e7d32", "#455a64"];
 function levelName(i, L){ const nm = typeof REP !== "undefined" && REP.edt && REP.edt["fl:" + i]; if(nm) return nm; L = L || frameLevels() || [0]; const z = L[i] || 0; return `Sàn ${i + 1} (Z ${z >= 0 ? "+" : ""}${z.toFixed(3)})`; }
+// có bản vẽ DXF hoặc có hình thang / ống đã vẽ (để chọn mốc K, bắt điểm)
+function dwgOrPl(){ return !!(DWG.loaded || (typeof plSnapPts === "function" && plSnapPts().length > 0)); }
 function devOn(){ return !!DEVSET.show && (DWG.loaded || (typeof PLN !== "undefined" && PLN.list.length > 0)); }
 function zU(p){ return p.H == null ? null : p.H - zBase(); }
 function stationDisp(){ return disp({E:+$("stE").value||0, N:+$("stN").value||0}); }
@@ -523,7 +525,7 @@ function dwgDrawOver(){
     });
   }
   // K2D / K3D: khung cấu kiện thực tế tại tâm đã quy, nét center màu đỏ
-  if(DWG.loaded && DEVSET.show && DEVSET.kmode !== "off"){
+  if(dwgOrPl() && DEVSET.show && DEVSET.kmode !== "off"){
     const red = css("--k2d");
     pts.forEach((p,i)=>{
       const dv = deviation(p); if(!dv) return;
@@ -880,6 +882,10 @@ const SNAP_NAME = {axis:"Giao trục", end:"Đỉnh", cen:"Tâm", mid:"Trung đi
 function snapAt(px,py,touch){
   const [x,y] = toWorld(px,py);
   if(!SNAP.on) return {x, y, snap:false};
+  // 0) node hình thang / đầu & mối nối ống đã vẽ (Bản vẽ › Vẽ hình thang / Vẽ ống)
+  if(typeof plSnapPts === "function"){ const c = plSnapPts(); if(c.length){ const Ra = touch ? 50 : 26; let b = Ra*Ra, h = null;
+    for(let i=0;i<c.length;i+=2){ const [sx,sy] = toPx(c[i], c[i+1]), d = (sx-px)*(sx-px)+(sy-py)*(sy-py); if(d < b){ b = d; h = {x:c[i], y:c[i+1], snap:true, kind:"axis"}; } }
+    if(h) return h; } }
   // 1) ƯU TIÊN TUYỆT ĐỐI: giao điểm đường trục / center line (vùng bắt rộng, rộng hơn nữa khi chạm tay)
   if(SNAP.int !== false && DWG.dvAxis && DWG.dvCents && DWG.dvCents.length){
     const Ra = touch ? 60 : 32, c = DWG.dvCents; let b = Ra*Ra, h = null;
@@ -951,7 +957,7 @@ function calWaitHint(){
 // chạm lần lượt K1, K2… trên bản vẽ (bắt giao điểm trục / tâm)
 // vị trí mốc K chọn trên bản vẽ: luôn lấy đúng giao điểm đường tâm gần nhất (toạ độ thiết kế chẵn), trong phạm vi 25 px
 function snapK(x, y){
-  const I = DWG.dvInts; if(!I || !I.length) return [x, y];
+  const I0 = DWG.dvInts || [], E = typeof plSnapPts === "function" ? plSnapPts() : [], I = E.length ? I0.concat(E) : I0; if(!I || !I.length) return [x, y];
   const lim = Math.max(0.05, 25/(view.s || 1)); let bx = x, by = y, bd = lim;
   for(let i=0;i<I.length;i+=2){ const dd = Math.hypot(I[i]-x, I[i+1]-y); if(dd < bd){ bd = dd; bx = I[i]; by = I[i+1]; } }
   return [bx, by];
@@ -960,6 +966,7 @@ function snapK(x, y){
    rect4Err() = độ lệch (m) so với hình chữ nhật: tâm 2 đường chéo không trùng hoặc 2 đường chéo không bằng nhau */
 function rect4Err(P){
   P = P || CAL.pairs; if(+CAL.n !== 4 || calIsMid4() || P.length !== 4 || P.some(p=>p.X == null)) return 0;
+  if(typeof trIsK4 === "function" && trIsK4(P)) return 0;      // 4 góc hình thang đều: hợp lệ (đi vòng quanh)
   const [a,b,c,d] = P, m = Math.hypot((a.X+c.X)-(b.X+d.X), (a.Y+c.Y)-(b.Y+d.Y))/2,
         dd = Math.abs(Math.hypot(c.X-a.X, c.Y-a.Y) - Math.hypot(d.X-b.X, d.Y-b.Y))/2;
   return Math.max(m, dd);
@@ -968,6 +975,8 @@ const RECT_TOL = 0.002;   // 2 mm
 // góc thứ 4 của hình chữ nhật từ 3 mốc đã chọn (bắt về giao điểm trục nếu có trong 1 mm)
 function rect4Corner(){
   const [a,b,c] = CAL.pairs; if(!a || !b || !c || [a,b,c].some(p=>p.X == null)) return null;
+  if(typeof PLN !== "undefined") for(const l of PLN.list){ if(l.kind !== "trap") continue; const C = trCorners(l), ix = [a,b,c].map(p=>C.findIndex(q=>Math.hypot(q.x - p.X, q.y - p.Y) < 0.002));
+    if(ix.every(i=>i >= 0) && new Set(ix).size === 3){ const r = [0,1,2,3].find(i=>!ix.includes(i)); return {x: C[r].x, y: C[r].y, hit: true}; } }
   let x = a.X + c.X - b.X, y = a.Y + c.Y - b.Y; const I = DWG.dvInts && DWG.dvInts.length ? DWG.dvInts : null; let hit = !I;
   if(I) for(let i=0;i<I.length;i+=2) if(Math.hypot(I[i]-x, I[i+1]-y) < 0.001){ x = I[i]; y = I[i+1]; hit = true; break; }
   return {x, y, hit};
@@ -992,18 +1001,18 @@ function rect4Check(){
   return false;
 }
 function calPickChain(from){
-  if(calIsMid4() || !DWG.loaded) return;
+  if(calIsMid4() || !dwgOrPl()) return;
   const n = CAL.pairs.length, i = CAL.pairs.findIndex((p,k)=>k >= (from||0) && p.X == null);
   if(i < 0 && !CAL._rectOk && !rect4Check()){ endPick(); return; }
   if(i < 0){ CAL._chain = false; CAL._rectOk = false; endPick(); $("calPanel").hidden = true; CAL.capturing = true; calSave(); if(typeof refreshChips === "function") refreshChips(); draw(); calWaitHint(); return; }
   CAL._chain = true; $("calPanel").hidden = true;
   const R4 = (+CAL.n === 4 && i === 3) ? rect4Corner() : null;
-  calBar(`Chạm vị trí mốc <b>K${i+1}</b> trên bản vẽ (${i+1}/${n}) – tự bắt giao điểm trục.${+CAL.n === 4 ? " 4 Point = hình chữ nhật, chọn đi vòng quanh." : ""}${R4 && R4.hit ? " K4 tự bắt vào góc thứ 4 của hình chữ nhật." : ""} <button data-a="cancel">Huỷ</button>`, ()=>{ CAL._chain = false; endPick(); calBar(null); $("calPanel").hidden = false; renderCal(); });
+  calBar(`Chạm vị trí mốc <b>K${i+1}</b> trên bản vẽ (${i+1}/${n}) – tự bắt giao điểm trục.${+CAL.n === 4 ? " 4 Point = hình chữ nhật hoặc 4 góc hình thang, chọn đi vòng quanh (K1 → K4 quay lại K1)." : ""}${R4 && R4.hit ? " K4 tự bắt vào góc thứ 4 của hình chữ nhật." : ""} <button data-a="cancel">Huỷ</button>`, ()=>{ CAL._chain = false; endPick(); calBar(null); $("calPanel").hidden = false; renderCal(); });
   startPick((x,y)=>{
     // K4: chạm gần góc chữ nhật (≤ 80 px) thì bắt đúng góc đó
     if(R4 && R4.hit && Math.hypot(x-R4.x, y-R4.y) < Math.max(0.2, 80/(view.s||1))){ x = R4.x; y = R4.y; } else [x, y] = snapK(x, y);
     CAL.pairs[i].X = x; CAL.pairs[i].Y = y; endPick(); calSave(); draw();
-    if(+CAL.n === 4 && i === 2 && rect3Err() > RECT_TOL) toast(`K3 chưa vuông góc tại K2 (lệch ${(rect3Err()*1000).toFixed(0)} mm) – 4 Point mặc định là hình chữ nhật`, 4500);
+    if(+CAL.n === 4 && i === 2 && rect3Err() > RECT_TOL && !(typeof trIsK4 === "function" && trIsK4(CAL.pairs.slice(0, 3)))) toast(`K3 chưa vuông góc tại K2 (lệch ${(rect3Err()*1000).toFixed(0)} mm) – 4 Point mặc định là hình chữ nhật`, 4500);
     calPickChain(i+1); }, `Bấm điểm K${i+1} trên bản vẽ (hệ UCS). Esc để huỷ.`, true);
 }
 // đã bắn đủ điểm K khi bảng định vị đang đóng → hỏi trước khi áp dụng
@@ -1172,7 +1181,7 @@ let calModeUi = ()=>{};
 function renderCal(){
   try{ zFixUi(); }catch(e){}
   const box = $("calRows"); box.innerHTML = "";
-  $("calTitle").textContent = +CAL.n === 2 ? "Reference Line (2 điểm)" : `Định vị ${CAL.n} điểm` + (+CAL.n === 4 && !calIsMid4() ? " · hình chữ nhật" : "");
+  $("calTitle").textContent = +CAL.n === 2 ? "Reference Line (2 điểm)" : `Định vị ${CAL.n} điểm` + (+CAL.n === 4 && !calIsMid4() ? (typeof trIsK4 === "function" && CAL.pairs.length === 4 && CAL.pairs.every(p=>p.X != null) && trIsK4(CAL.pairs) ? " · hình thang" : " · hình chữ nhật") : "");
   { const re = rect4Err(); if(re > RECT_TOL) calMsg(`⚠ 4 mốc K chưa tạo hình chữ nhật (lệch ${(re*1000).toFixed(0)} mm). 4 Point mặc định là hình chữ nhật: K1→K2→K3→K4 đi vòng quanh, 4 góc vuông.`); }
   $("calKeep").checked = CAL.keepScale;
   $("calAnchor").value = CAL.anchor || "k1"; $("calAnchorW").hidden = CAL.n !== 2;
@@ -1363,10 +1372,10 @@ function dwgInit(){
   $("cadLw").onchange = ()=>{ DEVSET.cadLw = $("cadLw").checked; devSave(); draw(); };
   $("cadMono").onchange = ()=>{ DEVSET.cadMono = $("cadMono").checked; devSave(); draw(); };
   $("btnDwgClear").onclick = ()=>{ clearDrawing(); log("Đã gỡ bản vẽ."); };
-  const calGo = n=>{ calBar(null); calNew(n); if(DWG.loaded && !calIsMid4() && CAL.pairs.some(p=>p.X == null)) calPickChain(0); };
+  const calGo = n=>{ calBar(null); calNew(n); if(dwgOrPl() && !calIsMid4() && CAL.pairs.some(p=>p.X == null)) calPickChain(0); };
   $("btnCal2").onclick = ()=>calGo(2);
   $("btnCal4").onclick = ()=>calGo(4);
-  $("btnCalPickAll").onclick = ()=>{ if(!DWG.loaded){ calMsg("Chưa có bản vẽ / khung lưới để chọn vị trí K.", true); return; } if(calIsMid4()){ calMsg("Kiểu 4 Point tâm không cần chọn vị trí trên bản vẽ.", true); return; }
+  $("btnCalPickAll").onclick = ()=>{ if(!dwgOrPl()){ calMsg("Chưa có bản vẽ / khung lưới để chọn vị trí K.", true); return; } if(calIsMid4()){ calMsg("Kiểu 4 Point tâm không cần chọn vị trí trên bản vẽ.", true); return; }
     CAL.pairs.forEach(p=>{ p.X = null; p.Y = null; }); CAL.T = null; CAL.res = null; DEVVER++; calPickChain(0); };
   $("btnCalClear").onclick = calClear;
   $("btnCalShow").onclick = ()=>{ if(!CAL.pairs.length){ calNew(CAL.n||2); return; } $("calPanel").hidden = false; renderCal(); calSave(); closeMenu(); };
