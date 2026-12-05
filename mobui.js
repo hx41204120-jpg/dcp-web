@@ -47,7 +47,6 @@ function mmMain(){
     ["job", "jobOpen", "Jobs", mmKeep(jobPage)],
     ["dev", "conn", "Thiết bị", mmKeep(devPage), false, state === "on" ? "●" : ""],
     ["cal", "cal4", "Chọn chế độ", mmKeep(()=>lpOpen(mmCal())), false, CAL.T ? "✓" : ""],
-    ["meas", "meas", "Đo điểm", mmGo(()=>{}), true],
     ["dwg", "dwg", "Bản vẽ", mmKeep(()=>lpOpen(mmDwg()))],
     ["plist", "data", "Danh sách điểm", mmKeep(plistPage), false, pts.length ? String(pts.length) : ""],
     ["res", "plan", "Kết quả", mmKeep(()=>lpOpen(mmRes())), false, nBad ? nBad + " vượt" : ""],
@@ -65,20 +64,20 @@ function mmCal(){ return mmPage("Chọn chế độ", "Reference Line · 4 Point
 function mmDwg(){ return mmPage("Bản vẽ & dữ liệu", DWG.loaded ? DWG.name : "chưa mở bản vẽ", ()=>[
   ["dwg", "dwg", "Mở DXF / DWG", mmGo(()=>$("btnDwgOpen").click())], ["grid", "grid", "Khung lưới trục", mmKeep(()=>fpGrid())],
   ["pdraw", "pdraw", "Vẽ ống", mmGo(()=>plNew("pipe"))], ["ptrap", "ptrap", "Vẽ hình thang", mmGo(()=>plNew("trap"))], ["pdel", "pdel", "Chọn đối tượng", mmGo(()=>pickDelete())], ["ctool", "ctool", "Công cụ vẽ", mmGo(()=>ctOpen())], ["mlin", "mlin", "Đo thẳng", mmGo(()=>meNew("lin"))], ["mali", "mali", "Đo xiên", mmGo(()=>meNew("ali"))],
-  ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())], ["gsi", "gsi", "Nạp file GSI", mmGo(()=>gsiImportOpen())],
+  ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())], ["gsi", "gsi", "Nhập dữ liệu", mmGo(()=>gsiImportOpen())],
   ["photo", "photo", "Dữ liệu ảnh", mmKeep(()=>photoPanel())]]); }
 function mmRes(){ return mmPage("Kết quả", "độ lệch, độ thẳng, kích thước", ()=>[
   ["plan", "plan", "Mặt bằng sai số", mmGo(()=>planFull(true)), true], ["v3", "frame", "Xem 3D", mmGo(()=>{ if(typeof v3Toggle === "function") v3Toggle(true); })],
   ["data", "data", "Số liệu điểm đo", mmKeep(()=>fsvOpen("data"))], ["coords", "coords", "Toạ độ trước / sau", mmKeep(()=>fsvOpen("coords"))],
-  ["str", "straight", "Độ thẳng trục", mmKeep(()=>fsvOpen("straight"))], ["dims", "frame", "Kích thước", mmKeep(()=>fpDims())], ["diag", "diag", "Đường chéo", mmKeep(diagPage)],
+  ["str", "straight", "Độ thẳng trục", mmKeep(()=>fsvOpen("straight"))], ["diag", "diag", "Đường chéo", mmKeep(diagPage)],
   ["lab", "devShow", "Chỉnh nhãn độ lệch", mmGo(()=>labEdit(true))], ["last", "lastCard", "Điểm mới nhất", mmGo(()=>mobLastOpen())]]); }
 function mmSet(){ return mmPage("Cài đặt", "", ()=>[
   ["map", "devShow", "Cài đặt hiển thị", mmKeep(mapSetPage)], ["meas", "meas", "Cài đặt đo", mmKeep(measSetPage)],
   ["tol", "tol", "Dung sai & độ thẳng", mmKeep(()=>fpTol())], ["theme", "theme", "Sáng / Ngoài trời / Tối", mmKeep(themePick)],
   ["outk", "outk", "Nét & chữ ngoài trời", mmKeep(()=>fpOutdoor())], ["snap", "snap", "Bắt điểm & kính lúp", mmKeep(()=>fpSnap())],
   ["qr", "phone", "Điện thoại (QR)", mmKeep(()=>fpQr())], ["feat", "feat", "Bật / tắt tính năng", mmKeep(()=>featPanel())],
-  ["ui", "phone", "Giao diện điện thoại / máy tính", mmKeep(()=>uiPick())], ["fs", "frame", "Toàn màn hình", mmGo(()=>fsToggle())],
-  ["guide", "guide", "Hướng dẫn (PDF)", mmKeep(()=>{ if(bridge && bridge.openGuide) bridge.openGuide(); })]]); }
+  ["ui", "phone", "Giao diện điện thoại / máy tính", mmKeep(()=>uiPick())],
+  ["guide", "guide", "Hướng dẫn sử dụng", mmKeep(()=>guideView())]]); }
 function mmOpen(){ lpClose(); lpOpen(mmMain()); }
 
 /* ---------- Cài đặt hiển thị (trước: Cài đặt bản đồ) ---------- */
@@ -236,7 +235,7 @@ function aboutOpen(fromGate){
       copy: async ()=>{ try{ await navigator.clipboard.writeText(LIC.id); toast("Đã sao chép ID thiết bị: " + LIC.id); }catch(e){ toast("ID thiết bị: " + LIC.id, 5000); } },
       share: async ()=>{ const t = `DIMENSIONAL CONTROL PRO ${ver}\nID thiết bị: ${LIC.id}\nMáy: ${(LIC.info || {}).model || ""}`; try{ if(navigator.share){ await navigator.share({title:"ID thiết bị", text:t}); return; } }catch(e){} try{ await navigator.clipboard.writeText(t); toast("Đã sao chép – dán vào Zalo gửi tác giả"); }catch(e){ toast(t, 6000); } },
       call: ()=>{ location.href = "tel:0898679769"; },
-      guide: ()=>{ if(bridge && bridge.openGuide) bridge.openGuide(); }
+      guide: ()=>guideView()
     }[k] || (()=>{}))(); },
     onShow: ()=>{ const go = ()=>{ const r = licActivate($("licIn").value); if(r.ok){ toast("Đã kích hoạt bản quyền"); lpRender(); } else { $("licMsg").textContent = "⚠ " + r.why; $("licMsg").classList.add("bad"); } };
       $("licGo").onclick = go; $("licIn").onkeydown = e=>{ e.stopPropagation(); if(e.key === "Enter") go(); }; } };
@@ -401,3 +400,43 @@ function diagAdd(){
     DEVSET.diagX = (DEVSET.diagX || []).concat([[a, b]]); close(); diagApply(); };
   ["mpA", "mpB"].forEach(id=>$(id).onkeydown = e=>e.stopPropagation());
 }
+
+/* ---------- Nút "Màn đo": ở mọi menu / bảng / thao tác – về thẳng màn hình đo ---------- */
+function goMeas(){
+  try{ if(typeof endPick === "function" && typeof pickCb !== "undefined" && pickCb) endPick(); }catch(e){}
+  try{ lpClose(); }catch(e){} try{ if(typeof fpanClose === "function") fpanClose(true); }catch(e){} try{ if(typeof homeClose === "function") homeClose(); }catch(e){}
+  try{ if(typeof pvClose === "function" && $("pv") && !$("pv").hidden) pvClose(); }catch(e){}
+  try{ if($("ctrDlg")) $("ctrDlg").hidden = true; if($("pvTx")) $("pvTx").hidden = true; }catch(e){}
+  document.querySelectorAll(".fhd").forEach(h=>{ const f = h.parentElement; if(f && !f.closest("#last") && f.id !== "simPanel" && !f.hidden) f.hidden = true; });
+  try{ if(typeof V3 !== "undefined" && V3.on) v3Toggle(false); }catch(e){}
+  try{ draw(); }catch(e){}
+}
+const GM_ICO = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>`;
+function gmButtons(){
+  const add = (hd, before)=>{ if(!hd || hd.querySelector(".gomeas")) return; const b = document.createElement("button"); b.type = "button"; b.className = "gomeas"; b.title = "Về màn hình đo"; b.innerHTML = GM_ICO + "<span>Màn đo</span>"; b.onclick = e=>{ e.stopPropagation(); goMeas(); };
+    const ref = before ? hd.querySelector(before) : null; if(ref) hd.insertBefore(b, ref); else hd.appendChild(b); };
+  add(document.querySelector("#lp .pdhd"));
+  add(document.querySelector("#fpan .fphd"), "#fpClose");
+  document.querySelectorAll(".fhd").forEach(h=>{ if(!h.closest("#last")) add(h, ".fx"); });
+  add(document.querySelector("#home .ohd"));
+  const pvb = document.querySelector("#pvClose"); if(pvb && pvb.parentNode) add(pvb.parentNode, "#pvClose");
+}
+setTimeout(gmButtons, 300);
+
+/* ---------- Hướng dẫn sử dụng: chỉ xem trong app, khi đã kích hoạt bản quyền (không tải / in / chép file ra ngoài) ---------- */
+function guideView(){
+  const ls = typeof licState === "function" ? licState() : {on: false};
+  if(!ls.on){ mpick({title: "Hướng dẫn sử dụng", items: [{val: "a", label: "Cần kích hoạt bản quyền để xem hướng dẫn", sub: ls.txt || "Chưa kích hoạt"}], onPick: ()=>{ if(typeof aboutOpen === "function") aboutOpen(); }}); return; }
+  let V = $("guideV");
+  if(!V){ V = document.createElement("div"); V.id = "guideV"; V.className = "guidev"; V.setAttribute("role", "dialog"); V.setAttribute("aria-label", "Hướng dẫn sử dụng");
+    V.innerHTML = `<div class="pdhd"><button class="pdbk" id="guideBack" aria-label="Đóng">◀</button><div class="pdtt"><b>Hướng dẫn sử dụng</b><small>chỉ xem trong ứng dụng</small></div></div><iframe id="guideF" title="Hướng dẫn sử dụng" sandbox="allow-same-origin"></iframe>`;
+    document.body.appendChild(V); $("guideBack").onclick = ()=>{ V.hidden = true; };
+    const f = $("guideF");
+    f.addEventListener("load", ()=>{ try{ const d = f.contentDocument; const st = d.createElement("style"); st.textContent = "*{-webkit-user-select:none;user-select:none}@media print{body{display:none!important}}"; d.head.appendChild(st);
+      ["contextmenu", "copy", "cut", "dragstart", "selectstart"].forEach(ev=>d.addEventListener(ev, e=>e.preventDefault()));
+      d.addEventListener("keydown", e=>{ if((e.ctrlKey || e.metaKey) && /^[psac]$/i.test(e.key)){ e.preventDefault(); } if(e.key === "Escape") V.hidden = true; });
+      d.querySelectorAll("a[href]").forEach(a=>{ if(!/^#/.test(a.getAttribute("href"))) a.removeAttribute("href"); }); }catch(e){} });
+    f.src = "guide.html"; if(typeof gmButtons === "function") setTimeout(gmButtons, 50); }
+  V.hidden = false;
+}
+document.addEventListener("keydown", e=>{ const V = $("guideV"); if(V && !V.hidden && (e.ctrlKey || e.metaKey) && /^[ps]$/i.test(e.key)) e.preventDefault(); }, true);

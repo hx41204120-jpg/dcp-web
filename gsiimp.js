@@ -49,10 +49,11 @@ function gsiImportOpen(){ const f = $("gsiFile"); f.value = ""; f.click(); }
 function gsiReadFiles(files){
   files = [...files];
   if(!files.length) return;
-  Promise.all(files.map(f=>f.text().then(t=>({name:f.name, text:t})))).then(list=>{
+  const old = files.filter(f=>/\.xls$/i.test(f.name)); if(old.length){ alertBox(`File Excel cũ (.xls) chưa đọc được: ${old.map(f=>f.name).join(", ")}.\nMở trong Excel rồi lưu lại dạng .xlsx hoặc .csv.`); files = files.filter(f=>!/\.xls$/i.test(f.name)); if(!files.length) return; }
+  Promise.all(files.map(f=>/\.xlsx$/i.test(f.name) ? f.arrayBuffer().then(b=>xlsxToCsv(b)).then(t=>({name:f.name, text:t})) : f.text().then(t=>({name:f.name, text:t})))).then(list=>{ GI.raw = list;
     gsiAnalyze(list); gsiNear(); if(featOn("gsiNear")) gsiNearApply(); else GI.recs.forEach(r=>{ r.nearTo = null; r.nearOld = null; });
     if(!GI.recs.length){
-      alertBox(`Không tìm thấy điểm có toạ độ trong ${list.map(x=>x.name).join(", ")}.\nFile GSI phải có WI 81/82 (toạ độ) hoặc WI 21 + 31/32 (góc-cạnh).`);
+      alertBox(`Không tìm thấy điểm có toạ độ trong ${list.map(x=>x.name).join(", ")}.\nFile GSI phải có WI 81/82 (toạ độ) hoặc WI 21 + 31/32 (góc-cạnh); file CSV / TXT / Excel cần các cột Tên, E (X), N (Y), H (Z).`);
       return;
     }
     gsiPreview();
@@ -64,8 +65,9 @@ function gsiLooksLike(text){ return /(^|\s)\*?(11|21|22|31|32|81|82)[0-9.]{4}[+-
 function gsiAnalyze(list){
   const have = new Set(pts.map(p=>p.id));
   const seen = new Map();
-  GI.recs = []; GI.files = list.map(x=>x.name); GI.stations = []; GI.skipped = 0; GI.lines = 0;
+  GI.recs = []; GI.tab = null; GI.files = list.map(x=>x.name); GI.stations = []; GI.skipped = 0; GI.lines = 0;
   for(const {name, text} of list){
+    if(!gsiLooksLike(text)){ tabAnalyze(name, text, have, seen); continue; }     // CSV / TXT / Excel: bảng cột
     // trạm bắt đầu = trạm hiện tại của app; dòng 84/85/86 trong file sẽ thay
     const st = {E:+$("stE").value||0, N:+$("stN").value||0, H:+$("stH").value||0, hi:+$("hi").value||0, ht:0, fromFile:false};
     const lines = text.split(/\r?\n/);
@@ -142,6 +144,7 @@ function gsiPreview(){
       </select></label>
     ${lastSt ? `<label class="chk"><input type="checkbox" id="gsiSt"> Lấy trạm cuối trong file làm trạm máy (E ${gf3(lastSt.E)} · N ${gf3(lastSt.N)} · H ${gf3(lastSt.H)})</label>` : ""}
     <label class="chk"><input type="checkbox" id="gsiNext" checked> Đặt số điểm tiếp theo sau điểm cuối của file</label>
+    ${GI.tab ? `<label>File bảng (CSV / TXT / Excel): cột ${esc(GI.tab.cols)} · đơn vị <select id="gsiUnit"><option value="auto"${GI.unit === "auto" ? " selected" : ""}>Tự nhận (${GI.tab.mm ? "mm" : "m"})</option><option value="m"${GI.unit === "m" ? " selected" : ""}>m</option><option value="mm"${GI.unit === "mm" ? " selected" : ""}>mm</option></select> <select id="gsiOrd"><option value="auto"${GI.ord === "auto" ? " selected" : ""}>Cột tự nhận</option><option value="ENH"${GI.ord === "ENH" ? " selected" : ""}>Tên, E, N, H</option><option value="NEH"${GI.ord === "NEH" ? " selected" : ""}>Tên, N, E, H</option></select></label>` : ""}
   </div>
   ${gsiKHtml()}
   <div class="gsitools"><button id="gsiAll">Chọn tất cả</button><button id="gsiNone">Bỏ chọn</button>${nOld ? `<button id="gsiNoDup">Bỏ các điểm trùng tên</button>` : ""}
@@ -151,7 +154,7 @@ function gsiPreview(){
   ${show.map((r,i)=>`<tr class="${r.dupOld || r.dupFile ? "dup" : ""}${r.nearTo || r.nearOld ? " nearrow" : ""}"><td><input type="checkbox" data-i="${i}"${r.on ? " checked" : ""}></td><td>${i+1}</td><td><b>${esc(r.id)}</b>${r.dupOld ? ` <em>trùng</em>` : r.dupFile ? ` <em>lặp</em>` : ""}</td><td>${gf3(r.E)}</td><td>${gf3(r.N)}</td><td>${gf3(r.H)}</td><td class="mut">${r.src === "xyz" ? "Toạ độ" : "Góc-cạnh"}</td><td>${gsiNote(r)}</td></tr>`).join("")}
   </tbody></table>${R.length > show.length ? `<p class="fpnote">Chỉ hiện ${show.length} dòng đầu – tất cả ${R.length} điểm vẫn được nạp.</p>` : ""}</div>
   <div class="gsiact"><button id="gsiCancel">Huỷ</button><button id="gsiGo" class="primary">Nạp điểm</button></div>`;
-  fpanOpen("Nạp file GSI", "gsi", [], {cls:"gsi", top});
+  fpanOpen("Nhập dữ liệu", "gsi", [], {cls:"gsi", top});
   const cnt = ()=>{ const n = GI.recs.filter(r=>r.on).length; $("gsiCnt").textContent = `Đã chọn ${n}/${GI.recs.length}`; $("gsiGo").textContent = `Nạp ${n} điểm`; $("gsiGo").disabled = !n; };
   const boxes = [...document.querySelectorAll(".gsitab input[type=checkbox]")];
   boxes.forEach(b=>b.onchange = ()=>{ GI.recs[+b.dataset.i].on = b.checked; cnt(); });
@@ -236,10 +239,10 @@ function gsiDropInit(){
     for(const f of files){
       const x = ext(f.name);
       if(/^gsi|^gs\d/.test(x)) gsi.push(f);
-      else if(x === "txt" && gsiLooksLike(await f.text())) gsi.push(f);
+      else if(/^(txt|csv|xlsx|dat)$/.test(x)) gsi.push(f);
     }
     if(gsi.length) gsiReadFiles(gsi);
-    else if(!cad && !imgs.length) toast("Chỉ nhận file .gsi, .dxf, .dwg hoặc ảnh");
+    else if(!cad && !imgs.length) toast("Chỉ nhận file .gsi, .csv, .txt, .xlsx, .dxf, .dwg hoặc ảnh");
   });
 }
 
@@ -249,3 +252,61 @@ function gsiInit(){
   gsiDropInit();
 }
 gsiInit();
+
+/* ---------- File bảng: CSV / TXT (dấu phẩy, chấm phẩy, tab, khoảng trắng) / Excel .xlsx ----------
+   Tự nhận cột theo tiêu đề (Tên / Point / ID · E / X / East · N / Y / North · H / Z / Elev); không có tiêu đề → Tên, E, N, H.
+   Đơn vị tự nhận: toàn số nguyên và có giá trị > 1000 → mm; chọn lại m / mm trong bảng xem trước. */
+GI.unit = "auto"; GI.ord = "auto";
+function tabSplit(line){ const l = line.trim(); if(!l) return null; const d = l.includes("\t") ? "\t" : l.includes(";") ? ";" : l.includes(",") ? "," : /\s/.test(l) ? /\s+/ : null;
+  return (d ? l.split(d) : [l]).map(x=>x.trim().replace(/^"|"$/g, "")); }
+function tabNum(x){ if(x == null) return NaN; const t = String(x).replace(/\s/g, ""); return t === "" ? NaN : +t; }
+function tabAnalyze(name, text, have, seen){
+  const rows = text.split(/\r?\n/).map(tabSplit).filter(Boolean); if(!rows.length) return;
+  GI.lines += rows.length;
+  // tiêu đề: dòng đầu có ít nhất 2 ô không phải số
+  let hdr = null, iE = -1, iN = -1, iH = -1, iId = -1;
+  const h0 = rows[0], nonNum = h0.filter(c=>isNaN(tabNum(c))).length;
+  if(nonNum >= 2){ hdr = h0.map(c=>c.toLowerCase());
+    hdr.forEach((c, i)=>{ if(iId < 0 && /^(pt|point|name|id|tên|ten|so hieu|số hiệu|diem|điểm|stt)/.test(c)) iId = i;
+      else if(iE < 0 && /^(e|x|east|easting|đông|dong)\b/.test(c)) iE = i; else if(iN < 0 && /^(n|y|north|northing|bắc|bac)\b/.test(c)) iN = i; else if(iH < 0 && /^(h|z|elev|cao|rl|el)\b/.test(c)) iH = i; }); }
+  const data = hdr ? rows.slice(1) : rows;
+  if(iE < 0 || iN < 0){ // không có tiêu đề rõ: ô đầu không phải số → Tên; còn lại 2–3 số đầu tiên
+    const r0 = data.find(r=>r.length >= 3) || []; const first = isNaN(tabNum(r0[0])) || r0.length >= 4 ? 1 : 0;
+    iId = first ? 0 : -1; iE = first; iN = first + 1; iH = r0.length > first + 2 ? first + 2 : -1; }
+  if(GI.ord === "NEH" || (GI.ord === "auto" && false)){ const t = iE; iE = iN; iN = t; }
+  else if(GI.ord === "ENH" && !hdr){ /* giữ mặc định */ }
+  const vals = data.map(r=>[tabNum(r[iE]), tabNum(r[iN]), iH >= 0 ? tabNum(r[iH]) : NaN]).filter(v=>isFinite(v[0]) && isFinite(v[1]));
+  const allInt = vals.length && vals.every(v=>Number.isInteger(v[0]) && Number.isInteger(v[1])), big = vals.some(v=>Math.abs(v[0]) > 1000 || Math.abs(v[1]) > 1000);
+  const mmAuto = allInt && big, mm = GI.unit === "mm" || (GI.unit === "auto" && mmAuto), k = mm ? 0.001 : 1;
+  const nm = i=>i < 0 ? "" : (hdr ? h0[i] : ["Tên", "E", "N", "H"][[iId, iE, iN, iH].indexOf(i)] || "?");
+  GI.tab = {cols: [iId >= 0 ? nm(iId) : "(tự đánh số)", nm(iE), nm(iN), iH >= 0 ? nm(iH) : "(không có H)"].join(" · "), mm: mmAuto};
+  data.forEach((r, li)=>{ const E = tabNum(r[iE]), N = tabNum(r[iN]), H = iH >= 0 ? tabNum(r[iH]) : NaN;
+    if(!isFinite(E) || !isFinite(N)){ GI.skipped++; return; }
+    const rec = {E: E*k, N: N*k, H: isFinite(H) ? H*k : null, src: "xyz", id: (iId >= 0 && r[iId]) ? String(r[iId]) : String(GI.recs.length + 1), file: name, line: li + (hdr ? 2 : 1), on: true};
+    rec.dupOld = have.has(rec.id); const c = seen.get(rec.id) || 0; rec.dupFile = c > 0; seen.set(rec.id, c + 1);
+    GI.recs.push(rec); });
+}
+function tabReanalyze(){ if(!GI.raw) return; GI.tab = null; gsiAnalyze(GI.raw); gsiNear(); if(featOn("gsiNear")) gsiNearApply(); gsiPreview(); }
+document.addEventListener("change", e=>{ if(e.target && e.target.id === "gsiUnit"){ GI.unit = e.target.value; tabReanalyze(); } else if(e.target && e.target.id === "gsiOrd"){ GI.ord = e.target.value; tabReanalyze(); } });
+// Excel .xlsx → CSV (trang tính đầu tiên): đọc zip bằng DecompressionStream, không cần thư viện
+async function xlsxToCsv(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf); let eocd = -1;
+  for(let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--) if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  if(eocd < 0) throw new Error("không phải file .xlsx");
+  const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true); const files = {};
+  for(let i = 0; i < n; i++){ const method = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const nm = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl)); files[nm] = {method, csz, lo}; p += 46 + nl + el + cl; }
+  const read = async nm=>{ const f = files[nm]; if(!f) return null; const lnl = dv.getUint16(f.lo + 26, true), lel = dv.getUint16(f.lo + 28, true), d = u8.subarray(f.lo + 30 + lnl + lel, f.lo + 30 + lnl + lel + f.csz);
+    if(f.method === 0) return new TextDecoder().decode(d);
+    const s = new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw")); return await new Response(s).text(); };
+  const ss = await read("xl/sharedStrings.xml"), shared = [];
+  if(ss){ const x = new DOMParser().parseFromString(ss, "application/xml"); x.querySelectorAll("si").forEach(si=>shared.push([...si.querySelectorAll("t")].map(t=>t.textContent).join(""))); }
+  const sheetName = Object.keys(files).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b)=>+a.match(/\d+/)[0] - +b.match(/\d+/)[0])[0];
+  const sx = await read(sheetName); if(!sx) throw new Error("không có trang tính");
+  const x = new DOMParser().parseFromString(sx, "application/xml"), col = r=>{ let c = 0; for(const ch of r.replace(/\d+/g, "")) c = c*26 + ch.charCodeAt(0) - 64; return c - 1; };
+  const out = [];
+  x.querySelectorAll("sheetData row").forEach(row=>{ const cells = []; row.querySelectorAll("c").forEach(c=>{ const t = c.getAttribute("t"), v = c.querySelector("v"), is = c.querySelector("is t");
+    const val = t === "s" ? shared[+(v ? v.textContent : 0)] : t === "inlineStr" ? (is ? is.textContent : "") : (v ? v.textContent : ""); cells[col(c.getAttribute("r") || "A1")] = val; });
+    out.push([...cells].map(v=>v == null ? "" : String(v).replace(/[\t\r\n]/g, " ")).join("\t")); });
+  return out.join("\n");
+}

@@ -1305,7 +1305,7 @@ function devUiFill(){
 function dwgInit(){
   snapInit(); gridInit();
   try{ Object.assign(DEVSET, JSON.parse(localStorage.getItem("ts16_dev")||"{}")); }catch(e){}
-  if(DEVSET.mem === "pipe") DEVSET.mem = "none";      // 1.38.0: bỏ cấu kiện "Ống tròn" (dời về tâm dùng offset gương); điểm cũ đã gán ống vẫn tính như cũ
+  // 1.50.0: thêm lại cấu kiện "Ống" (OD + offset gương → dời về tâm)
   if(DEVSET.tolV !== 2){ DEVSET.tolV = 2; DEVSET.tol = 13; if(DEVSET.strOn == null) DEVSET.strOn = true; DEVSET.strRate = DEVSET.strRate || 3; DEVSET.strMax = DEVSET.strMax || 10; }
   try{ DWG.unitMode = localStorage.getItem("ts16_unitMode") || "auto"; }catch(e){}
   try{ const c = JSON.parse(localStorage.getItem("ts16_cal")||"null"); if(c){ CAL.n=c.n||2; CAL.mode=c.mode||"k"; CAL.flip=!!c.flip; CAL.rot=+c.rot||0; CAL.pairs=c.pairs||[]; CAL.keepScale=c.keepScale!==false; CAL.anchor=c.anchor||"k1"; CAL.zFix=+c.zFix||0; CAL.T=c.T||null; CAL.capturing=!!c.capturing; if(c.open && CAL.pairs.length){ $("calPanel").hidden=false; } } }catch(e){}

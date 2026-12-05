@@ -114,6 +114,10 @@ const PV_FORM = {client:"CLIENT", project:"PROJECT", contract:"CONTRACT NO", dwg
   issCompany:"Issued by – Company", issName:"Issued by – Name", issSign:"Issued by – Sign", issDate:"Issued by – Date", appCompany:"Approved by – Company", appName:"Approved by – Name", appSign:"Approved by – Sign", appDate:"Approved by – Date"};
 function pvTxEdit(key, cur, onSave){
   // ô của form PTSC: sửa thẳng giá trị form (không lấy chữ nhãn làm giá trị)
+  // ô ACC / REJ: chạm = đánh dấu / bỏ dấu ngay (không mở hộp sửa)
+  if(key === "form:resacc" || key === "form:resrej"){ const want = key === "form:resacc" ? "acc" : "rej", cur0 = typeof formVals === "function" ? formVals(null).result : "";
+    pvSnap(); REP.form = REP.form || {}; REP.form.result = cur0 === want ? "" : want; pvSaveRep(); pvRender(true);
+    toast(REP.form.result ? "Đã đánh dấu " + want.toUpperCase() : "Đã bỏ dấu " + want.toUpperCase(), 1500); return; }
   if(key.startsWith("form:")){ const k = key.slice(5), F = (REP.form || {}); cur = F[k] != null ? F[k] : (typeof FORM_DEF !== "undefined" && FORM_DEF[k] != null ? FORM_DEF[k] : "");
     if(!onSave) onSave = v=>{ pvSnap(); REP.form = REP.form || {}; if(v == null || v === "") delete REP.form[k]; else REP.form[k] = v.slice(0, 120); pvSaveRep(); pvRender(true); toast(v ? "Đã sửa " + (PV_FORM[k] || k) : "Đã trả về mặc định", 1800); }; }
   let box = $("pvTx");
@@ -175,7 +179,7 @@ function pvBind(doc){
     e.preventDefault();
     const vb = svg.viewBox.baseVal, rc = svg.getBoundingClientRect(), mmPx = vb.width / rc.width;
     const isC = g.dataset.lab.startsWith("c:"), ax = g.dataset.ax || "", rel = isC ? +g.dataset.rel || 0 : (g.dataset.rel || "0,0").split(",").map(Number);
-    PV.drag = {g, mmPx, p0: [e.clientX, e.clientY], rel, isC, ax, u: (g.dataset.u || "0,0").split(",").map(Number), out: +g.dataset.out || 1, moved: false, d: [0, 0], raf: 0, th: touch ? 8 : 4};
+    PV.drag = {g, sel0: PV.sel, mmPx, p0: [e.clientX, e.clientY], rel, isC, ax, u: (g.dataset.u || "0,0").split(",").map(Number), out: +g.dataset.out || 1, moved: false, d: [0, 0], raf: 0, th: touch ? 8 : 4};
     g.classList.add("pvsel"); doc.body.classList.add("pvdrag");
   }, {passive: false});
   doc.addEventListener("pointermove", e=>{
@@ -198,13 +202,17 @@ function pvBind(doc){
     P.delete(e.pointerId);
     if(PV.pinch){ if(P.size < 2) PV.pinch = null; return; }
     if(PV.pan){ const pp = PV.pan; PV.pan = null; doc.body.classList.remove("pvpan");
-      if(!pp.moved && !cancel){ const t = txAt(pp.p0[0], pp.p0[1]); if(t){ pvTxEdit(t.dataset.tx, t.textContent.trim()); return; } }
-      if(!pp.moved){ const lab = pp.tap && !cancel ? pp.tap.dataset.lab : null; pvSelect(lab); if(lab && !lab.startsWith("c:") && PV.sel) pvTxEdit("lab:" + lab, pp.tap.dataset.val || ""); } return; }
+      if(pp.moved || cancel) return;
+      // chạm vào nhãn kéo được (số độ lệch, chữ kích thước…): lần 1 = CHỌN (rồi kéo để dời), chạm lại nhãn đang chọn = sửa chữ
+      if(pp.tap){ const lab = pp.tap.dataset.lab; pvSelect(lab); toast("Đã chọn – kéo để dời; chạm lần nữa để sửa chữ", 1800); return; }
+      const t = txAt(pp.p0[0], pp.p0[1]); if(t){ pvTxEdit(t.dataset.tx, t.textContent.trim()); return; }      // ô bảng / ô form: sửa ngay
+      pvSelect(null); return; }
     const D = PV.drag; if(!D) return; PV.drag = null; doc.body.classList.remove("pvdrag"); D.g.classList.remove("pvsel");
     if(cancel){ D.g.removeAttribute("transform"); return; }
     const key = D.g.dataset.lab;
-    if(!D.moved){ pvSelect(key); const t = txAt(D.p0[0], D.p0[1]);          // chạm / bấm = chọn (không xoá); chạm đúng chữ → hộp sửa chữ
-      if(t) pvTxEdit(t.dataset.tx, t.textContent.trim()); else if(!key.startsWith("c:")) pvTxEdit("lab:" + key, D.g.dataset.val || ""); return; }
+    if(!D.moved){ const was = D.sel0 === key; pvSelect(key);       // bấm lần 1 = chọn (kéo để dời); bấm lại nhãn đang chọn = hộp sửa chữ
+      if(!was){ toast("Đã chọn – kéo để dời; bấm lần nữa để sửa chữ", 1800); return; }
+      const t = txAt(D.p0[0], D.p0[1]); if(t) pvTxEdit(t.dataset.tx, t.textContent.trim()); else if(!key.startsWith("c:")) pvTxEdit("lab:" + key, D.g.dataset.val || ""); return; }
     pvSnap(); PV.sel = key;
     if(D.isC){ const k = key.slice(2); REP.labC = REP.labC || {};
       { const dv = D.ax === "y" ? D.d[1]*D.out : D.ax === "x" ? D.d[0]*D.out : (D.d[0]*D.u[0] + D.d[1]*D.u[1]);

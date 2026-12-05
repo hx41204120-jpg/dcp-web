@@ -14,7 +14,7 @@ function repRows(){
   return pts.map((p,i)=>{ if(p.noRep) return null; const dv = deviation(p), raw = disp(p), q = dv ? {x:dv.cx, y:dv.cy} : raw; return {i:i+1, p, q, raw, dv, k:kOf(p)}; }).filter(Boolean);
 }
 function repStats(rows){
-  const d = rows.filter(r=>r.dv && !r.k);
+  const d = rows.filter(r=>r.dv);
   const ok = d.filter(r=>r.dv.ok).length;
   const ds = d.map(r=>r.dv.d*1000);
   return { n:rows.length, chk:d.length, ok, bad:d.length-ok,
@@ -38,6 +38,7 @@ function isAxisInt(dv){
   for(let i=0;i<I.length;i+=2) if(Math.abs(I[i]-dv.tx) < 0.001 && Math.abs(I[i+1]-dv.ty) < 0.001) return true;
   return false;
 }
+const fm3 = v => v==null || !isFinite(v) ? "" : v.toFixed(3);      // 1.50.0: bảng toạ độ in mét, 3 số lẻ
 const fmm = v => v==null || !isFinite(v) ? "" : String(Math.round(v*1000));          // báo cáo: toạ độ in theo mm (số nguyên)
 const f1 = v => v==null ? "" : (v>=0?"+":"") + v.toFixed(1);
 const today = () => new Date().toLocaleDateString("vi-VN");
@@ -227,7 +228,7 @@ function planSVG(rows, Wmm, Hmm){
   s += TOP;          // số độ lệch + vòng cao độ (có nền trắng) vẽ sau cùng → luôn nổi trên nét bản vẽ, mũi tên, kích thước
   s += `<defs><marker id="ar" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L6 3L0 6Z" fill="context-stroke"/></marker></defs>`;
   // mũi tên Bắc (không vẽ thước tỉ lệ)
-  s += `<g transform="translate(${Wmm-12} 14)"><path d="M0 -8L-3 2L0 0L3 2Z" fill="#17201c"/><text x="-1.6" y="-9.5" font-family="Arial" font-size="3.4" font-weight="bold">${CAL.T?"Y":"N"}</text></g>`;
+  // 1.50.0: bỏ mũi tên hướng Y / N ở góc mặt bằng
   s += `</svg>`;
   return {svg:s, scale:N};
 }
@@ -275,31 +276,32 @@ function buildReportHTML1(){
   // bảng
   const O = CAL.T ? (repOrigin() || [0, 0]) : [0, 0], fx = v=>v == null ? null : v - O[0], fy = v=>v == null ? null : v - O[1];   // toạ độ báo cáo tính từ gốc thiết kế (0,0)
   // bảng trang 2+: tuỳ chọn chỉ in điểm vượt, nhóm theo trục (trục ngang của giao điểm thiết kế)
-  let tRows = REP.onlyBadRows ? rows.filter(r=>r.dv && !r.k && !r.dv.ok) : rows.slice();
+  let tRows = REP.onlyBadRows ? rows.filter(r=>r.dv && !r.dv.ok) : rows.slice();
   const grpKey = r=>r.dv && /trục|tâm|đỉnh/.test(r.dv.type) && r.dv.na !== "y" ? Math.round(r.dv.ty*1000) : null;
   if(REP.groupAxis) tRows.sort((a,b)=>{ const ga = grpKey(a), gb = grpKey(b); if(ga == null || gb == null) return (ga == null) - (gb == null) || a.i - b.i; return gb - ga || (a.dv.tx - b.dv.tx); });
   const nCols = 2 + (hasDev ? 2 : 0) + (CAL.T ? 3 : 0) + 3 + (hasDev ? 6 : 0);
   const trs = tRows.map((r, ri)=>{
     let gh = "";
     if(REP.groupAxis){ const g = grpKey(r), gp = ri ? grpKey(tRows[ri-1]) : undefined;
-      if(ri === 0 || g !== gp){ const nm = g == null ? null : axisLabelAt("h", g/1000), yv = g == null ? "" : fmm(CAL.T ? fy(g/1000) : g/1000);
-        gh = `<tr class="grp"><td colspan="${nCols}">${g == null ? "Điểm khác (không thuộc giao trục)" : `Trục ${nm ? esc(nm) : ""}${nm ? " · " : ""}Y = ${yv} mm`}</td></tr>`; } }
+      if(ri === 0 || g !== gp){ const nm = g == null ? null : axisLabelAt("h", g/1000), yv = g == null ? "" : fm3(CAL.T ? fy(g/1000) : g/1000);
+        gh = `<tr class="grp"><td colspan="${nCols}">${g == null ? "Điểm khác (không thuộc giao trục)" : `Trục ${nm ? esc(nm) : ""}${nm ? " · " : ""}Y = ${yv} m`}</td></tr>`; } }
     const CK = "co:" + repIdx(r.p) + ":";
-    const dv = r.dv, res = r.k ? `<td class="k">${r.k}</td>` : !dv ? "<td></td>" : `<td class="${dv.ok?"ok":"bad"}">${dv.ok?"Đạt":"Vượt"}</td>`;
-    return gh + `<tr${dv && !r.k && !dv.ok ? ' class="bad"' : ""}><td>${r.i}</td><td class="l">${esc(r.p.id)}</td>`
+    // mốc K cũng đánh giá Đạt / Vượt theo độ lệch (sai số dư sau định vị), kèm tên mốc
+    const dv = r.dv, res = r.k ? (dv ? `<td class="${dv.ok?"ok":"bad"}">${dv.ok?"Đạt":"Vượt"} <span class="k">· ${r.k}</span></td>` : `<td class="k">${r.k}</td>`) : !dv ? "<td></td>" : `<td class="${dv.ok?"ok":"bad"}">${dv.ok?"Đạt":"Vượt"}</td>`;
+    return gh + `<tr${dv && !dv.ok ? ' class="bad"' : ""}><td>${r.i}</td><td class="l">${esc(r.p.id)}</td>`
       // toạ độ thiết kế: giao 2 đường tâm → X và Y; vuông góc với 1 đường tâm → chỉ toạ độ của trục đó (X hoặc Y); còn lại trống
       + (hasDev ? (()=>{ const km = /K(\d+)/.exec(r.k || ""), kp = km && CAL.pairs[+km[1]-1];
-          if(kp && kp.X != null) return repTd(CK+"tx", fmm(fx(kp.X))) + repTd(CK+"ty", fmm(fy(kp.Y)));               // mốc K: toạ độ thiết kế = giao điểm đã chọn trên bản vẽ
+          if(kp && kp.X != null) return repTd(CK+"tx", fm3(fx(kp.X))) + repTd(CK+"ty", fm3(fy(kp.Y)));               // mốc K: toạ độ thiết kế = giao điểm đã chọn trên bản vẽ
           if(!dv) return "<td></td><td></td>";
-          if(!dv.na) return isAxisInt(dv) || /tâm|đỉnh/.test(dv.type) ? repTd(CK+"tx", fmm(fx(dv.tx))) + repTd(CK+"ty", fmm(fy(dv.ty))) : "<td></td><td></td>";       // giao 2 đường tâm: ghi cả X, Y
+          if(!dv.na) return isAxisInt(dv) || /tâm|đỉnh/.test(dv.type) ? repTd(CK+"tx", fm3(fx(dv.tx))) + repTd(CK+"ty", fm3(fy(dv.ty))) : "<td></td><td></td>";       // giao 2 đường tâm: ghi cả X, Y
           if(!/trục/.test(dv.type)) return "<td></td><td></td>";                                                          // vuông góc với cạnh (không phải đường tâm): trống
-          return dv.na === "x" ? "<td></td>" + repTd(CK+"ty", fmm(fy(dv.ty))) : repTd(CK+"tx", fmm(fx(dv.tx))) + "<td></td>"; })() : "")       // vuông góc với 1 đường tâm: chỉ toạ độ của trục đó
-      + (CAL.T ? repTd(CK+"E", fmm(r.p.E)) + repTd(CK+"N", fmm(r.p.N)) + repTd(CK+"H", fmm(r.p.H)) : "")
-      + repTd(CK+"x", fmm(CAL.T ? fx(r.q.x) : r.q.x)) + repTd(CK+"y", fmm(CAL.T ? fy(r.q.y) : r.q.y)) + repTd(CK+"z", fmm(CAL.T ? zU(r.p) : r.p.H))
+          return dv.na === "x" ? "<td></td>" + repTd(CK+"ty", fm3(fy(dv.ty))) : repTd(CK+"tx", fm3(fx(dv.tx))) + "<td></td>"; })() : "")       // vuông góc với 1 đường tâm: chỉ toạ độ của trục đó
+      + (CAL.T ? repTd(CK+"E", fm3(r.p.E)) + repTd(CK+"N", fm3(r.p.N)) + repTd(CK+"H", fm3(r.p.H)) : "")
+      + repTd(CK+"x", fm3(CAL.T ? fx(r.q.x) : r.q.x)) + repTd(CK+"y", fm3(CAL.T ? fy(r.q.y) : r.q.y)) + repTd(CK+"z", fm3(CAL.T ? zU(r.p) : r.p.H))
       + (hasDev ? repTd(CK+"dx", dv&&dv.na!=="x"?f1(dv.dx*1000):"") + repTd(CK+"dy", dv&&dv.na!=="y"?f1(dv.dy*1000):"") + repTd(CK+"dh", dv&&dv.dh!=null?f1(dv.dh*1000):"") + `<td><b>${dv?(dv.d*1000).toFixed(1):""}</b></td><td class="l">${dv?dv.type + (dv.mem ? " · " + esc(memLabel(dv.mem)) : ""):""}</td>${res}` : "")
       + `</tr>`;
   }).join("");
-  const thead = `<tr><th rowspan="2">STT</th><th rowspan="2">Tên điểm</th>${hasDev?'<th colspan="2">Thiết kế (mm)</th>':""}${CAL.T?'<th colspan="3">Máy bắn (mm)</th>':""}<th colspan="3">${CAL.T?"Sau set trục (mm)":"Tâm đo thực tế (mm)"}</th>${hasDev?'<th colspan="4">Độ lệch (mm)</th><th rowspan="2">So với</th><th rowspan="2">Kết quả</th>':""}</tr>
+  const thead = `<tr><th rowspan="2">STT</th><th rowspan="2">Tên điểm</th>${hasDev?'<th colspan="2">Thiết kế (m)</th>':""}${CAL.T?'<th colspan="3">Máy bắn (m)</th>':""}<th colspan="3">${CAL.T?"Sau set trục (m)":"Tâm đo thực tế (m)"}</th>${hasDev?'<th colspan="4">Độ lệch (mm)</th><th rowspan="2">So với</th><th rowspan="2">Kết quả</th>':""}</tr>
     <tr>${hasDev?"<th>X</th><th>Y</th>":""}${CAL.T?"<th>E</th><th>N</th><th>H</th>":""}<th>${CAL.T?"X":"E"}</th><th>${CAL.T?"Y":"N"}</th><th>${CAL.T&&CAL.T.z0?"Z":"H"}</th>${hasDev?"<th>ΔX</th><th>ΔY</th><th>ΔH</th><th>Tổng</th>":""}</tr>`;
   const strT = "";      // 1.38.0: các trang bảng chỉ còn bảng toạ độ + độ lệch (bỏ bảng độ thẳng)
   // trang 2 mở đầu bằng ô tổng hợp + chú thích (dời từ trang 1) → trang 2 chứa ít dòng bảng hơn
@@ -366,7 +368,7 @@ h2{font-size:11pt;margin:0 0 3mm;color:#0f4c5c;border-left:1.2mm solid #e8862a;p
 table{width:100%;border-collapse:collapse;font-size:8.5pt;font-variant-numeric:tabular-nums}
 th{background:#0f4c5c;color:#fff;border:0.2mm solid #2c6a78;padding:1.2mm 1.5mm;font-size:8pt}
 td{border:0.2mm solid #c3ccd4;padding:1mm 1.5mm;text-align:right;font-family:Consolas,"Courier New",monospace}
-td.l{text-align:left;font-family:Arial,sans-serif}td.ok{color:#1d7f3f;font-weight:bold;text-align:center;font-family:Arial}td.bad{color:#c0261e;font-weight:bold;text-align:center;font-family:Arial}td.k{color:#d4570f;text-align:center;font-family:Arial}
+td.l{text-align:left;font-family:Arial,sans-serif}td span.k{color:#d4570f;font-weight:normal}td.ok{color:#1d7f3f;font-weight:bold;text-align:center;font-family:Arial}td.bad{color:#c0261e;font-weight:bold;text-align:center;font-family:Arial}td.k{color:#d4570f;text-align:center;font-family:Arial}
 td.ok{color:#1F6E4A}td.bad{color:#C0392B}tr.bad td{background:#FDECEA}
 tr.grp td{background:#eef2f5;color:#0f3f6e;font-weight:bold;text-align:left;font-family:Arial;border-top:0.4mm solid #0f3f6e}
 .sign{position:absolute;right:10mm;bottom:10mm;display:grid;grid-template-columns:repeat(2,60mm);border:0.3mm solid #0f4c5c}
@@ -384,7 +386,7 @@ tr.grp td{background:#eef2f5;color:#0f3f6e;font-weight:bold;text-align:left;font
 .fside .lg div{display:flex;align-items:center;gap:1.5mm;margin:0.3mm 0;line-height:1.15}.fside .lg svg{flex:0 0 9mm}
 ${typeof PHOTO_REPORT_CSS !== "undefined" ? PHOTO_REPORT_CSS : ""}
 </style></head><body>
-${FORM1 ? formPage1(plot, rows.filter(x=>x.dv && !x.k && !x.dv.ok).length + repStrBad(), total, "", SIDE_W) : `<section class="page">${head(1,total)}
+${FORM1 ? formPage1(plot, rows.filter(x=>x.dv && !x.dv.ok).length + repStrBad(), total, "", SIDE_W) : `<section class="page">${head(1,total)}
   <div class="plot">${plot.svg}</div>
   <div class="scale">Tỉ lệ 1:${plot.scale} (khổ A3)</div>
 </section>`}

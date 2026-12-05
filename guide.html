@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Dimensional Control Pro 1.21 – Cơ cấu và nguyên lý hoạt động</title>
+<style>
+@page{size:A4;margin:16mm 15mm 16mm 15mm}
+:root{--ink:#14191f;--mut:#56616c;--line:#d5dbe1;--acc:#b45309;--blue:#1f5fbf;--green:#1e7a35;--red:#c0261e;--pur:#7b2fb5;--bg:#f4f6f8}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"DejaVu Sans",sans-serif;color:var(--ink);font-size:10.4pt;line-height:1.5}
+h1{font-size:25pt;line-height:1.15;margin:0 0 6mm;letter-spacing:-.01em}
+h2{font-size:15pt;margin:0 0 3mm;padding-top:1mm;border-top:2.5px solid var(--ink);padding-top:3mm;break-after:avoid}
+h3{font-size:11.5pt;margin:5mm 0 1.5mm;break-after:avoid}
+p{margin:0 0 2.4mm}
+.sec{break-before:page}
+.lead{font-size:12pt;color:#2b333b}
+.mut{color:var(--mut)}
+code,.mono{font-family:"DejaVu Sans Mono",monospace;font-size:9.2pt}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3mm 4mm;margin:2.5mm 0 3.5mm;break-inside:avoid}
+.box.warn{background:#fff6e5;border-color:#efc77a}
+.box.ok{background:#eef8f0;border-color:#a8d5b3}
+.box b.t{display:block;margin-bottom:1mm}
+.f{font-family:"DejaVu Serif",serif;font-size:11pt;text-align:center;margin:2mm 0;background:#fff;border:1px dashed var(--line);border-radius:4px;padding:2mm}
+ol,ul{margin:0 0 2.5mm;padding-left:6mm} li{margin:0 0 1.2mm}
+ol.steps{counter-reset:s;list-style:none;padding-left:0}
+ol.steps>li{counter-increment:s;position:relative;padding-left:10mm;margin-bottom:2.2mm;break-inside:avoid}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:-.2mm;width:6.5mm;height:6.5mm;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:9pt;display:flex;align-items:center;justify-content:center}
+table{border-collapse:collapse;width:100%;margin:2mm 0 3.5mm;font-size:9.4pt;break-inside:avoid}
+th,td{border:1px solid var(--line);padding:1.4mm 2.2mm;text-align:left;vertical-align:top}
+th{background:var(--bg);font-weight:600}
+figure{margin:3mm 0 4mm;break-inside:avoid}
+figcaption{font-size:8.8pt;color:var(--mut);margin-top:1.2mm}
+svg{display:block;width:100%;height:auto}
+.cover{height:262mm;display:flex;flex-direction:column}
+.cover .band{height:3mm;background:var(--acc);width:40mm;margin-bottom:10mm}
+.cover .meta{margin-top:auto;border-top:1px solid var(--line);padding-top:4mm;font-size:9.5pt;color:var(--mut)}
+.toc{columns:2;column-gap:10mm;margin-top:8mm;font-size:10.5pt}
+.toc div{break-inside:avoid;padding:1.2mm 0;border-bottom:1px dotted var(--line)}
+.toc b{display:inline-block;width:8mm;color:var(--acc)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.kv{display:grid;grid-template-columns:34mm 1fr;gap:1mm 4mm;font-size:9.6pt}
+.kv dt{font-weight:600} .kv dd{margin:0}
+.tag{display:inline-block;padding:0 1.6mm;border-radius:3px;font-size:8.6pt;font-weight:600;background:#e7ecf1}
+img.shot{width:100%;border:1px solid var(--line);border-radius:4px}
+</style>
+</head>
+<body>
+
+<!-- ============ BÌA ============ -->
+<section class="cover">
+  <div class="band"></div>
+  <div class="mut" style="font-weight:600;letter-spacing:.08em;font-size:9pt">TÀI LIỆU KỸ THUẬT · PHIÊN BẢN 1.21</div>
+  <h1 style="margin-top:3mm">Dimensional Control Pro<br>Cơ cấu, các bước set trục<br>và nguyên lý Reference Line / 4 Point</h1>
+  <p class="lead">Giải thích app hoạt động thế nào từ lúc máy toàn đạc Leica TS09 gửi một điểm qua Bluetooth cho tới khi trên màn hình hiện mũi tên ΔX/ΔY, vòng ΔZ, đám mây vượt dung sai, chuỗi kích thước và báo cáo PDF.</p>
+  <div class="toc">
+    <div><b>1</b>Tổng quan luồng dữ liệu</div>
+    <div><b>2</b>Cấu trúc các khối trong app</div>
+    <div><b>3</b>Hai hệ toạ độ: máy và bản vẽ</div>
+    <div><b>4</b>Chuẩn bị trước khi set trục</div>
+    <div><b>5</b>Reference Line (định vị 2 điểm)</div>
+    <div><b>6</b>Định vị 4 điểm (4 Point) và 4 Point tâm</div>
+    <div><b>7</b>Cách khác: giao hội nghịch</div>
+    <div><b>8</b>Nguyên lý tính độ lệch</div>
+    <div><b>9</b>Dung sai vị trí và độ thẳng trục</div>
+    <div><b>10</b>Kích thước hoàn công, đường chéo</div>
+    <div><b>11</b>Báo cáo, Job, Hoàn tác, điện thoại</div>
+    <div><b>12</b>Quy trình hiện trường và lỗi thường gặp</div>
+  </div>
+  <div class="meta">Áp dụng cho Dimensional Control Pro 1.50.0 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
+</section>
+
+<!-- ============ 1. TỔNG QUAN ============ -->
+<section class="sec">
+<h2>1. Tổng quan luồng dữ liệu</h2>
+<p>Mỗi lần bấm đo trên máy (hoặc nút <b>Đo &amp; Ghi · F9</b> trong app), một điểm đi qua 6 bước dưới đây. Toàn bộ chạy ngay trên máy tính, không cần mạng.</p>
+<figure>
+<svg viewBox="0 0 760 300" font-family="Inter, sans-serif" font-size="10.5">
+  <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#14191f"/></marker></defs>
+  <g stroke="#14191f" stroke-width="1.3" fill="#fff">
+    <rect x="10" y="20" width="130" height="70" rx="8"/><rect x="170" y="20" width="130" height="70" rx="8"/><rect x="330" y="20" width="130" height="70" rx="8"/>
+    <rect x="490" y="20" width="130" height="70" rx="8"/><rect x="490" y="150" width="130" height="70" rx="8"/><rect x="330" y="150" width="130" height="70" rx="8"/>
+  </g>
+  <g fill="#14191f" text-anchor="middle">
+    <text x="75" y="44" font-weight="700">1. Máy TS09</text><text x="75" y="62">bấm đo / lưu điểm</text><text x="75" y="78" fill="#56616c">GSI-16 qua Bluetooth</text>
+    <text x="235" y="44" font-weight="700">2. Đọc GSI</text><text x="235" y="62">tên điểm, E N H</text><text x="235" y="78" fill="#56616c">WI 11 · 81 · 82 · 83</text>
+    <text x="395" y="44" font-weight="700">3. Định vị</text><text x="395" y="62">E,N → X,Y bản vẽ</text><text x="395" y="78" fill="#56616c">Reference Line / 4 Point (Helmert)</text>
+    <text x="555" y="44" font-weight="700">4. Quy về tâm</text><text x="555" y="62">+ bán kính + gương</text><text x="555" y="78" fill="#56616c">ống / hộp / mặt phẳng</text>
+    <text x="555" y="174" font-weight="700">5. Tìm điểm thiết kế</text><text x="555" y="192">giao trục gần nhất</text><text x="555" y="208" fill="#56616c">hoặc chân vuông góc</text>
+    <text x="395" y="174" font-weight="700">6. Độ lệch</text><text x="395" y="192">ΔX ΔY ΔZ, so dung sai</text><text x="395" y="208" fill="#56616c">đạt / vượt, độ thẳng</text>
+  </g>
+  <g stroke="#14191f" stroke-width="1.4" marker-end="url(#a1)">
+    <line x1="140" y1="55" x2="168" y2="55"/><line x1="300" y1="55" x2="328" y2="55"/><line x1="460" y1="55" x2="488" y2="55"/>
+    <line x1="555" y1="90" x2="555" y2="148"/><line x1="490" y1="185" x2="462" y2="185"/>
+  </g>
+  <g stroke="#1f5fbf" stroke-width="1.3" fill="#eef4fc">
+    <rect x="20" y="240" width="140" height="48" rx="6"/><rect x="175" y="240" width="140" height="48" rx="6"/><rect x="330" y="240" width="140" height="48" rx="6"/>
+  </g>
+  <g fill="#1f5fbf" text-anchor="middle"><text x="90" y="260" font-weight="700">Màn hình</text><text x="90" y="277">vẽ DIM PRO tức thì</text>
+    <text x="245" y="260" font-weight="700">Báo cáo PDF / DXF</text><text x="245" y="277">CSV, GSI</text>
+    <text x="400" y="260" font-weight="700">Điện thoại</text><text x="400" y="277">qua Wi-Fi cùng mạng</text></g>
+  <g stroke="#1f5fbf" stroke-width="1.2" stroke-dasharray="4 3" fill="none" marker-end="url(#a1)">
+    <path d="M330 200 C 200 200 120 210 95 238"/><path d="M350 220 L 260 238"/><path d="M395 220 L 398 238"/></g>
+  <text x="640" y="250" fill="#56616c" font-size="11">Mỗi điểm cũng được</text><text x="640" y="265" fill="#56616c" font-size="11">tự lưu ra file trong</text><text x="640" y="280" fill="#56616c" font-size="11">thư mục dữ liệu.</text>
+</svg>
+<figcaption>Hình 1. Đường đi của một điểm đo trong app.</figcaption>
+</figure>
+<p>Điểm quan trọng nhất: <b>app không bao giờ sửa bản vẽ</b>. Bản vẽ (DXF/DWG hoặc lưới trục tự tạo) đứng yên. Bước <b>định vị</b> tính ra một phép <b>xoay + dời</b> để đưa toạ độ máy đo về đúng hệ của bản vẽ. Mọi độ lệch đều đo trong hệ bản vẽ, nên ΔX luôn là dọc trục X của bản vẽ, ΔY dọc trục Y.</p>
+<div class="box"><b class="t">Dữ liệu máy gửi (GSI-16)</b>
+Một dòng điển hình: <code>*110001+0000000000P-0147 81..00+0000000512418252 82..00+0000001204377904 83..00+0000000000015305</code><br>
+<span class="mono">11</span> = tên điểm · <span class="mono">81</span> = E · <span class="mono">82</span> = N · <span class="mono">83</span> = H (đơn vị theo cấu hình máy, app tự quy về mét). Nếu dòng chỉ có <span class="mono">84/85/86</span> thì app hiểu là <b>toạ độ trạm máy</b> và điền vào ô Trạm E/N/H. Dòng có góc và cạnh (<span class="mono">21, 22, 31</span>) thì app giữ thêm số đo cực để dùng cho giao hội.
+</div>
+<h3>Hai cách nhận điểm</h3>
+<ul>
+<li><b>Bấm đo trên máy</b> (lưu điểm / gửi dữ liệu): máy tự gửi dòng GSI, app nhận và đặt tên theo tên máy gửi.</li>
+<li><b>Bấm Đo &amp; Ghi · F9 trong app</b>: app gửi lệnh GSI online cho máy đo một phát, máy trả điểm về. App đặt tên theo ô <b>Điểm tiếp</b> và tự tăng (P1, P2…).</li>
+</ul>
+</section>
+
+<!-- ============ 2. CẤU TRÚC ============ -->
+<section class="sec">
+<h2>2. Cấu trúc các khối trong app</h2>
+<p>App là một ứng dụng Electron (giống trình duyệt đóng gói thành file .exe). Có 2 phần: <b>phần nền</b> lo kết nối cổng COM, đọc/ghi file, máy chủ cho điện thoại; <b>phần giao diện</b> lo vẽ và tính toán.</p>
+<table>
+<tr><th style="width:30mm">File</th><th style="width:30mm">Phần</th><th>Nhiệm vụ</th></tr>
+<tr><td><code>main.js</code></td><td>Nền</td><td>Mở cổng COM Bluetooth (serialport), nhận từng dòng từ máy, tự kết nối lại. Đọc bản vẽ DXF/DWG, lưu bản vẽ đang dùng. Tự lưu điểm ra file. Máy chủ Wi-Fi cho điện thoại. Sao lưu / mở Job.</td></tr>
+<tr><td><code>preload.js</code></td><td>Cầu nối</td><td>Cửa an toàn giữa phần nền và giao diện (các lệnh như mở cổng, lưu file, sao lưu job).</td></tr>
+<tr><td><code>index.html</code></td><td>Giao diện</td><td>Thanh trên, rail chức năng, khung vẽ, thẻ Điểm mới nhất, bảng điểm. Đọc GSI, quản lý danh sách điểm, Hoàn tác, Job mới, ẩn tên điểm, giao diện Sáng / Ngoài trời / Tối.</td></tr>
+<tr><td><code>dwg.js</code></td><td>Lõi tính</td><td>Dựng bản vẽ, tìm đường trục và giao điểm trục, tạo lưới trục và khung K2D/K3D. <b>Reference Line/4 Point</b>, cao độ chuẩn. <b>Tính độ lệch</b>, quy về tâm cấu kiện, vẽ mũi tên kiểu DIM PRO.</td></tr>
+<tr><td><code>asbuilt.js</code></td><td>Hoàn công</td><td>Gom điểm theo lưới trục, chuỗi kích thước <span class="mono">đo/±sai [thiết kế]</span>, đường chéo, <b>độ thẳng trục</b>, đám mây.</td></tr>
+<tr><td><code>report.js</code></td><td>Xuất file</td><td>Báo cáo PDF (trang mặt bằng + bảng toạ độ, độ lệch, độ thẳng), DXF hoàn công theo layer, CSV, GSI.</td></tr>
+<tr><td><code>res.js</code></td><td>Giao hội</td><td>Giao hội nghịch: đặt máy tự do, bắn ≥ 3 mốc → toạ độ trạm.</td></tr>
+<tr><td><code>sim.js</code></td><td>Giả lập</td><td>Bắn giả các điểm có sai số ngẫu nhiên để thử app khi không có máy.</td></tr>
+<tr><td><code>phone.html</code></td><td>Điện thoại</td><td>Trang web điện thoại mở qua mã QR: tab Kết quả và tab Mặt bằng (lưới trục + điểm, zoom 2 ngón).</td></tr>
+</table>
+<h3>Dữ liệu được lưu ở đâu</h3>
+<ul>
+<li><b>Trong app</b> (tự nhớ khi tắt mở lại): danh sách điểm, định vị Reference Line / 4 Point, cài đặt độ lệch, lưới trục, toạ độ trạm, giao diện.</li>
+<li><b>Thư mục dữ liệu</b> (<code>Tài liệu\Dimensional Control Pro</code>): file điểm và file GSI thô tự lưu theo ngày, bản vẽ đang dùng, thư mục <code>Job</code> chứa các job đã sao lưu.</li>
+</ul>
+<figure>
+<img class="shot" src="shot_main.png" alt="Màn hình chính Dimensional Control Pro 1.17">
+<figcaption>Hình 2. Màn hình chính: thanh trạng thái (trên), rail chức năng với ô Trang chủ (trái), bản vẽ với độ lệch kiểu DIM PRO (giữa), thẻ Điểm mới nhất và bảng điểm (phải).</figcaption>
+</figure>
+</section>
+
+<!-- ============ 3. HAI HỆ TOẠ ĐỘ ============ -->
+<section class="sec">
+<h2>3. Hai hệ toạ độ: hệ máy và hệ bản vẽ</h2>
+<div class="two">
+<div>
+<p><b>Hệ máy (E, N, H)</b> là hệ toạ độ trạm máy đang dùng trên TS09: có thể là toạ độ quốc gia, toạ độ giả định (trạm 0,0 hoặc 1000,2000) hay hướng gốc bất kỳ. Trục E/N của máy <b>thường không song song</b> với trục công trình.</p>
+<p><b>Hệ bản vẽ (X, Y, Z)</b> là hệ của bản vẽ thiết kế: trục 1-2-3 chạy theo X, trục A-B-C chạy theo Y, gốc thường đặt tại một giao trục (ví dụ A/1 = 0,0).</p>
+<p>Muốn so điểm đo với thiết kế thì phải đưa hai hệ về một. Việc này gọi là <b>set trục</b> hay <b>định vị</b>: chọn vài điểm <b>K</b> (mốc / giao trục) đã biết toạ độ trên bản vẽ, bắn các điểm đó ngoài hiện trường, app tự tính phép biến đổi.</p>
+</div>
+<svg viewBox="0 0 360 300" font-family="Inter, sans-serif" font-size="11">
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g color="#56616c" stroke="#56616c" stroke-width="1.2"><line x1="30" y1="270" x2="330" y2="270" marker-end="url(#a3)"/><line x1="30" y1="270" x2="30" y2="20" marker-end="url(#a3)"/></g>
+  <text x="318" y="262" fill="#56616c">E</text><text x="38" y="28" fill="#56616c">N</text><text x="40" y="290" fill="#56616c">Hệ máy</text>
+  <g transform="translate(110 210) rotate(-25)">
+    <g stroke="#c0261e" stroke-width="1" stroke-dasharray="10 3 2 3"><line x1="0" y1="10" x2="0" y2="-150"/><line x1="90" y1="10" x2="90" y2="-150"/><line x1="180" y1="10" x2="180" y2="-150"/>
+      <line x1="-10" y1="0" x2="195" y2="0"/><line x1="-10" y1="-70" x2="195" y2="-70"/><line x1="-10" y1="-140" x2="195" y2="-140"/></g>
+    <g color="#1f5fbf" stroke="#1f5fbf" stroke-width="1.8"><line x1="0" y1="0" x2="70" y2="0" marker-end="url(#a3)"/><line x1="0" y1="0" x2="0" y2="-60" marker-end="url(#a3)"/></g>
+    <text x="74" y="14" fill="#1f5fbf" font-weight="700">X</text><text x="-14" y="-58" fill="#1f5fbf" font-weight="700">Y</text>
+    <g fill="#d4570f"><path d="M0 -8L-7 5H7z"/><path d="M180 -148L173 -135H187z"/></g>
+    <text x="-24" y="18" fill="#d4570f" font-weight="700">K1</text><text x="186" y="-146" fill="#d4570f" font-weight="700">K2</text>
+  </g>
+  <path d="M230 260 A 120 120 0 0 0 214 210" fill="none" stroke="#7b2fb5" stroke-width="1.2"/>
+  <text x="240" y="240" fill="#7b2fb5" font-weight="600">θ góc xoay</text>
+  <text x="150" y="60" fill="#c0261e">Lưới trục bản vẽ</text>
+</svg>
+</div>
+<h3>Phép biến đổi app dùng (Helmert 2D)</h3>
+<p>Với mỗi điểm đo (E, N), toạ độ trên bản vẽ được tính:</p>
+<div class="f">X = a·E − b·N + c &nbsp;&nbsp;&nbsp;&nbsp; Y = b·E + a·N + d &nbsp;&nbsp;&nbsp;&nbsp; với a = k·cos θ, b = k·sin θ</div>
+<p>θ là góc xoay, c và d là độ dời, k là tỉ lệ. Mặc định app bật <b>Giữ tỉ lệ k = 1</b> (chỉ xoay và dời) vì máy toàn đạc đo cạnh chính xác; không cho phần mềm co giãn để "che" sai số. Cao độ: <b>Z = H − Z<sub>0</sub></b>, trong đó Z<sub>0</sub> là cao độ chuẩn (mục 5, 6).</p>
+<div class="box warn"><b class="t">Vì sao không dùng thẳng toạ độ máy?</b>Nếu trạm máy đặt toạ độ giả định và định hướng tuỳ ý, một cột đúng thiết kế vẫn có thể hiện lệch hàng mét. Sau khi định vị, sai lệch chỉ còn đúng phần sai thật của công trình cộng với sai số định vị (RMS).</div>
+</section>
+
+<!-- ============ 4. CHUẨN BỊ ============ -->
+<section class="sec">
+<h2>4. Chuẩn bị trước khi set trục</h2>
+<ol class="steps">
+<li><b>Kết nối máy.</b> Ghép đôi TS09 với máy tính qua Bluetooth. Windows tạo 2 cổng COM cho máy, chọn cổng <b>Outgoing</b>. Trong app bấm <b>Kết nối máy</b>, chọn cổng đó. Chấm trạng thái chuyển xanh. Nên bật <b>Tự kết nối lại</b>.</li>
+<li><b>Đặt trạm máy trên TS09</b> như bình thường (toạ độ trạm, chiều cao máy, định hướng). Có thể dùng toạ độ giả định; định vị Reference Line / 4 Point sẽ lo phần xoay và dời.</li>
+<li><b>Mở bản vẽ</b> (rail → <b>Bản vẽ</b>) chọn file DXF/DWG. App tự nhận đơn vị (mm, m…) và tự tìm <b>đường tâm trục</b> theo loại nét (CENTER, DASHDOT) hoặc tên layer có chữ "TRUC", "AXIS", "GRID". Nếu bản vẽ không tách layer trục, đổi ô <b>Tính lệch theo</b> (Tuỳ chỉnh → Độ lệch) sang <i>Layer tự chọn</i> hoặc <i>Mọi nét bản vẽ</i>.<br>
+<span class="mut">Không có bản vẽ:</span> rail → <b>Cấu kiện</b> → mục <b>Khung lưới trục</b>, nhập khoảng cách trục (ví dụ <code>3x6000</code> theo X, <code>2x6000</code> theo Y), tên trục đầu (1 và A), gốc toạ độ, bấm <b>Tạo khung lưới</b>. App tự vẽ lưới và vòng tên trục.</li>
+<li><b>Chọn cấu kiện</b> sẽ bắn (ô bên cạnh Điểm tiếp): <i>Bắn tâm</i>, <i>Ống OD…</i>, <i>Hộp B×H</i>, <i>Mặt phẳng</i>, kèm <b>offset gương</b> (mặc định 85 mm = tâm gương đến mặt cấu kiện). Lưu ý: khi đang bắn điểm K để định vị, app tự coi là bắn tâm, không cộng offset.</li>
+<li><b>Kiểm tra dung sai</b> (chip Dung sai trên thanh trên): vị trí ±13 mm, độ thẳng 1 mm/m (tối thiểu 3 mm), tối đa 10 mm. Chip <b>Offset</b> cạnh đó cho biết offset gương đang dùng (bấm để đổi).</li>
+</ol>
+<h3>Chọn điểm K thế nào cho tốt</h3>
+<table>
+<tr><th style="width:42mm">Nguyên tắc</th><th>Lý do</th></tr>
+<tr><td>Đặt K ở <b>góc ngoài cùng</b> của khu vực đo</td><td>Sai số góc xoay nhân với khoảng cách. K càng xa nhau, góc xoay càng chuẩn, điểm ở giữa càng ít bị ảnh hưởng.</td></tr>
+<tr><td>K là điểm <b>rõ, chắc chắn</b></td><td>Mốc khống chế, giao trục đã đánh dấu sơn, tâm bulông neo… Sai ở K làm lệch cả khung.</td></tr>
+<tr><td>Bắn K bằng gương <b>đặt đúng tâm</b></td><td>Định vị coi điểm bắn K là chính xác điểm thiết kế.</td></tr>
+<tr><td>Dùng <b>4 Point khi có thể</b></td><td>4 điểm cho phép app tính sai số dư (RMS) để tự kiểm tra; 2 điểm thì không có số thừa.</td></tr>
+</table>
+</section>
+
+<!-- ============ 5. Reference Line ============ -->
+<section class="sec">
+<h2>5. Reference Line (định vị 2 điểm)</h2>
+<h3>Các bước thao tác</h3>
+<ol class="steps">
+<li>Rail → <b>Reference Line</b>. Bảng định vị hiện ra với 2 dòng K1, K2.</li>
+<li>Với mỗi K: bấm <b>Chọn</b> rồi bấm vào điểm trên bản vẽ (app tự bắt giao trục / đỉnh trong 12 px), hoặc gõ thẳng X, Y bản vẽ.</li>
+<li>Ra hiện trường bắn <b>đúng điểm K1</b>, rồi <b>K2</b>. App tự gán phát bắn kế tiếp vào K còn trống (thông báo "Đã gán P1 → K1. Bắn tiếp điểm K2").</li>
+<li>Bắn đủ 2 điểm là app tự tính và áp dụng. Nếu sửa X/Y sau đó, bấm <b>Tính &amp; áp dụng</b>.</li>
+<li>Đọc dòng kết quả, ví dụ: <code>Đã định vị Reference Line · xoay 25°14′08″ · k=1.000000 · RMS 1.2 mm · cao độ chuẩn Z=0 tại K1 (H 15.300) · chênh cạnh K1–K2: 2.4 mm</code>.</li>
+</ol>
+<h3>Nguyên lý</h3>
+<div class="two">
+<div>
+<p>Với 2 điểm, app tính:</p>
+<ul>
+<li><b>Góc xoay θ</b> = hướng K1→K2 trên bản vẽ trừ hướng K1→K2 đo được.</li>
+<li><b>Độ dời</b> sao cho trọng tâm hai điểm đo trùng trọng tâm hai điểm bản vẽ.</li>
+<li><b>Tỉ lệ k = 1</b> (giữ tỉ lệ).</li>
+</ul>
+<p>Vì giữ k = 1, nếu khoảng cách đo K1–K2 khác khoảng cách bản vẽ thì phần chênh được <b>chia đều hai đầu</b>. Ví dụ chênh 2.4 mm → mỗi K còn lệch dư 1.2 mm theo phương K1–K2. App ghi rõ "chênh cạnh K1–K2" để anh tự đánh giá: chênh lớn nghĩa là bắn nhầm điểm, gương lệch tâm hoặc bản vẽ sai kích thước.</p>
+</div>
+<svg viewBox="0 0 340 250" font-family="Inter, sans-serif" font-size="11">
+  <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <line x1="50" y1="200" x2="290" y2="60" stroke="#1f5fbf" stroke-width="2"/>
+  <line x1="62" y1="214" x2="296" y2="76" stroke="#d4570f" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <g fill="#1f5fbf"><circle cx="50" cy="200" r="5"/><circle cx="290" cy="60" r="5"/></g>
+  <g fill="none" stroke="#d4570f" stroke-width="2"><path d="M62 206L54 220H70z"/><path d="M296 68L288 82H304z"/></g>
+  <text x="20" y="190" fill="#1f5fbf" font-weight="700">K1 bản vẽ</text><text x="262" y="48" fill="#1f5fbf" font-weight="700">K2 bản vẽ</text>
+  <text x="78" y="238" fill="#d4570f">K1 đo</text><text x="300" y="98" fill="#d4570f">K2 đo</text>
+  <g color="#7b2fb5" stroke="#7b2fb5" stroke-width="1.3"><path d="M150 160 A 60 60 0 0 1 160 132" fill="none" marker-end="url(#a5)"/></g>
+  <text x="96" y="140" fill="#7b2fb5">xoay θ</text>
+  <text x="120" y="246" fill="#56616c">xoay + dời: cam trùng xanh</text>
+</svg>
+</div>
+<h3>Cao độ chuẩn khi định vị Reference Line</h3>
+<p>App lấy <b>cao độ đo tại K1 làm Z = 0</b> (nếu K1 không có cao độ thì lấy K2). Mọi điểm đo sau đó có Z = H − H<sub>K1</sub>. ΔZ được tính so với cao độ thiết kế: ô <b>Cao độ TK</b> (Tuỳ chỉnh → Độ lệch) nếu anh nhập; để trống thì app lấy cao độ tầng gần nhất khi bản vẽ có thông tin tầng (khung lưới trục tự tạo, K3D), không có thì không tính ΔZ.</p>
+<div class="box warn"><b class="t">Hạn chế của Reference Line</b>2 điểm vừa đủ để tính xoay và dời, <b>không có số thừa để kiểm tra</b>. Nếu bắn nhầm một K, app vẫn "định vị được" nhưng cả khung bị xoay sai. Dấu hiệu duy nhất là <b>chênh cạnh K1–K2</b> lớn. Nên kiểm tra thêm bằng cách bắn một giao trục thứ ba và xem độ lệch của nó.</div>
+</section>
+
+<!-- ============ 6. 4 Point ============ -->
+<section class="sec">
+<h2>6. Định vị 4 điểm (4 Point) và 4 Point tâm</h2>
+<h3>4 Point theo bản vẽ – các bước</h3>
+<ol class="steps">
+<li>Rail → <b>Định vị 4 Point</b>. Bảng có 4 dòng K1–K4.</li>
+<li>Chọn 4 điểm trên bản vẽ (thường 4 góc ngoài cùng của khung), hoặc gõ X, Y.</li>
+<li>Bắn lần lượt K1 → K4 theo đúng thứ tự trong bảng.</li>
+<li>Đủ 4 điểm, app tự tính. Mỗi dòng K hiện <b>sai số dư</b> dx, dy của riêng K đó, dòng kết quả hiện <b>RMS</b>.</li>
+<li>Nếu một K có sai số dư lớn hẳn các K khác: bắn lại điểm đó, rồi ở dòng K tương ứng chọn lại điểm bắn mới trong ô <b>Điểm bắn</b> và bấm <b>Tính &amp; áp dụng</b>. Ô này cũng dùng để sửa khi lỡ bắn sai thứ tự.</li>
+</ol>
+<h3>Nguyên lý: bình sai bình phương nhỏ nhất</h3>
+<p>Với 4 điểm, có nhiều phương trình hơn ẩn số, nên app tìm θ, c, d sao cho <b>tổng bình phương sai số dư nhỏ nhất</b>. Cách tính (Helmert theo trọng tâm):</p>
+<ol>
+<li>Tính trọng tâm điểm đo (Ē, N̄) và trọng tâm điểm bản vẽ (X̄, Ȳ).</li>
+<li>Đưa mọi điểm về trọng tâm: u = E − Ē, v = N − N̄, x = X − X̄, y = Y − Ȳ.</li>
+<li>Cộng dồn: A = Σ(u·x + v·y), B = Σ(u·y − v·x) → <b>θ = atan2(B, A)</b>.</li>
+<li>Độ dời c, d để trọng tâm đo trùng trọng tâm bản vẽ.</li>
+<li>Sai số dư từng K = toạ độ K đã biến đổi − toạ độ K bản vẽ; <b>RMS</b> = √(Σd² / n).</li>
+</ol>
+<div class="two">
+<svg viewBox="0 0 330 230" font-family="Inter, sans-serif" font-size="11">
+  <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c0261e"/></marker></defs>
+  <rect x="50" y="40" width="230" height="150" fill="none" stroke="#1f5fbf" stroke-width="2"/>
+  <line x1="50" y1="40" x2="280" y2="190" stroke="#7b2fb5" stroke-width="1" stroke-dasharray="4 3"/><line x1="280" y1="40" x2="50" y2="190" stroke="#7b2fb5" stroke-width="1" stroke-dasharray="4 3"/>
+  <circle cx="165" cy="115" r="4" fill="#7b2fb5"/><text x="172" y="112" fill="#7b2fb5">trọng tâm</text>
+  <g stroke="#c0261e" stroke-width="1.6" marker-end="url(#a6)"><line x1="50" y1="40" x2="62" y2="34"/><line x1="280" y1="40" x2="276" y2="52"/><line x1="280" y1="190" x2="268" y2="196"/><line x1="50" y1="190" x2="56" y2="180"/></g>
+  <g fill="#d4570f"><path d="M50 32L43 45H57z"/><path d="M280 32L273 45H287z"/><path d="M280 182L273 195H287z"/><path d="M50 182L43 195H57z"/></g>
+  <text x="18" y="30" font-weight="700" fill="#d4570f">K1</text><text x="290" y="30" font-weight="700" fill="#d4570f">K2</text><text x="290" y="212" font-weight="700" fill="#d4570f">K3</text><text x="18" y="212" font-weight="700" fill="#d4570f">K4</text>
+  <text x="80" y="226" fill="#56616c">mũi tên đỏ = sai số dư (phóng đại)</text>
+</svg>
+<div>
+<p><b>Ý nghĩa sai số dư:</b> sau khi xoay dời tốt nhất, mỗi K còn lệch bao nhiêu so với bản vẽ. Từ 1.16.3, độ lệch này cũng hiện ngay trên bản vẽ tại K1–K4 (có thể tắt trong Tuỳ chỉnh → Độ lệch → Điểm mốc K).</p>
+<table>
+<tr><th>RMS</th><th>Đánh giá gợi ý</th></tr>
+<tr><td>&lt; 3 mm</td><td>Tốt, dùng được cho kiểm tra kết cấu thép</td></tr>
+<tr><td>3 – 5 mm</td><td>Chấp nhận, nên xem K nào lệch nhiều nhất</td></tr>
+<tr><td>&gt; 5 mm</td><td>Kiểm tra lại: bắn nhầm điểm, gương lệch, K bị xê dịch</td></tr>
+</table>
+</div>
+</div>
+<p><b>Cao độ chuẩn khi định vị 4 Point:</b> Z<sub>0</sub> = <b>trung bình cao độ đo của 4 điểm K</b> (hoặc của các K có cao độ). Cách này giảm ảnh hưởng của một mốc bị lún hay bắn sai cao độ.</p>
+<h3>Chế độ 4 Point tâm (không cần toạ độ bản vẽ)</h3>
+<p>Dùng khi chỉ có 4 điểm hiện trường (ví dụ 4 bulông, 4 chân cột) và muốn dựng hệ toạ độ ở <b>tâm</b> của chúng:</p>
+<ol>
+<li>App tìm cách ghép 4 điểm thành <b>2 cạnh ngắn nhất</b> (cạnh 1, cạnh 2).</li>
+<li>Lấy trung điểm M1 của cạnh 1 và M2 của cạnh 2, nối thành <b>đường 3</b>.</li>
+<li><b>Gốc (0, 0, 0)</b> = trung điểm đường 3, tại cao độ trung bình 4 điểm. <b>Trục X</b> theo đường 3 (có nút đảo chiều và xoay thêm ±90°).</li>
+</ol>
+</section>
+
+<!-- ============ 7. UCS / GIAO HỘI ============ -->
+<section class="sec">
+<h2>7. Cách khác: giao hội nghịch</h2>
+<h3>Giao hội nghịch (rail → Giao hội)</h3>
+<p>Dùng khi đặt máy tự do (không đặt trên mốc). Nhập ≥ 3 mốc có toạ độ trong lưới công trình, bắn lần lượt các mốc. App tính <b>toạ độ trạm</b>, <b>góc định hướng</b> và <b>cao độ trạm</b> theo lưới mới, hiện sai số của từng mốc. Mốc sai lớn vẫn hiện, không tự loại; anh tự bỏ tích nếu muốn. Sau giao hội, điểm đo đã ở hệ công trình nên thường không cần định vị thêm.</p>
+<table>
+<tr><th style="width:36mm">Cách</th><th>Khi nào dùng</th><th style="width:40mm">Kiểm tra được sai số?</th></tr>
+<tr><td><b>Reference Line</b></td><td>Nhanh, có 2 mốc rõ ở xa nhau</td><td>Chỉ có chênh cạnh K1–K2</td></tr>
+<tr><td><b>4 Point theo bản vẽ</b></td><td>Cách khuyên dùng cho kiểm tra khung</td><td>Có: sai số dư từng K, RMS</td></tr>
+<tr><td><b>4 Point tâm</b></td><td>Chỉ có 4 điểm hiện trường, cần hệ tại tâm</td><td>Không (tự dựng hệ)</td></tr>
+<tr><td><b>Giao hội</b></td><td>Máy đặt tự do, có ≥ 3 mốc lưới</td><td>Có: sai số từng mốc</td></tr>
+</table>
+</section>
+
+<!-- ============ 8. ĐỘ LỆCH ============ -->
+<section class="sec">
+<h2>8. Nguyên lý tính độ lệch</h2>
+<h3>Bước 1 – Quy điểm gương về tâm cấu kiện</h3>
+<div class="two">
+<div>
+<p>Gương đặt sát mặt cấu kiện, tâm gương cách mặt cấu kiện <b>offset</b> (mặc định 85 mm). Điểm đo vì vậy nằm ngoài tâm một đoạn:</p>
+<table>
+<tr><th>Cấu kiện</th><th>Đoạn dời về tâm</th></tr>
+<tr><td>Bắn tâm</td><td>0</td></tr>
+<tr><td>Ống OD</td><td>OD/2 + offset</td></tr>
+<tr><td>Hộp B×H</td><td>B/2 hoặc H/2 (theo phía bắn) + offset</td></tr>
+<tr><td>Mặt phẳng</td><td>offset</td></tr>
+</table>
+<p>Hướng dời: <b>về phía tâm khung thiết kế</b> (sau khi đã định vị). Tuỳ chọn khác: dời theo tia ngắm, ra xa trạm máy. Ví dụ ống OD406, gương 85 mm: dời 203 + 85 = <b>288 mm</b>.</p>
+</div>
+<svg viewBox="0 0 320 240" font-family="Inter, sans-serif" font-size="11">
+  <defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <circle cx="140" cy="120" r="80" fill="#eef1f4" stroke="#14191f" stroke-width="1.6"/>
+  <line x1="40" y1="120" x2="300" y2="120" stroke="#c0261e" stroke-dasharray="10 3 2 3"/><line x1="140" y1="20" x2="140" y2="225" stroke="#c0261e" stroke-dasharray="10 3 2 3"/>
+  <circle cx="254" cy="120" r="9" fill="#fff" stroke="#d4570f" stroke-width="2"/><circle cx="254" cy="120" r="2.5" fill="#d4570f"/>
+  <text x="240" y="100" fill="#d4570f" font-weight="700">gương</text>
+  <g color="#1e7a35" stroke="#1e7a35" stroke-width="1.6"><line x1="254" y1="150" x2="144" y2="150" marker-end="url(#a8)"/></g>
+  <text x="160" y="168" fill="#1e7a35">dời OD/2 + offset</text>
+  <line x1="220" y1="190" x2="254" y2="190" stroke="#14191f"/><text x="216" y="205" fill="#14191f">offset 85</text>
+  <text x="60" y="40" fill="#14191f">ống OD406</text>
+  <circle cx="140" cy="120" r="3" fill="#14191f"/><text x="100" y="112" fill="#14191f">tâm</text>
+</svg>
+</div>
+<h3>Bước 2 – Tìm điểm thiết kế để so</h3>
+<ul>
+<li>Nếu trong phạm vi <b>Bắt đỉnh trong</b> (mặc định 0,5 m) có <b>giao trục</b> (hoặc tâm cột trên trục) → so với giao trục đó. Độ lệch có cả ΔX và ΔY.</li>
+<li>Nếu không → lấy <b>chân vuông góc</b> xuống đường trục gần nhất. Độ lệch là khoảng cách tới trục.</li>
+<li>Nếu điểm cách mọi trục xa hơn <b>Tìm trục trong</b> (mặc định 1 m) → không gán, coi là điểm chi tiết.</li>
+</ul>
+<h3>Bước 3 – Tính số</h3>
+<div class="f">ΔX = X<sub>tâm đo</sub> − X<sub>thiết kế</sub> &nbsp;&nbsp; ΔY = Y<sub>tâm đo</sub> − Y<sub>thiết kế</sub> &nbsp;&nbsp; ΔZ = (H − Z<sub>0</sub>) − Z<sub>thiết kế</sub></div>
+<div class="two">
+<svg viewBox="0 0 300 200" font-family="Inter, sans-serif" font-size="13">
+  <defs><marker id="g8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1e9e3e"/></marker></defs>
+  <line x1="30" y1="110" x2="280" y2="110" stroke="#c0261e" stroke-dasharray="12 3 2 3"/><line x1="130" y1="15" x2="130" y2="190" stroke="#c0261e" stroke-dasharray="12 3 2 3"/>
+  <g stroke="#1e9e3e" stroke-width="2.4" marker-end="url(#g8)"><line x1="130" y1="110" x2="196" y2="110"/><line x1="130" y1="110" x2="130" y2="44"/></g>
+  <text x="202" y="104" fill="#1e9e3e" font-weight="600">12</text>
+  <g><text x="138" y="52" fill="#1e9e3e" font-weight="600">15</text>
+  <path d="M136 46a8 8 0 0 1 6-12a8 8 0 0 1 12 0a8 8 0 0 1 8 10a8 8 0 0 1-4 12a8 8 0 0 1-12 2a8 8 0 0 1-10-12z" fill="none" stroke="#c0261e" stroke-width="1.4"/></g>
+  <circle cx="98" cy="142" r="15" fill="#fff" stroke="#c0261e" stroke-width="1.6"/><text x="98" y="147" fill="#c0261e" text-anchor="middle" font-size="12">+4</text>
+  <circle cx="130" cy="110" r="3.5" fill="#14191f"/>
+  <text x="20" y="190" fill="#56616c" font-size="11">ΔX +12 · ΔY +15 (vượt 13 → mây) · ΔZ +4</text>
+</svg>
+<div>
+<p><b>Cách đọc ký hiệu DIM PRO trên bản vẽ:</b></p>
+<ul>
+<li><b>Mũi tên xanh lá</b> chỉ hướng lệch, con số là trị tuyệt đối mm.</li>
+<li><b>Vòng tròn đỏ</b> ghi ΔZ có dấu (+ cao hơn, − thấp hơn thiết kế).</li>
+<li><b>Đám mây đỏ</b> khoanh đúng con số vượt dung sai.</li>
+<li><b>Tam giác cam</b> là điểm mốc K.</li>
+<li>Điểm vừa bắn có vòng vàng.</li>
+</ul>
+</div>
+</div>
+<div class="box warn"><b class="t">Cảnh báo offset tự động</b>Nếu tổng lệch lớn bất thường mà gần đúng bằng bán kính cấu kiện + offset, app báo "có thể chưa chọn cấu kiện cho điểm này". Đây thường là lỗi quên đổi ô cấu kiện trước khi bắn.</div>
+</section>
+
+<!-- ============ 9. DUNG SAI ============ -->
+<section class="sec">
+<h2>9. Dung sai vị trí và độ thẳng trục</h2>
+<h3>Dung sai vị trí (mặc định ±13 mm)</h3>
+<p>Xét <b>từng con số</b> ΔX, ΔY, ΔZ sau khi làm tròn mm. Số nào lớn hơn 13 thì khoanh mây số đó. Điểm chỉ <b>Đạt</b> khi cả ba số đều ≤ 13 mm. Ví dụ ΔX 12, ΔY 15, ΔZ 4 → chỉ số 15 bị khoanh, điểm "Vượt".</p>
+<h3>Dung sai độ thẳng (mặc định 1 mm/m, tối thiểu 3 mm, tối đa 10 mm)</h3>
+<p>Cho phép theo chiều dài L: <b>A = min(10 mm, max(3 mm, 1 mm × L(m)))</b>. Khoảng đầu tiên tính từ 3 m = 3 mm (đoạn ngắn hơn 3 m vẫn được 3 mm), sau đó cứ 1 m thêm 1 mm: 4 m → 4 mm, 6 m → 6 mm, từ 10 m trở lên → 10 mm. Ba con số này sửa được trong Cài đặt độ lệch.</p>
+<p>App gom các điểm đã gán vào giao trục thành từng <b>tuyến</b>: tuyến ngang (trục A, B, C…) xét <b>ΔY</b>; tuyến dọc (trục 1, 2, 3…) xét <b>ΔX</b>. Mỗi tuyến kiểm tra 2 điều:</p>
+<table>
+<tr><th style="width:38mm">Kiểm tra</th><th>Cách tính</th><th style="width:44mm">Cho phép</th></tr>
+<tr><td><b>Gãy</b> giữa 2 điểm kề nhau</td><td>|e<sub>i+1</sub> − e<sub>i</sub>|, với e là độ lệch ngang của từng điểm</td><td>A(khoảng cách). Nhịp 2 m → 3 mm; nhịp 6 m → 6 mm</td></tr>
+<tr><td><b>Thẳng toàn tuyến</b></td><td>Lệch lớn nhất so với đường nối điểm đầu – điểm cuối tuyến</td><td>A(chiều dài tuyến), tối đa 10 mm</td></tr>
+</table>
+<figure>
+<svg viewBox="0 0 700 190" font-family="Inter, sans-serif" font-size="12">
+  <line x1="60" y1="110" x2="660" y2="110" stroke="#c0261e" stroke-dasharray="12 3 2 3"/>
+  <text x="20" y="114" fill="#c0261e" font-weight="700">A</text>
+  <line x1="100" y1="110" x2="620" y2="104" stroke="#56616c" stroke-dasharray="5 4"/>
+  <path d="M100 110L273 82L447 58L620 104" fill="none" stroke="#1e7a35" stroke-width="2"/>
+  <line x1="273" y1="82" x2="447" y2="58" stroke="#c0261e" stroke-width="10" stroke-opacity=".25" stroke-linecap="round"/>
+  <line x1="447" y1="58" x2="620" y2="104" stroke="#c0261e" stroke-width="10" stroke-opacity=".25" stroke-linecap="round"/>
+  <g fill="#14191f"><circle cx="100" cy="110" r="4"/><circle cx="273" cy="82" r="4"/><circle cx="447" cy="58" r="4"/><circle cx="620" cy="104" r="4"/></g>
+  <g text-anchor="middle" fill="#1e7a35" font-weight="600"><text x="100" y="134">0</text><text x="273" y="72">7</text><text x="447" y="48">13</text><text x="620" y="128">−2</text></g>
+  <g text-anchor="middle" fill="#56616c" font-size="11"><text x="186" y="160">6 m · gãy 7 &gt; 6</text><text x="360" y="160">6 m · gãy 6 = 6</text><text x="534" y="160">6 m · gãy 15 &gt; 6</text></g>
+  <rect x="540" y="20" width="110" height="24" fill="#fff" stroke="#c0261e"/><text x="595" y="37" text-anchor="middle" fill="#c0261e" font-weight="600">Gãy 15&gt;6</text>
+  <text x="60" y="184" fill="#56616c" font-size="11">Ví dụ dãy độ lệch 0, 7, 13, −2 mm (phóng đại theo phương đứng). Đoạn gãy vượt được tô đỏ mờ, nhãn ở cuối tuyến báo chỗ tệ nhất.</text>
+</svg>
+<figcaption>Hình 3. Kiểm tra độ thẳng một tuyến trục 4 điểm, nhịp 6 m.</figcaption>
+</figure>
+<p>Trên bản vẽ, cuối mỗi tuyến có nhãn <span class="tag" style="color:#1e7a35">Thẳng 3/10</span> (lệch 3 mm, cho phép 10 mm) hoặc <span class="tag" style="color:#c0261e">Gãy 15&gt;6</span>. Báo cáo PDF có bảng <b>Độ thẳng trục</b> ghi tên trục, số điểm, chiều dài, hai mức kiểm tra và kết quả. Các mức 13 / 3 / 10 sửa trong Tuỳ chỉnh → Độ lệch.</p>
+</section>
+
+<!-- ============ 10. KÍCH THƯỚC ============ -->
+<section class="sec">
+<h2>10. Kích thước hoàn công và đường chéo</h2>
+<p>Từ các điểm đã gán vào giao trục, app dựng lại lưới hàng × cột và ghi kích thước ở <b>bốn phía</b>:</p>
+<ul>
+<li>Mỗi phía lấy <b>hàng / cột ngoài cùng có ≥ 2 điểm</b>; trục biên thiếu điểm thì lùi vào trục kế bên.</li>
+<li>Ghi từng nhịp và tổng: dòng trên <span style="color:#1e7a35;font-weight:600">đo/±sai</span> (xanh lá), dòng dưới <span style="color:#1f5fbf;font-weight:600">[thiết kế]</span> (xanh dương). Ví dụ <span class="mono" style="color:#1e7a35">6004/+4</span> <span class="mono" style="color:#1f5fbf">[6000]</span>: nhịp đo 6004 mm, dài hơn thiết kế 4 mm.</li>
+<li>Kích thước đo tính giữa <b>tâm đã quy</b> của hai điểm, theo đúng phương trục (X cho chuỗi ngang, Y cho chuỗi dọc).</li>
+<li><b>Hai đường chéo</b> nối 4 góc lưới, có mũi tên 2 đầu, số ghi ngoài góc trên phần kéo dài nét đứt. Chênh hai đường chéo cho biết khung bị xiên (không vuông).</li>
+</ul>
+<figure>
+<svg viewBox="0 0 700 270" font-family="Inter, sans-serif" font-size="12">
+  <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7b2fb5"/></marker></defs>
+  <g stroke="#c0261e" stroke-dasharray="12 3 2 3"><line x1="200" y1="60" x2="200" y2="230"/><line x1="350" y1="60" x2="350" y2="230"/><line x1="500" y1="60" x2="500" y2="230"/>
+    <line x1="180" y1="80" x2="520" y2="80"/><line x1="180" y1="210" x2="520" y2="210"/></g>
+  <line x1="200" y1="80" x2="500" y2="210" stroke="#7b2fb5" stroke-width="1.4" marker-start="url(#pa)" marker-end="url(#pa)"/>
+  <line x1="500" y1="80" x2="200" y2="210" stroke="#7b2fb5" stroke-width="1.4" marker-start="url(#pa)" marker-end="url(#pa)"/>
+  <line x1="200" y1="80" x2="140" y2="54" stroke="#7b2fb5" stroke-dasharray="4 4"/><line x1="500" y1="80" x2="560" y2="54" stroke="#7b2fb5" stroke-dasharray="4 4"/>
+  <text x="136" y="46" text-anchor="end" fill="#1e7a35" font-weight="700">13414/+5</text><text x="136" y="62" text-anchor="end" fill="#1f5fbf">[13409]</text>
+  <text x="564" y="46" fill="#1e7a35" font-weight="700">13406/−3</text><text x="564" y="62" fill="#1f5fbf">[13409]</text>
+  <g stroke="#1f5fbf"><line x1="200" y1="30" x2="500" y2="30"/><line x1="350" y1="25" x2="350" y2="35"/><line x1="200" y1="25" x2="200" y2="35"/><line x1="500" y1="25" x2="500" y2="35"/></g>
+  <g text-anchor="middle"><text x="275" y="24" fill="#1e7a35">6004/+4</text><text x="275" y="46" fill="#1f5fbf">[6000]</text><text x="425" y="24" fill="#1e7a35">5998/−2</text><text x="425" y="46" fill="#1f5fbf">[6000]</text></g>
+  <g fill="#d4570f"><path d="M200 72L193 85H207z"/><path d="M500 72L493 85H507z"/><path d="M200 202L193 215H207z"/><path d="M500 202L493 215H507z"/></g>
+  <text x="200" y="255" fill="#56616c" font-size="11">Chênh 2 đường chéo = 8 mm → khung lệch vuông nhẹ</text>
+</svg>
+<figcaption>Hình 4. Chuỗi kích thước và đường chéo kiểm tra (số minh hoạ).</figcaption>
+</figure>
+<p><b>Điểm chỉ bắt vuông góc về 1 trục</b> (ví dụ một dãy điểm trên tuyến cột chỉ xét ΔY so với các trục hàng): app vẫn ghép thành chuỗi kích thước theo phương đo được, gồm <b>từng khoang</b> (khoảng cách giữa 2 trục kề nhau) và <b>tổng thể</b> (điểm đầu → điểm cuối). Các điểm cách nhau ≤ 0,6 m theo phương còn lại được coi là cùng một tuyến. Chuỗi đặt ở phía mép gần tuyến đó.</p>
+</section>
+
+<!-- ============ 11. BÁO CÁO / JOB / ĐIỆN THOẠI ============ -->
+<section class="sec">
+<h2>11. Báo cáo, Job, Hoàn tác và điện thoại</h2>
+<h3>Báo cáo và xuất file (rail → Báo cáo, Xuất CSV)</h3>
+<table>
+<tr><th style="width:30mm">File</th><th>Nội dung</th></tr>
+<tr><td>PDF</td><td>Trang 1: mặt bằng kiểu DIM PRO (lưới, độ lệch, mây, kích thước, đường chéo, độ thẳng), thông tin dự án, dung sai, thống kê. Trang sau: bảng toạ độ thiết kế / thực tế / độ lệch, bảng độ thẳng trục, ô ký.</td></tr>
+<tr><td>DXF hoàn công</td><td>Mở trong AutoCAD, tách layer: <code>LECH_DAT</code>, <code>LECH_Z</code>, <code>MAY_VUOT</code>, <code>KT_DO</code>, <code>KT_THIETKE</code>, <code>KT_DUONG</code>, <code>DUONG_CHEO</code>, <code>DO_THANG</code>, <code>TEN_DIEM</code>…</td></tr>
+<tr><td>CSV, GSI</td><td>Danh sách điểm để đưa sang Excel hoặc nạp lại vào máy.</td></tr>
+</table>
+<p>Ô <b>Ẩn tên</b> trên rail ẩn tên điểm bắn trên màn hình, PDF và DXF cho bản vẽ gọn; tên mốc K vẫn giữ.</p>
+<h3>Job mới và Mở job</h3>
+<ul>
+<li><b>Job mới</b> (bấm 2 lần): app <b>sao lưu</b> toàn bộ job hiện tại (điểm, định vị, cài đặt, toạ độ trạm, bản vẽ) vào <code>Tài liệu\Dimensional Control Pro\Job\Job_ngày_giờ.json</code>, rồi xoá trắng điểm, định vị, bản vẽ, toạ độ trạm. Các tuỳ chọn như dung sai, giao diện, cổng kết nối giữ nguyên.</li>
+<li><b>Mở job</b>: chọn file job đã lưu, app khôi phục cả bản vẽ đi kèm.</li>
+</ul>
+<h3>Hoàn tác (Ctrl+Z)</h3>
+<p>Mỗi lần app lưu điểm, định vị hoặc cài đặt độ lệch là một bước. Ô <b>Hoàn tác</b> hay <b>Ctrl+Z</b> lùi một bước (tối đa 60 bước): bỏ điểm vừa bắn nhầm, quay lại định vị trước, trả cài đặt cũ. Khi bỏ điểm vừa bắn, ô Điểm tiếp cũng lùi lại tên đó. Hoàn tác không khôi phục bản vẽ hay job đã xoá (dùng Mở job).</p>
+<h3>Trang chủ và màn hình lớn (1.18)</h3>
+<ul>
+<li>Ô <b>Trang chủ</b> trên đầu rail mở trang ô icon lớn, chia 5 tab theo thứ tự làm việc: <b>① Nhập dữ liệu</b> (nối máy, đo, nạp bản vẽ / GSI / ảnh), <b>② Thiết lập toạ độ</b> (Reference Line, 4 Point, giao hội nghịch, UCS), <b>③ Kết quả</b> (mặt bằng sai số, số liệu, độ thẳng, kích thước), <b>④ Báo cáo &amp; Xuất</b> (PDF, thông tin báo cáo, DXF, GSI, Excel, CSV) và <b>⑤ Cài đặt</b>. Tên tab có nhãn trạng thái (số điểm, RMS, số điểm vượt). Mở Trang chủ lần đầu: job trống vào tab ①, đã có điểm chưa định vị vào ②, đã định vị vào ③. Bấm ô nào là mở đúng chức năng đó. Bấm lại nút Trang chủ để đóng.</li>
+<li>Các màn hình lớn phủ toàn màn hình, bấm × hoặc Esc để về giao diện chính: <b>Mặt bằng sai số</b> (ẩn hết thanh công cụ, bản vẽ vừa khung), <b>Số liệu điểm đo</b>, <b>Toạ độ trước / sau xét trục</b>, <b>Độ thẳng trục</b> (biểu đồ từng tuyến).</li>
+<li>Khi chọn điểm K: app <b>ưu tiên tuyệt đối giao điểm đường trục</b> (vùng bắt rộng hơn khi dùng ngón tay). Rê ngón tay thì <b>kính lúp ×2 / ×3</b> hiện ở góc trên trái, nhấc tay là chốt điểm. Hai ngón để zoom bản vẽ.</li>
+</ul>
+<h3>Bấm đo từ xa – Remote (1.22)</h3>
+<ul>
+<li><b>Điện thoại làm remote:</b> bật Đồng bộ điện thoại, quét mã QR. Dưới đáy trang điện thoại có nút tròn <b>ĐO &amp; GHI</b> (như nút chụp ảnh) và ô <b>Điểm tiếp theo</b> với nút − / +. Bấm nút: máy tính bảng ra lệnh TS09 đo và ghi điểm, kết quả hiện ngay trên điện thoại (rung, âm báo nếu bật). Đứng ở gương vẫn bấm được.</li>
+<li>Chỉ điện thoại quét đúng mã QR (đường dẫn có khoá <i>?k=</i>) mới bấm được; mỗi lần bật đồng bộ là một khoá mới. Máy tính bảng chưa nối TS09 thì nút xám và báo lý do.</li>
+<li><b>Nút remote chụp ảnh Bluetooth</b> (remote selfie loại rẻ): ghép Bluetooth với máy tính bảng như bàn phím; nút bấm (tăng/giảm âm lượng) = Đo &amp; Ghi. Hai lần bấm cách nhau tối thiểu 0,9 giây.</li>
+<li>Tắt / bật hai kiểu remote trong <b>Bật / tắt tính năng</b> → Đo &amp; máy.</li>
+</ul>
+<h3>Bổ sung trong 1.21.1</h3>
+<ul>
+<li>Tiêu đề báo cáo đổi thành <b>BÁO CÁO KIỂM TRA KÍCH THƯỚC</b>.</li>
+<li><b>Chống chồng chữ</b> khi khung dày điểm, nhịp ngắn: số ΔX/ΔY và vòng ΔZ tự chọn chỗ trống quanh mũi tên, không đè lên số, mây, mũi tên hay tên của điểm khác; mây gọn hơn. Chuỗi kích thước đặt ra ngoài tầm mũi tên; nhịp quá ngắn thì số được xếp <b>so le hai tầng</b>. Áp dụng cho màn hình, PDF và DXF.</li>
+<li>Trên màn hình, khi thu nhỏ khung (nhịp ngắn hơn ký hiệu) ký hiệu độ lệch tự nhỏ lại tới 50% cho dễ nhìn tổng thể; phóng to lại là về cỡ đầy đủ. PDF / DXF luôn theo cỡ đã đặt.</li>
+</ul>
+<h3>Bổ sung trong 1.21</h3>
+<ul>
+<li><b>Sơ đồ hướng lệch</b> (bảng Điểm mới nhất): giao hai đường E–N là tâm thiết kế (giao trục, hoặc chân vuông góc gần nhất). Chấm tròn là điểm đo, cho thấy lệch trái/phải, lên/xuống; 3 vòng nét đứt 5 · 10 · 15 mm (tỉ lệ cố định), vòng xanh liền là dung sai. Lệch quá 15 mm thì chấm thành mũi tên ở mép vòng.</li>
+<li><b>4 Point:</b> chế độ 4P đổi tên thành 4 Point (4 Point tâm) ở mọi chỗ.</li>
+<li><b>Trạm máy trên mặt bằng:</b> hình máy toàn đạc (logo app) đặt tại toạ độ trạm, kèm tên trạm và tia ngắm nét đứt tới điểm vừa bắn. Toạ độ trạm lấy từ dòng trạm GSI (84/85/86), hoặc tính ngược từ điểm bắn có cả toạ độ và góc-cạnh, hoặc trạm nhập trong app (chế độ góc-cạnh). Chạm vào hình máy để xem E, N, H. Trạm không đưa vào báo cáo.</li>
+<li><b>Dữ liệu ảnh:</b> ô Dữ liệu ảnh (Trang chủ → Dự án). Chụp bằng camera máy tính bảng, chọn ảnh, hoặc kéo-thả ảnh vào cửa sổ. Mỗi ảnh có ghi chú, gắn với điểm đo, và ô <b>Báo cáo</b>. Điểm có ảnh hiện dấu máy ảnh trên mặt bằng – chạm để xem. Báo cáo PDF thêm trang <b>Ảnh hiện trường</b> (6 ảnh / trang, kèm tên điểm, độ lệch, ghi chú). Ảnh lưu và sao lưu cùng job.</li>
+<li><b>Bật / tắt tính năng</b> (Trang chủ → Cài đặt): công tắc cho trạm máy, tia ngắm, tên điểm, bản vẽ nền, dấu ảnh, độ lệch, mây, chuỗi kích thước, độ thẳng, sơ đồ hướng lệch, âm báo, kết nối lại, đánh số, bắt điểm, kính lúp, gợi ý điểm trùng / xa khung, trang ảnh PDF. Lựa chọn được lưu cho lần mở sau, không đổi khi tạo Job mới.</li>
+<li><b>Tuỳ chỉnh Trang chủ:</b> chọn ô nào hiện ở từng tab Trang chủ và nút nào hiện ở thanh trái (Trang chủ luôn hiện).</li>
+<li><b>Sửa điểm:</b> trong Số liệu điểm đo bấm ✎ (hoặc bấm đúp một dòng trong bảng điểm bên phải) để đổi tên, sửa E/N/H, bỏ khỏi báo cáo hoặc xoá điểm. Đổi tên tự cập nhật mốc K và ảnh gắn với điểm. Có hoàn tác.</li>
+<li><b>Xuất Excel:</b> nút Xuất Excel (Báo cáo, hoặc ô ở Trang chủ) tạo file .xlsx gồm sheet Độ lệch, Thông tin, Độ thẳng; số làm tròn sẵn, Đạt / Vượt tô màu.</li>
+<li><b>Mở job:</b> danh sách job đã lưu có ô tìm kiếm (dự án, hạng mục, bản vẽ, ngày) và xem trước số điểm, ảnh, bản vẽ; bấm hai lần để mở. Job đang mở được sao lưu tự động trước khi mở job khác. <b>Sao lưu tự động hằng ngày</b> vào Job\TuDong (giữ 20 bản mới nhất).</li>
+<li><b>Thư mục dữ liệu</b> đổi thành <i>Documents\Dimensional Control Pro</i>; dữ liệu trong thư mục cũ TS16 Live Plot được tự chuyển sang ở lần mở đầu tiên.</li>
+</ul>
+<h3>Bổ sung trong 1.20</h3>
+<ul>
+<li><b>Reference Line – cách chia sai số:</b> trong bảng định vị có ô <b>Sai số</b>. <i>K1 làm gốc</i> (mặc định): K1 trùng khít tuyệt đối, K2 chỉ lấy hướng trục, toàn bộ chênh K1–K2 dồn về K2. <i>Chia đều K1–K2</i>: khớp trung bình, chênh chia đôi cho hai đầu. Đổi lúc nào app cũng tính lại ngay.</li>
+<li><b>Nạp GSI – điểm trùng vị trí:</b> các điểm cách nhau ≤ 3 mm (sửa được) được gom nhóm, tô xanh; mỗi nhóm giữ điểm bắn sau cùng, các điểm còn lại bỏ chọn sẵn. Điểm sát điểm đã có trong app cũng được đánh dấu. Nút <b>Bỏ điểm trùng vị trí</b> lọc lại một lần.</li>
+<li><b>Cắt trục (Trim):</b> ô <b>Cắt trục</b> ở Trang chủ → Dự án, hoặc nút trong Khung lưới trục. Chạm vào đoạn trục thừa (đoạn sắp cắt hiện nét đứt đỏ): app cắt tới hai giao điểm gần nhất. Đoạn đã cắt không còn được bắt điểm, không dùng tính độ lệch. ↶ hoặc Ctrl+Z để hoàn tác, <b>Khôi phục tất cả</b> để trả lại toàn bộ trục.</li>
+<li><b>Tỷ lệ ký hiệu:</b> trong Hiển thị độ lệch, nút − / + đổi cỡ mũi tên, chữ số và vòng ΔZ mỗi lần 10% (0,5–3,0), áp dụng cho màn hình, PDF và DXF.</li>
+<li><b>Ký hiệu:</b> vòng ΔZ cùng một cỡ (bằng vòng "+3" nới 5%), số căn giữa tâm; đầu mũi tên to và nhọn hơn. Điểm chỉ bắt vuông góc về một trục chỉ hiện mũi tên vuông góc với trục; ô theo phương dọc trục để trống trong bảng và báo cáo.</li>
+<li><b>Điểm không đưa vào báo cáo:</b> trong Số liệu điểm đo, bỏ dấu cột <b>Báo cáo</b> (ví dụ mốc, trạm máy ở xa). Điểm vẫn giữ để định vị nhưng không vẽ, không tính khung khi xuất PDF, DXF. App tự gợi ý các điểm <b>xa khung</b> và có nút bỏ chúng khỏi báo cáo một lần.</li>
+<li><b>Job mới (1.20.1):</b> mở bảng nhập Dự án, Hạng mục (bắt buộc), Người đo, Người kiểm tra, Máy đo cho báo cáo. Bấm Tạo job mới: job cũ được sao lưu (tên file kèm tên dự án), rồi app xoá trắng điểm, định vị, bản vẽ, đoạn trục đã cắt, trạm máy, đóng mọi bảng và hiện các bước thiết lập. Tên job hiện trên thanh trạng thái.</li>
+<li><b>Mặt bằng báo cáo PDF (1.20.2):</b> app tính tỉ lệ theo khung trục và chừa lề cố định cho chuỗi kích thước, ô độ thẳng nên mặt bằng to gấp khoảng 2 lần trước. Mục <b>Tỉ lệ mặt bằng PDF</b> (Tuỳ chỉnh → Báo cáo): Tự động (tỉ lệ chẵn), Vừa khổ tối đa (tỉ lệ lẻ, to nhất), hoặc chọn 1:100 … 1:1000.</li>
+<li><b>Thanh nút trái</b> chỉ còn 7 nút hay dùng: Trang chủ, Đo, Hoàn tác, Vừa khung, Toàn màn hình, Ẩn tên, Sáng/Tối. Mọi chức năng khác vào từ Trang chủ.</li>
+<li><b>Khởi động:</b> màn hình chờ có logo và thanh phần trăm hiện ngay khi mở app.</li>
+</ul>
+<h3>Nạp file GSI từ máy toàn đạc (1.19)</h3>
+<ul>
+<li>Mở bằng ô <b>Nạp file GSI</b> (Trang chủ → Dự án hoặc Thiết bị), nút <b>Nạp file GSI…</b> trong Cài đặt toạ độ, hoặc <b>kéo-thả</b> file .gsi vào cửa sổ (thả .dxf / .dwg là mở bản vẽ). Chọn được nhiều file một lần; nhận cả GSI-8 và GSI-16.</li>
+<li>Dòng có toạ độ (WI 81/82/83) lấy nguyên toạ độ máy. Dòng chỉ có góc-cạnh (WI 21/22/31 hoặc 32/33) được tính theo trạm trong file (WI 84/85/86, chiều cao máy 88, gương 87); file không có trạm thì dùng trạm đang đặt trong app.</li>
+<li>Bảng xem trước liệt kê từng điểm, đánh dấu tên <b>trùng</b> với điểm đã có và tên <b>lặp</b> trong file. Bỏ chọn điểm không cần; chọn cách xử lý tên trùng: thêm tiếp, bỏ qua, hoặc thay điểm cũ.</li>
+<li><b>Gán mốc K bằng điểm trong file:</b> nếu đang mở Reference Line / 4 Point và đã chọn vị trí K trên bản vẽ, bảng xem trước có khung <b>Gán mốc</b>: mỗi K một ô chọn điểm (tự chọn điểm tên K1, K2… hoặc các điểm đầu file). Nạp xong app gán toạ độ cho K và tự tính định vị.</li>
+<li>Gán K bằng điểm đã có trên mặt bằng: trong bảng định vị, chọn tên điểm ở ô <b>Điểm bắn</b>, hoặc bấm nút <b>⌖</b> rồi chạm vào chấm điểm đo. Đủ K là app tự tính, không cần bấm Tính &amp; áp dụng.</li>
+<li>Bấm <b>Nạp</b>: các điểm được tính độ lệch, vẽ lên mặt bằng, gửi sang điện thoại. Cả lần nạp là <b>một bước hoàn tác</b> (Ctrl+Z bỏ toàn bộ).</li>
+</ul>
+<h3>Điện thoại đồng bộ</h3>
+<ol class="steps">
+<li>Máy tính và điện thoại cùng mạng Wi-Fi (hoặc điện thoại phát hotspot cho máy tính).</li>
+<li>Tuỳ chỉnh → mục <b>Điện thoại</b> → bật, quét mã QR.</li>
+<li>Tab <b>Kết quả</b>: điểm mới nhất chữ to, âm báo / rung khi vượt, danh sách điểm.</li>
+<li><b>Âm báo đồng bộ:</b> điện thoại kêu và rung cùng lúc, cùng kiểu với máy tính (1 tiếng cao = đạt, 2 tiếng trầm = vượt, còi 2 tông = cảnh báo, tiếng tách = điểm chưa so thiết kế). Mở trang lần đầu, chạm dải cam “Chạm vào đây để bật âm báo” một lần. Tắt âm trên máy tính thì điện thoại cũng im.</li>
+<li><b>4 Point mặc định là hình chữ nhật:</b> chọn K1→K2→K3→K4 đi vòng quanh, 4 góc vuông. Khi chọn K4, chạm gần góc thứ 4 là app tự bắt đúng góc chữ nhật. Nếu 4 mốc lệch khỏi hình chữ nhật, app báo và cho đặt lại K4 vào đúng góc. Gốc (0,0) báo cáo là tâm hình chữ nhật (giao 2 đường chéo), nên toạ độ thiết kế các K là ±nửa chiều dài, ±nửa chiều rộng.</li>
+<li><b>Quét QR không vào được:</b> máy có nhiều card mạng thì bấm nút mạng Wi-Fi đúng (hiện dưới địa chỉ) để đổi mã QR. Lần đầu Windows hỏi tường lửa, chọn Cho phép. Trang điện thoại tự nối lại khi Wi-Fi chập chờn hoặc mở lại màn hình.</li>
+<li>Tab <b>Mặt bằng</b>: lưới trục và tất cả điểm kiểu DIM PRO. Kéo 1 ngón di chuyển, chụm 2 ngón zoom, chạm 2 lần vừa khung. Nút ◎ bật/tắt tự chạy tới điểm vừa bắn.</li>
+</ol>
+</section>
+
+<!-- ============ 12. QUY TRÌNH ============ -->
+<section>
+<h2>Mới ở bản 1.37</h2>
+<ul>
+<li><b>1.50.0:</b> <li>Cấu kiện: thêm lại loại Ống (OD + offset gương → dời về tâm)</li><li>Xem trước PDF: chạm / bấm lần 1 = chọn rồi kéo dời, lần 2 = sửa chữ; tick ACC / REJ trực tiếp; mốc K có đánh giá Đạt / Vượt; bảng toạ độ in mét 3 số lẻ; bỏ mũi tên Y</li><li>Nút Màn đo ở mọi menu / bảng; bỏ ô Đo điểm, Toàn màn hình, Kích thước trong menu</li><li>Nội suy tâm: Quét chọn / Chạm chọn điểm; xuất tâm thì xoá các điểm mặt đã dùng</li><li>Nhập dữ liệu: GSI, CSV, TXT, Excel .xlsx (tự nhận cột, chọn m / mm)</li><li>Thanh công cụ vẽ 1 hàng; Hướng dẫn sử dụng chỉ xem trong app khi đã kích hoạt</li></li>
+<li><b>1.49.2:</b> <li>Màn hình đo: bỏ nút Dung sai nổi và nút con trỏ; số độ lệch / mũi tên / vòng ΔZ luôn nổi trên cùng; nút 3D đổi thành 2D khi đang xem 3D</li><li>Cấu kiện: Dịch điểm bắn theo X / Y / Z (mm) cho các điểm bắn tiếp theo</li><li>Xem trước PDF: chạm sửa trực tiếp các ô form PTSC; bỏ cột tổng hợp – chú giải bên phải form PTSC</li></li>
+<li><b>1.49.1:</b> <li>Khung lưới: trục không còn kéo thừa phía trên / bên phải, bỏ chữ kích thước nhịp và chữ cao độ tầng trên bản vẽ</li><li>Job mới: điền thông tin xong vào thẳng màn hình đo, không bật bảng chọn dữ liệu hay hộp Lưu / Chia sẻ</li></li>
+<li><b>1.49.0:</b> <li>Công cụ vẽ (Bản vẽ › Công cụ vẽ): thanh nổi kéo được – Đường tâm, Dim ngang/dọc, Dim chéo, Offset, Trim, Xoá chi tiết (chỉ xoá đúng 1 đoạn / 1 cạnh / 1 kích thước), Hoàn tác; đường tâm vẽ thêm tính độ lệch như trục và in vào báo cáo</li><li>Độ thẳng ống – bắn 2 lần Ref line: ① đường ĐỈNH (lệch đứng, cao độ tâm = đỉnh − R từng đoạn), ② đường HÔNG trái/phải (lệch ngang, cao độ hông so tâm); dung sai ±mm, mm/m, lệch kề; báo cáo có trang ĐỈNH và HÔNG kèm biểu đồ</li></li>
+<li><b>1.48.1:</b> <li>Ống: bắt / chọn được điểm trên đỉnh và 2 bên hông (đường hông tâm ± R, đầu – cuối từng đoạn; trong 3D có điểm đỉnh và hông ở đầu, giữa, cuối mỗi đoạn)</li></li>
+<li><b>1.48.0:</b> <li>Tạo khung lưới xong vào thẳng màn hình đo</li><li>Đường tâm trục nét center line đỏ như CAD (2D, 3D, báo cáo PDF); 3D nhiều sàn mỗi sàn 1 màu</li><li>3D khung lưới: chỉ còn bóng tên trục ở tầng dưới cùng, trục vẽ đúng số liệu, bỏ đường kích thước</li></li>
+<li><b>1.47.0:</b> <li>Điểm bắn trên tâm ống: hiện độ lệch vuông góc tới đường tâm (ΔX/ΔY) và ΔZ (tự nhận điểm tâm / điểm đỉnh theo cao độ; chưa nhập cao độ tâm thì lấy cao độ chuẩn định vị)</li><li>Đường tâm ống và điểm cuối theo đúng tổng chiều dài các đoạn</li><li>Bắt điểm bất kỳ trên đường tâm ống khi gán mốc K / Reference Line; bắt đầu, mối nối ống và node hình thang cả trong 3D</li><li>Tô màu các đoạn ống, có tuỳ chọn ẩn (Cài đặt hiển thị, hoặc trong bảng sửa ống)</li></li>
+<li><b>1.46.0:</b> <li>Đo khoảng cách: Đo thẳng (theo X/Y) và Đo xiên (mặt bằng, kèm ΔZ và cự ly 3D), kích thước giữ trên bản vẽ</li><li>Chọn đối tượng (nút mới trên thanh nút): sửa / ẩn số độ lệch, đổi tên / xoá điểm, sửa / xoá kích thước, ống, hình thang</li><li>Vẽ ống: điểm 2 chỉ lấy hướng; ống và đường tâm theo số liệu nhập (đầu ống, hướng, đoạn, cao độ tâm)</li><li>3D: viền màu bao quanh đoạn ống; hình thang bỏ trục kéo dài thừa</li></li>
+<li><b>1.45.0:</b> <li>Hình thang tự nhiên: chạm 2 góc đáy + 2 góc trên (cạnh trên lệch tuỳ ý), có trục giữa TG; hoặc nhập lệch tâm S</li><li>Điểm bắn tại node hình thang: đủ ΔX, ΔY như giao trục khung + ΔZ theo cao độ TK (hoặc cao độ chuẩn định vị); điểm dọc cạnh: lệch vuông góc + ΔZ</li><li>Mũi tên độ lệch: thân dừng trước đầu nhọn, không che đầu mũi tên</li></li>
+<li><b>1.44.0:</b> <li>Hình thang vẽ kiểu tâm trục (nét trục, bóng tên cạnh, node), dim kéo ra ngoài hình</li><li>Bắt điểm node hình thang, đầu &amp; mối nối ống; gán mốc K không cần DXF</li><li>4 Point dùng được 4 góc hình thang (K1→K4 đi vòng, gốc = giao 2 đường chéo); giả lập bắn node hình thang, kịch bản 4P trên hình thang</li><li>Tuỳ chọn ẩn tên sàn; 3D thu nhỏ được xa hơn; bỏ nút 2D trùng ở hàng trên 3D (điện thoại/tablet)</li></li>
+<li><b>1.43.1:</b> <li>Web/iPad: tự kiểm tra và tự tải lại khi có bản mới (không cần đóng – mở nhiều lần)</li></li>
+<li><b>1.43.0:</b> <li>Vẽ hình thang đều: đáy, cạnh trên, nhiều cạnh ngang tuỳ chỉnh như khung 2D; độ lệch tới cạnh gần nhất</li><li>Bản vẽ › Chọn &amp; xoá đối tượng (Hoàn tác được); ↶ khôi phục job trước khi tạo Job mới</li><li>Ống: đơn vị mm; Ẩn tên ẩn cả tên ống; giả lập bắn ống / hình đã vẽ</li><li>Header: tên + phiên bản sát trái, ☰ ngay sau; bỏ Vẽ đường thẳng</li></li>
+<li><b>1.42.1:</b> iPad toàn màn hình: nút ✕ thoát của Safari không còn đè nút menu ☰ (thanh đầu dời sang phải, trang không bị cuộn lệch khi vào / ra toàn màn hình). Vẽ ống: <b>đường thẳng tâm ống</b> màu đỏ chạy suốt chiều dài ống, dấu + tâm ở 2 đầu và mỗi mối nối, chữ “tâm ống”; <b>xem ống trong 3D</b> (vòng mặt cắt ở mỗi mối nối, 4 đường sinh, mỗi đoạn một màu + Ø, đường tâm đỏ theo cao độ tâm chuẩn).</li>
+<li><b>1.42.0:</b> <b>Bản vẽ › Vẽ đường thẳng</b>: chạm Điểm 1, Điểm 2 (điểm đo hoặc đỉnh bản vẽ) → đường chuẩn, có offset song song; độ lệch ngang = khoảng vuông góc − offset, độ lệch đứng so với đường nối cao độ 2 đầu. <b>Bản vẽ › Vẽ ống</b>: đường thẳng tâm ống 2 điểm + bảng đoạn ống (Ø, chiều dài, chainage tự cộng dồn, ghi chú côn / lệch tâm) – các đoạn khác Ø nối lại, vẽ đúng Ø, ghi chainage mối nối, báo nếu tổng chiều dài lệch khoảng cách Điểm 1–2. Điểm đo trên ống được <b>trả về đường thẳng tâm ống</b>: điểm đỉnh → lệch đứng (đỉnh − R so với cao độ tâm chuẩn), điểm hông → lệch ngang (khoảng vuông góc − R), R theo Ø của đoạn chứa điểm. <b>Bảng độ lệch theo chainage</b> (Bản vẽ › Đường / ống đã vẽ) có cảnh báo lệch giữa 2 điểm liền kề. Đường / ống lưu trong job.</li>
+<li><b>1.41.0:</b> Icon mới: <b>Nội suy tâm</b> (vòng thiết kế + vòng nội suy qua 6 điểm), <b>Nội suy tâm ống</b> (ống + đường tâm + đồ thị lệch), <b>Đường chéo</b> (hình chữ nhật + dim chéo). Giả lập khung nhiều tầng: các tầng trên bắn đủ mọi nút (trước sót nút K). Nội suy tâm ống: nút <b>Giả lập</b> ngay trên thanh dưới. Màn hình đo: số độ lệch đặt sát gốc mũi tên cạnh điểm, giống báo cáo PDF. Điện thoại / iPad: bỏ nút Kết nối máy trên thanh đầu (dùng menu ☰ › Thiết bị); iPad toàn màn hình hạ thanh đầu xuống để nút thoát của Safari không đè nút menu. “Cài đặt bản đồ” đổi thành <b>“Cài đặt hiển thị”</b>; nút trên cùng cột phải màn hình đo đổi thành nút <b>giao diện Ngoài trời / Sáng / Tối</b>.</li>
+<li><b>1.40.0:</b> Thêm chế độ <b>Nội suy tâm ống</b> (Chọn chế độ › Nội suy tâm ống) – tích hợp PipeAxis Pro 1.11.0 (đợt 1): mở màn hình PipeAxis toàn màn hình trong app (máy tính, Android, iPad/web); <b>ĐO qua kết nối của DCP</b> (GSI / GeoCOM, TS16 · TS09 · Nova TM60) – điểm vào mặt cắt đang đo, tên tự tăng 1.1, 1.2…; nút Mặt cắt mới, Hoàn tác, đổi tên mặt cắt; điểm ống lưu trong máy và trong job; giữ đủ tính toán + báo cáo PDF / Excel / CSV của PipeAxis (lưu file qua hộp thoại / chia sẻ của DCP); màn hình nhỏ đưa kết quả lên trước. Có giả lập 1 vòng mặt cắt để thử khi chưa có máy.</li>
+<li><b>1.39.0:</b> Đổi tên mục “Định vị hệ toạ độ” thành <b>“Chọn chế độ”</b>. Thêm <b>Nội suy tâm</b> (Chọn chế độ › Nội suy tâm): nhập bán kính thiết kế R và dải ± (mặc định 20 mm), ra màn hình đo chạm chọn tâm thiết kế – chọn trước hay bắn trước đều được; app lấy các điểm trong dải R ± dải quanh tâm, đủ 4 điểm trở lên thì khớp đường tròn ra tâm nội suy (Ø đo, lệch tâm, sai số). <b>Xuất điểm</b> tạo điểm có tên (TAM1, TAM2…) – gán ngay làm mốc K hoặc chọn theo tên ở ô K của Reference Line / 4 Point; điểm bề mặt ống đã dùng tự bỏ khỏi báo cáo và không tính độ lệch riêng.</li>
+<li><b>1.38.1:</b> Kết nối <b>Leica Nova TM60 / MS60 / TS60</b> (Captivate): thêm giao thức <b>GeoCOM</b> (Cài đặt › Lệnh đo › GeoCOM) – đo bằng TMC_DoMeasure rồi lấy toạ độ (TMC_GetCoordinate) hoặc góc-cạnh (TMC_GetSimpleMea), lấy toạ độ trạm (TMC_GetStation). Bấm Đo mà máy im lặng với lệnh GSI 4 giây → app tự thử GeoCOM, máy trả lời thì tự chuyển sang GeoCOM. Màn hình đo điện thoại: cột nút bên phải không còn đè lên nút ĐO khi bảng dưới đang mở (nút thừa xếp sang cột thứ 2).</li>
+<li><b>1.38.0:</b> <b>Khung nhiều sàn – màn hình đo 2D</b>: chỉ hiện điểm và độ lệch của <b>sàn đang bắn</b> (bắn điểm mới tự chuyển về sàn của điểm đó); thanh dưới cùng ghi <b>tên sàn</b> + số điểm, Đạt / Vượt, lệch lớn nhất của sàn; ◀ ▶ đổi sàn; <b>chạm tên sàn để đổi tên</b> – tên mới in vào báo cáo. <b>Báo cáo</b>: các trang bảng chỉ còn <b>bảng toạ độ và độ lệch</b> (bỏ ô thống kê tổng điểm / đạt / vượt, bỏ bảng độ thẳng), chữ trong bảng giữ mặc định không sửa tay; ô ký + dòng tác giả chỉ ở trang cuối. <b>Bỏ cấu kiện “Ống tròn”</b> ở mọi bản (dời về tâm dùng offset gương); job cũ có điểm ống vẫn tính đúng.</li>
+<li><b>1.37.9:</b> iPad / máy tính bảng kiểu điện thoại: hàng chip trên thanh tiêu đề cuộn ngang trong chỗ trống, không đẩy trang rộng ra ngoài màn hình (trước đây che mất nút Kết nối máy, nút ĐO); rút gọn chữ “Hướng dời về tâm” (Về tâm thiết kế / Theo tia ngắm) cho khỏi bị cắt.</li>
+<li><b>1.37.8:</b> Xem 3D: độ lệch = 0 vẫn vẽ mũi tên; khung nhiều sàn ghi số ΔX/ΔY/ΔZ như ban đầu, mặt bằng Tách sàn giữ mũi tên kiểu 2D; thêm <b>la bàn hướng trục</b> X/Y/Z góc dưới trái – chạm để về hướng nhìn mặc định và đưa gốc toạ độ ra giữa màn hình. Báo cáo PDF nhiều sàn: <b>các trang mặt bằng của mọi sàn ở đầu, các trang bảng toạ độ ở cuối</b>, đánh số trang liên tục; bảng ghi toạ độ thiết kế cho cả điểm đỉnh / tâm; sửa khung bản vẽ bị mất cạnh phải / dưới. Xem trước PDF: <b>chạm để sửa chữ</b> – tên sàn, ô toạ độ / độ lệch trong bảng, chữ kích thước, số độ lệch trên mặt bằng (nút Mặc định để trả lại).</li>
+<li><b>1.37.7:</b> Xem 3D: độ lệch vẽ <b>giống bản vẽ 2D</b> – mũi tên ΔX, ΔY (số mm ở đầu mũi tên) và vòng tròn ΔZ có dấu tại tâm thiết kế; màu theo sàn, thành phần vượt dung sai màu đỏ (bỏ nút phóng đại ×1/×20/×50). <b>Tách sàn</b>: khung 3D giữ nguyên, mỗi sàn trải thành mặt bằng phẳng ở tầng dưới (Z=0) đặt cạnh khung (màn hình đứng: phía trước; màn hình ngang: bên phải), mỗi mặt bằng có độ lệch + kích thước của sàn đó. Khung 3D tự vừa màn hình theo góc xoay.</li>
+<li><b>1.37.6:</b> Xem 3D: <b>mỗi sàn một màu</b> (mũi tên, chấm, số độ lệch; điểm vượt dung sai có vòng đỏ, số đỏ), mũi tên ngắn được kéo dài cho thấy hướng; tên sàn kèm cao độ; nút <b>Tách sàn</b> đặt các sàn rời xa nhau để xem từng sàn. Báo cáo PDF <b>tách riêng từng sàn</b> (mỗi sàn đủ mặt bằng + bảng, tiêu đề ghi tên sàn) – tắt được trong Cài đặt báo cáo.</li>
+<li><b>1.37.5:</b> Xem 3D: <b>gốc toạ độ</b> X/Y/Z đặt đúng K1 (2P / Reference Line) hoặc giao 2 đường chéo (4 Point); <b>tên trục</b> nằm ở tầng dưới cùng; hiện <b>trạm máy</b> (hình máy, cột đứng, tia ngắm tới điểm vừa bắn); hiện <b>kích thước</b> (chuỗi khoang theo trục biên và đường chéo) cho từng tầng như bản vẽ 2D; giữ nguyên kiểu mũi tên độ lệch.</li>
+<li><b>1.37.4:</b> Khung lưới trục có “Trục Z” (chiều cao tầng): các tầng tính từ <b>Z0 đi lên</b> (trước đây bị âm); giả lập “Bắn tất cả tâm” / 2P / 4 Point bắn <b>đủ mọi tầng</b>, độ lệch ΔZ so với tầng gần nhất; 3D hiện <b>tên trục</b> (1,2,3… / A,B,C…) ở tầng trên cùng; gán mốc K vào nút ở tầng nào thì dấu K hiện đúng tầng đó.</li>
+<li><b>1.37.3:</b> <b>Xem 3D</b>: chạm vào nút khung (giao điểm × tầng) để <b>gán mốc K</b> hoặc chọn điểm <b>bắn giả lập</b> (lấy luôn cao độ tầng); “Bắn tất cả tâm” giả lập đủ các tầng; 3D vẽ <b>độ lệch</b> từng điểm (vòng rỗng = thiết kế, ΔX đỏ / ΔY xanh lá / ΔZ xanh dương, phóng đại ×1/×20/×50, số dx/dy/dz mm). <b>Bắn 2 lần</b>: bản vẽ hiện vòng cam “Lần 1 (X) – chờ lần 2”, sau lần 2 hiện 2 điểm X/Y gốc nối nét đứt tới điểm ghép; bảng Điểm mới nhất ghi rõ X lấy lần 1, Y lấy lần 2 và cao độ; giả lập gửi đủ 2 phát.</li>
+<li><b>1.37.2:</b> <b>Đường chéo</b> mặc định nối <b>4 mốc K</b> (định vị 4 Point); chọn được “4 góc lưới” hoặc tắt; thêm <b>đường chéo tuỳ chọn giữa 2 điểm bất kỳ</b> (Kết quả › Đường chéo) – hiện trên màn hình, PDF, DXF. Sửa <b>gốc (0,0) của 4 Point</b> = giao 2 đường chéo của 4 mốc K dù chọn K1…K4 theo thứ tự nào. <b>Xem 3D</b> vẽ khung theo chiều cao tầng (Khung lưới trục › Trục Z, nút <b>Tầng</b> trong 3D) có cột đứng tại giao trục. <b>Bắn 2 lần cho 1 điểm</b>: lần 1 lấy X, lần 2 lấy Y, cao độ theo lần X / lần Y / trung bình (ô Bắn ✎ › Bắn 2 lần).</li>
+<li><b>1.37.1:</b> máy tính bảng Android, iPad và bản web dùng giao diện kiểu điện thoại (bản vẽ to, nút ĐO, ẩn được thanh bắn và bảng Điểm mới nhất); đổi tay ở Cài đặt › <b>Giao diện điện thoại / máy tính</b>. Thêm nút <b>toàn màn hình</b> trên đầu (iPad: dùng “Thêm vào MH chính” để chạy toàn màn hình). <b>Bản web</b> cho iPad: https://hx41204120-jpg.github.io/dcp-web/</li>
+<li><b>1.37.0 – giao diện điện thoại kiểu MAGNET / TopLayout</b> (máy tính giữ như cũ):
+<ul><li><b>Menu chính</b> dạng lưới ô lớn (nút ☰ góc trái trên): Jobs, Thiết bị, Định vị 2P / 4P, Đo điểm, Bản vẽ, Danh sách điểm, Kết quả, Báo cáo PDF, Xuất file, Cài đặt, Giả lập bắn, Về &amp; kích hoạt.</li>
+<li><b>Màn hình đo</b>: bản vẽ to, cột nút vuông bên phải (Giao diện Ngoài trời / Sáng / Tối, 3D, Ẩn tên, Hoàn tác, +, −, Vừa khung), ô <b>Tên điểm ✎</b> và <b>Bắn ✎</b> góc trái dưới (chạm để đổi), nút <b>ĐO</b> tròn to góc phải dưới.</li>
+<li><b>Xem 3D</b>: 1 ngón xoay, 2 ngón phóng / kéo; nút TRÊN / NGHIÊNG / BÊN; cột ΔZ dựng đứng tại mỗi điểm, phóng đại ΔZ ×1 / ×20 / ×50; nút 2D để về mặt bằng.</li>
+<li><b>Cài đặt hiển thị</b>, <b>Cài đặt đo</b> (âm báo, rung khi điểm vượt, nhấp nháy đỏ, tên điểm, lệnh đo), các bảng chỉnh khác mở thành trang toàn màn hình có nút ◀.</li>
+<li><b>Thiết bị</b>: thanh trượt kết nối / ngắt, tự kết nối máy lần trước khi mở app.</li>
+<li><b>Chọn job</b>: ＋ Tạo mới, danh sách job đã lưu; tạo job xong hỏi phương thức nhập dữ liệu (bản vẽ, khung lưới, GSI, ảnh).</li>
+<li><b>Danh sách điểm</b>: tìm tên, lọc Tất cả / Đạt / Vượt / Mốc K; chạm = phóng tới điểm; giữ = đổi tên, bỏ khỏi báo cáo, xoá.</li></ul></li>
+<li><b>Bản quyền</b> (máy tính và điện thoại): trang <b>Về &amp; kích hoạt</b> hiện thiết bị, <b>ID thiết bị</b> (XXXXX-XXXXX-XXXXX), trạng thái giấy phép. Gửi ID cho tác giả để nhận key <b>DCP-…</b> (có hạn hoặc vĩnh viễn), nhập key → KÍCH HOẠT. Chưa kích hoạt: dùng đủ chức năng 15 ngày, sau đó không lưu được PDF / DXF / GSI / Excel / CSV.</li>
+</ul>
+<h2>Mới ở bản 1.36</h2>
+<ul>
+<li><b>1.36.11 – điện thoại:</b> màn hình Báo cáo PDF: Dời khung gọn trên một dòng (◀ ▲ ▼ ▶ Giữa), không mở hộp riêng.</li>
+<li><b>1.36.10 – điện thoại:</b> xuất báo cáo PDF theo kiểu danh sách cài đặt: <b>Báo cáo PDF</b> mở màn hình gồm 4 nhóm (Mẫu báo cáo · Nội dung in · Bản vẽ trên giấy · Nhãn trên trang), chạm dòng chữ cam để chọn giá trị, đáy có <b>Xem trước</b> và <b>Lưu PDF</b>; Xem trước toàn màn hình với cột nút Vừa trang / + / − / ✋ Chỉnh nhãn (tắt thì chạm chỉ để cuộn, không kéo nhầm); Trang chủ ④ gom DXF / Excel / CSV / GSI / Thư mục vào ô <b>Xuất file…</b>. Bản máy tính giữ như cũ.</li>
+<li><b>1.36.9:</b> gốc (0,0) trên màn hình đo trùng gốc báo cáo (Reference Line: mốc K1 · 4 Point: giao 2 đường chéo), toạ độ X/Y trong bảng và “Điểm mới nhất” tính từ gốc đó; ký hiệu gốc nhỏ lại, chữ “Gốc (0,0)” nằm cạnh mũi tên X (màn hình và PDF); luôn hiện độ lệch tại mốc K (bỏ dòng tuỳ chọn trong Dung sai); Ẩn tên điểm thì ẩn luôn mốc K. Điện thoại: bấm Đo hiện “Đang gửi lệnh đo… / Đang chờ máy… / Đã nhận điểm”; Trang chủ bỏ ô trạng thái máy, có nút × thoát; xem trước PDF chỉ còn thanh gọn (Tuỳ chọn · Hướng dẫn · Lưu PDF · ×); nút Quay lại của Android đóng lớp đang mở và về màn hình đo.</li>
+<li><b>1.36.8 – điện thoại / Android:</b> Giả lập 2/4 điểm bắn K1, K2 (K1–K4) trước theo thứ tự rồi mới bắn các điểm khác; bảng “Điểm mới nhất” bấm × là tắt hẳn (không tự hiện ở phát bắn sau), mở lại ở <b>Trang chủ › ① Nhập dữ liệu › Màn hình đo</b>; nút toàn màn hình trên bảng, trong đó có nút <b>Đo</b> lớn; nút ẩn hàng ô thông tin trên cùng (hoặc vuốt lên) và thanh bắn điểm, nút ▤ trên đầu để bản vẽ to nhất / hiện lại; đầu màn hình: logo + tên phần mềm, trạng thái chỉ là chấm xanh/đỏ, nút Kết nối máy nhỏ; bản Android có <b>mã QR</b> cho điện thoại khác xem kết quả (chỉ xem, không đo từ xa).</li>
+<li><b>1.36.7 – giao diện điện thoại:</b> màn hình dọc: thanh trên gọn (logo · trạng thái · Kết nối máy), các ô Job / Định vị / Bản vẽ / Dung sai thành 1 hàng vuốt ngang; các bảng nổi (Khung lưới trục, Định vị 4 điểm, Giả lập…) trượt lên từ đáy màn hình, không tràn ra ngoài; Trang chủ 2 cột ô; menu Dung sai thu gọn sẵn. Màn hình ngang: ẩn tên phần mềm, thu nhỏ cột bên phải. Máy tính giữ nguyên.</li>
+<li><b>1.36.6:</b> số độ lệch luôn sát mũi tên: bỏ ô tên mốc K vô hình (tên K không in trên báo cáo) từng đẩy số ở góc K ra xa; chọn chỗ đặt số theo điểm chấm (chồng lấn có trọng số + phạt tầng xa).</li>
+<li><b>1.36.5:</b> số độ lệch / vòng ΔZ né ký hiệu Gốc (0,0) (không che chữ “Gốc”); trang 1 ghi “Lệch lớn nhất ΔX/ΔY/ΔZ” (thành phần), trang 2 ghi “Tổng lệch lớn nhất” (vector) cho khỏi nhầm; chú giải trang 2 bỏ dòng Khung K2D / Offset gương khi không dùng.</li>
+<li><b>1.36.4:</b> vòng ΔZ luôn bám sát điểm: thử 8 hướng quanh nút ở vòng gần trước, chỉ lùi ra khi bị chồng lên số / vòng khác hoặc mũi dẫn đường chéo (trước đây ở các góc vòng ΔZ bị đẩy ra xa).</li>
+<li><b>1.36.3:</b> nhãn trục gãy (vd “F 18&gt;10”) luôn nằm ngoài hết chuỗi kích thước, kể cả khi chuỗi nhịp so le 2 tầng đẩy chuỗi tổng ra xa; tỉ lệ tự chọn chừa đủ chỗ cho trường hợp này.</li>
+<li><b>1.36.2:</b> đường gióng kích thước dừng cách nút một khoảng dài hơn mũi tên độ lệch, mũi tên có viền trắng và nằm trên nét kích thước → không còn giao nhau. Số độ lệch tự né mũi dẫn đường chéo. Số kích thước: chênh lệch làm tròn từ hiệu số thật, “thực tế” = thiết kế + chênh (trước đây làm tròn riêng từng số nên có thể ra +1 khi chỉ chênh vài phần mười mm).</li>
+<li><b>1.36.1 – chỉnh trên máy tính bảng:</b> trong màn xem trước PDF, chạm = chọn (vùng chạm rộng hơn cho ngón tay); chỉ đối tượng <i>đã chọn</i> mới kéo được, kéo một ngón ở chỗ khác luôn là cuộn trang → hết dời nhầm. Khi chọn hiện <b>bảng nổi</b> với nút ◀ ▲ ▼ ▶ cỡ lớn (mỗi lần 0,2 / 0,5 / 1 / 2 / 5 mm, giữ nút = dời liên tục; hàng kích thước chỉ dời vuông góc), ô sửa số, “Vị trí tự động”, Xoá; bảng kéo dời được. Máy tính: phím mũi tên dời từng bước (Shift = 2 mm). Màn hình đo – “Chỉnh nhãn độ lệch”: cùng cách chạm chọn, khung xanh quanh số đã chọn, nút ◀▲▼▶ và “Vị trí tự động” trên thanh.</li>
+<li><b>Menu dung sai nổi</b> (trên cùng, giữa màn hình đo): 8 nút bật/tắt – Vị trí, Độ thẳng, Cao độ ΔZ, Kích thước nhịp, Đường chéo, Mây vượt, Chỉ điểm vượt, Tên điểm (bật = nền xanh đậm). Ô nhập nhanh “Vị trí ±” và “Thẳng max”: đổi số là tính lại Đạt/Vượt ngay. Tắt nhóm nào thì không tính và không vẽ nhóm đó trên màn hình, PDF và DXF; dòng “Dung sai đang áp dụng” tự cập nhật (tắt hết → “Không kiểm tra dung sai nào”). Kéo tay nắm ⋮⋮ để dời (bấm đúp = về giữa), × để thu gọn thành nút “Dung sai”; app nhớ vị trí và lựa chọn. Khi đang chọn điểm trên bản vẽ, menu mờ đi và bấm xuyên qua được.</li>
+<li><b>Trang 1 form PTSC:</b> giữ nguyên mọi ô của form; vùng bản vẽ chia 2 – trái là mặt bằng (tự chọn tỉ lệ chẵn lớn nhất vừa khung), phải là cột tổng hợp: 4 ô Tổng điểm / Lệch lớn nhất / Đạt / Vượt, hộp Dung sai đang áp dụng, bảng Độ thẳng theo trục (hàng Gãy nền hồng chữ đỏ), chú giải các ký hiệu đang bật. ACC/REJ tự động tính cả trục gãy.</li>
+<li><b>Mặt bằng PDF:</b> bỏ nhãn “Thẳng x/10”, chỉ còn nhãn đỏ cho trục gãy (vd “B 17&gt;10”) ở đầu trục ngoài khung, không chồng nhau; thanh tô đoạn gãy mảnh, mờ 35 %, nằm dưới cùng. Đạt = chữ thường xanh đậm; Vượt = chữ đậm đỏ + mây đứt nét (in đen trắng vẫn phân biệt). Chuỗi kích thước: phần chênh vượt dung sai (±dung sai vị trí) tô đỏ đậm. Vòng ΔZ: đạt viền xanh mảnh, vượt viền đỏ dày chữ đậm.</li>
+<li><b>Bảng toạ độ trang 2+:</b> lặp tiêu đề mỗi trang; màn xem trước có “Chỉ in điểm vượt” và “Nhóm theo trục”; hàng Vượt tô nền hồng, các hàng khác không tô.</li>
+</ul>
+<h2>Mới ở bản 1.35</h2>
+<ul>
+<li><b>1.35.11:</b> Trang chủ icon to hơn; bỏ ô Kết nối máy (nút kết nối luôn có ở thanh trên màn hình đo) và ô Xét trục UCS K1→K2 (Reference Line đã làm việc này). Ô <b>Âm báo</b> bật/tắt ngay tại Trang chủ, khi tắt icon có dấu ✕ đỏ. Ô mới <b>Độ dày nét &amp; cỡ chữ ngoài trời</b> (⑤ Cài đặt): 2 thanh kéo chỉnh độ dày nét (×1–×4) và cỡ chữ (×1–×2) cho giao diện Ngoài trời. Giả lập bắn: đã gán mốc K (2P / 4P) thì bắn đúng các mốc đó; đã định vị xong thì bắn theo hệ đang dùng, không tự chọn mốc lại.</li>
+<li><b>1.35.10:</b> giả lập 4 Point luôn chọn 4 mốc K là 4 giao điểm tạo hình chữ nhật lớn nhất (ưu tiên cạnh song song trục), đi vòng K1 dưới-trái → K2 dưới-phải → K3 trên-phải → K4 trên-trái.</li>
+<li><b>1.35.9:</b> đã gỡ PipeAxis Pro và chức năng Tự tìm gương (ATR) khỏi phần mềm.</li>
+<li><b>Fix cao độ:</b> trong Bảng định vị (và trang Kết quả xét trục) có dòng <b>Fix cao độ</b>: mỗi lần bấm <b>+1 mm</b> / <b>−1 mm</b> dời cao độ chuẩn Z = 0 (cao độ mốc K hoặc trung bình K) lên / xuống 1 mm; toàn bộ ΔZ tính lại ngay. <b>Về mốc</b> để bỏ hiệu chỉnh. Giá trị lưu theo job.</li>
+<li>Báo cáo PDF: thân mũi tên dừng trong đầu mũi, không còn nét mảnh lòi ra trước mũi. Ô kích thước nhỏ: chữ đẩy ra ngoài hàng kèm mũi tên dẫn chỉ vào đoạn kích thước; chữ kích thước có nền trắng và nằm trên các đường gióng.</li>
+</ul>
+<h2>Mới ở bản 1.34 – Trang 1 theo form PTSC</h2>
+<ul>
+<li>Màn xem trước PDF → <b>Trang 1</b>: chọn <b>Form PTSC</b> (khung DIMENSIONAL DRAFT REPORT) hoặc Mặc định. Mặt bằng độ lệch được vẽ vào vùng giữa khung; vẫn kéo / chọn / xoá / sửa số như bình thường.</li>
+<li>Nút <b>Thông tin form</b> mở bảng nhập: tiêu đề, CLIENT, PROJECT, CONTRACT NO, DWG NO, REV, LOCATION, ITEM CHECK, STATUS, SURVEY DATE, CHECKING LOCATION, Approved to proceed, Refer to, Ambient Condition, Measuring Equipment, ô ký Issued by / Approved by. Thông tin được lưu cho lần sau.</li>
+<li>Để trống thì app tự điền: SURVEY DATE = hôm nay, DWG NO = tên bản vẽ, Measuring Equipment = máy đo, ITEM CHECK = tên công trình; Approved to proceed “Tự động” đánh dấu ACC khi tất cả điểm Đạt, REJ khi có điểm Vượt.</li>
+</ul>
+<h2>Mới ở bản 1.33</h2>
+<ul>
+<li>Tên phần mềm: <b>DIMENSIONAL CONTROL PRO</b>. Dữ liệu tự chuyển sang <b>Tài liệu\Dimensional Control Pro</b> (từ thư mục DimControl Pro / TS09 Live Plot cũ).</li>
+<li>Màn xem trước PDF: <b>chạm / bấm = chọn</b> (viền xanh), không còn tự xoá. Xoá bằng nút <b>Xoá</b> trên thanh (hoặc phím Delete). Kéo vẫn để dời. ↶ Quay lại để lấy lại.</li>
+<li><b>Sửa số độ lệch:</b> chọn một số ΔX / ΔY hoặc vòng ΔZ → nhập số mới → <b>Sửa số</b>. Số đã sửa có gạch chân khi xem trước (không in gạch chân). Nút <b>Số đo</b> trả về số đo thực. Chỉ đổi số hiển thị trên mặt bằng; bảng số liệu vẫn giữ số đo.</li>
+<li>Chế độ Chỉnh nhãn độ lệch trên màn hình cũng vậy: chạm để chọn, bấm Xoá trên thanh để xoá.</li>
+<li><b>1.33.1:</b> “Mũi tên PDF” / “Chữ số PDF” ở màn xem trước chỉ đổi báo cáo, không ảnh hưởng màn hình đo (màn hình chỉnh riêng ở Hiển thị độ lệch). <b>Độ gãy</b> = độ gập tại một nút giữa 2 ô liền kề (lệch của nút so với đường nối 2 nút hai bên), so với dung sai tính theo <b>tổng chiều dài toàn tuyến</b>. Trang 1 chỉ còn mặt bằng (lớn hơn); ô tổng hợp và chú thích dời sang đầu trang 2; bỏ thước tỉ lệ 0–5 m.</li>
+</ul>
+<h2>11······. Mới ở bản 1.32 – Báo cáo</h2>
+<ul>
+<li>Báo cáo ghi tên phần mềm <b>Dimensional Control Pro</b> ở tiêu đề và chân mỗi trang; bỏ lưới toạ độ.</li>
+<li>Mũi tên độ lệch màu đỏ; số độ lệch, vòng và số cao độ màu xanh lá. Số độ lệch, vòng cao độ, chữ kích thước và mốc K có nền trắng, vẽ nổi trên cùng.</li>
+<li>Nét và chữ bản vẽ DXF in màu đen nhạt; đường tâm (nét đứt) giữ màu gốc.</li>
+<li>Ký hiệu <b>Gốc (0,0)</b> đặt tại mốc K1 (Reference Line) hoặc giao 2 đường chéo của 4 mốc (4 Point).</li>
+<li>Màn xem trước có nút <b>↶ Quay lại</b> (Ctrl+Z) cho mọi thao tác kéo, ẩn, dời khung, đổi tỉ lệ.</li>
+<li>Giả lập bắn trên bản vẽ DXF chỉ bắn giao điểm các đường tâm (center line).</li>
+</ul>
+<h2>11·····. Mới ở bản 1.31</h2>
+<ul>
+<li><b>Gán mốc K ở văn phòng, ra hiện trường bắn là xong:</b> ở văn phòng bấm Reference Line hoặc 4 Point, chạm lần lượt các vị trí K trên bản vẽ rồi lưu job / tắt app. Mở lại app hoặc mở job ngoài hiện trường, app vẫn ở trạng thái “Chờ bắn K…”. Bắn đủ 2 / 4 điểm K, app <b>tự áp dụng UCS</b> và tính lại toàn bộ độ lệch, kích thước, không cần bấm gì; thông báo hiện sai số khớp kèm nút <b>Xem / sửa</b> và <b>Bắn lại K</b>.</li>
+<li><b>Điện thoại tải báo cáo PDF:</b> trên trang điện thoại (quét mã QR) có nút <b>Tải báo cáo PDF</b>. Máy tính bảng tạo đúng file như nút Lưu PDF rồi gửi qua Wi-Fi; điện thoại mở / lưu / chia sẻ bằng trình xem PDF sẵn có. Tắt quyền này bằng ô “Cho phép điện thoại tải báo cáo PDF” trong bảng Điện thoại.</li>
+<li><b>1.31.1:</b> tên điểm mặc định không in trong báo cáo (bật lại bằng ô “Tên điểm” ở màn xem trước); nét bản vẽ DXF in mảnh theo lineweight và giữ nét đứt (CENTER, DASHED…); màn xem trước: kéo cả hàng kích thước (đường kích thước, đường gióng và chữ đi cùng nhau), kéo chỗ trống để cuộn, 2 ngón hoặc Ctrl + lăn chuột để phóng, vẽ lại không chớp; mã kết nối điện thoại giữ nguyên sau khi mở lại app.</li>
+</ul>
+<h2>11····. Mới ở bản 1.30 – Xem trước báo cáo PDF</h2>
+<ul>
+<li>Bấm <b>Báo cáo PDF</b> sẽ mở màn <b>Xem trước</b>: thấy toàn bộ file theo từng trang giấy A3.</li>
+<li>Thanh trên cùng: chọn <b>Tỉ lệ</b> mặt bằng, <b>Dời khung</b> bản vẽ trong trang (mỗi lần 5 mm, nút Giữa để căn lại), chỉnh <b>Mũi tên</b> và <b>Chữ số</b> riêng, phóng to / thu nhỏ khung xem, rồi <b>Lưu PDF</b>.</li>
+<li><b>Kéo</b> số độ lệch, vòng cao độ, chữ kích thước (chuỗi nhịp, tổng, đường chéo) ngay trên trang để dời; <b>chạm</b> để ẩn. File lưu ra đúng như nhìn thấy. “Hiện lại tất cả” và “Vị trí tự động” để khôi phục.</li>
+<li>Trong Hiển thị độ lệch, dòng Tỷ lệ ký hiệu tách thành <b>Tỷ lệ mũi tên</b> và <b>Tỷ lệ chữ số</b> (vòng ΔZ theo cỡ chữ số).</li>
+</ul>
+<h2>11···. Mới ở bản 1.29 – Chỉnh nhãn độ lệch bằng tay</h2>
+<p>Mở <b>Trang chủ → ④ Báo cáo &amp; Xuất → Chỉnh nhãn độ lệch</b>. Trong chế độ này: <b>kéo</b> một con số độ lệch hoặc vòng ΔZ để dời sang chỗ khác; <b>chạm</b> vào nó để ẩn (ẩn cả mũi tên của thành phần đó). Thanh phía trên có nút <b>Hiện lại tất cả</b>, <b>Vị trí tự động</b> và <b>Xong</b>. Vị trí đã dời và phần đã ẩn được lưu theo job và áp dụng cho cả báo cáo PDF; bảng số liệu vẫn giữ đủ giá trị. Chấm điểm đo cũng to nhỏ theo “Tỷ lệ ký hiệu”.</p>
+<h2>11··. Mới ở bản 1.28</h2>
+<ul>
+<li><b>Tên mới: Dimensional Control Pro</b> (từ 1.33: <b>DIMENSIONAL CONTROL PRO</b>) (trước là TS09 Live Plot). Dữ liệu cũ tự chuyển sang thư mục <b>Documents\Dimensional Control Pro</b>; cài đặt giữ nguyên.</li>
+<li><b>Gán mốc K trước trên bản vẽ:</b> bấm <b>Reference Line</b> hoặc <b>4 Point</b> khi đã có bản vẽ / khung lưới → chạm lần lượt vị trí K1, K2 (K3, K4) trên bản vẽ. Sau đó làm việc bình thường; ra hiện trường bắn lần lượt đủ 2 / 4 điểm K (ô trên cùng hiện “Chờ bắn K… ”). Bắn đủ thì app hiện thông báo kèm sai số khớp và nút <b>Áp dụng UCS</b>; bấm là xong, đo tiếp bình thường. Có nút “Xem / sửa” và “Bắn lại K”. Trong Bảng định vị có nút <b>Gán K trên bản vẽ</b> để chọn lại.</li>
+<li><b>Điểm xa giao trục:</b> điểm bắt về giao trục nhưng lệch một phương quá 100 mm (đổi được ở Độ lệch → “Xa giao trục quá (mm)”) được coi là điểm nằm dọc trục: chỉ vẽ mũi tên vuông góc từ điểm đo về trục.</li>
+<li><b>Ẩn lệch vượt ngưỡng:</b> tích ô “Ẩn lệch vượt ngưỡng” (Độ lệch) để không vẽ mũi tên / số / kích thước của độ lệch lớn hơn ngưỡng trên; bảng số liệu vẫn giữ đủ.</li>
+<li><b>Chữ kích thước có nền che:</b> số của chuỗi kích thước và đường chéo nổi lên trên, che nét bản vẽ chạy bên dưới (màn hình và PDF).</li>
+<li><b>Giả lập bắn:</b> mốc K được bắn lệch ngẫu nhiên (ô “Lệch tại mốc K ± mm”) nên 4 góc không còn ra 0.</li>
+</ul>
+<h2>11·. Mới ở bản 1.27</h2>
+<ul>
+<li><b>Đổi tên trục:</b> với khung tạo bằng “Khung lưới trục”, chạm vào bóng tên trục trên mặt bằng → nhập tên mới → Đổi tên. Để trống là về tên mặc định; có nút đặt lại tất cả.</li>
+<li><b>Báo cáo PDF</b> nằm ở nhóm <b>Xuất file</b> (Trang chủ → ④ Báo cáo &amp; Xuất) và có sẵn nút <b>Báo cáo</b> trên thanh trái.</li>
+<li><b>Khoá Đo &amp; Ghi từ điện thoại:</b> ô tích trong bảng Điện thoại (QR). Khi khoá, điện thoại chỉ xem kết quả.</li>
+</ul>
+</section>
+<section class="sec">
+<h2>12. Quy trình hiện trường và lỗi thường gặp</h2>
+<h3>Quy trình gợi ý cho một khung thép</h3>
+<ol class="steps">
+<li><b>Job mới</b> → mở bản vẽ (hoặc tạo lưới trục) → chọn dung sai.</li>
+<li>Kết nối TS09, đặt trạm trên máy.</li>
+<li><b>Định vị 4 Point</b>: chọn 4 góc trên bản vẽ, bắn K1–K4 (gương đặt đúng tâm). Kiểm tra RMS &lt; 3–5 mm và sai số dư từng K.</li>
+<li>Chọn cấu kiện (ví dụ Ống OD406 + gương 85) rồi bắn lần lượt các cột. Sau mỗi phát xem thẻ Điểm mới nhất / điện thoại.</li>
+<li>Gặp điểm có mây: bắn lại để chắc chắn trước khi kết luận. Bắn nhầm thì <b>Ctrl+Z</b>.</li>
+<li>Xem nhãn độ thẳng cuối mỗi tuyến và chênh hai đường chéo.</li>
+<li><b>Báo cáo</b> → PDF và DXF hoàn công.</li>
+</ol>
+<h3>Lỗi thường gặp</h3>
+<table>
+<tr><th style="width:52mm">Hiện tượng</th><th>Nguyên nhân hay gặp</th><th style="width:50mm">Cách xử lý</th></tr>
+<tr><td>Mọi điểm lệch cùng một hướng, cùng cỡ</td><td>Định vị sai: bắn nhầm K, gõ sai X/Y của K, đảo thứ tự K</td><td>Xem sai số dư từng K, bắn lại K lệch, Ctrl+Z về định vị trước</td></tr>
+<tr><td>Lệch tăng dần theo khoảng cách</td><td>Góc xoay sai do K quá gần nhau (Reference Line)</td><td>Dùng K xa nhau hoặc chuyển 4 Point</td></tr>
+<tr><td>Lệch ≈ bán kính + 85 mm</td><td>Quên chọn cấu kiện / chọn sai cỡ</td><td>Đổi ô cấu kiện, bắn lại</td></tr>
+<tr><td>ΔZ cả loạt lệch như nhau</td><td>Cao độ chuẩn khác cao độ thiết kế tầng; sai chiều cao gương / máy</td><td>Nhập Cao độ TK; kiểm tra chiều cao gương trên TS09</td></tr>
+<tr><td>Điểm không có mũi tên</td><td>Điểm cách trục &gt; 1 m, hoặc bản vẽ không nhận được đường trục</td><td>Đổi ô Tính lệch theo / chọn layer trục, hoặc tăng Tìm trục trong</td></tr>
+<tr><td>Thiếu kích thước một phía</td><td>Hàng / cột đó chưa đủ 2 điểm gán vào giao trục</td><td>Bắn thêm giao trục ở biên</td></tr>
+<tr><td>Không nhận điểm từ máy</td><td>Chọn nhầm cổng Incoming, máy chưa bật Bluetooth hoặc chưa đặt giao diện dữ liệu GSI</td><td>Chọn cổng Outgoing, bật Tự kết nối lại; thử app bằng Giả lập</td></tr>
+</table>
+<div class="box ok"><b class="t">Ghi nhớ nhanh</b>
+Bản vẽ đứng yên, điểm đo được xoay + dời vào bản vẽ. · Reference Line: nhanh, không tự kiểm tra, Z<sub>0</sub> = K1. · 4 Point: có RMS và sai số dư, Z<sub>0</sub> = trung bình 4 K. · Độ lệch tính sau khi quy về tâm cấu kiện. · Mây chỉ khoanh số vượt 13 mm. · Độ thẳng: 1 mm/m, tối thiểu 3 mm, tối đa 10 mm.
+</div>
+</section>
+</body>
+</html>

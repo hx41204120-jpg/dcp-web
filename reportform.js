@@ -45,8 +45,8 @@ function formFrameSVG(v){
   g += lab(669,rowY[0],"LOCATION:",73,v.location,"location",860) + lab(669,rowY[1],"ITEM CHECK:",83,v.item,"item",860) + lab(667,rowY[2],"STATUS:",49,v.status,"status",860) + lab(667,rowY[3],"SURVEY DATE:",93,v.date,"date",290) + lab(965,rowY[3],"CHECKING LOCATION:",140,v.checkloc,"checkloc",565);
   FS = 13.5; VX = 1;
   g += TL(30,881,"Approved to proceed:",151);
-  g += TL(230,881,"ACC",27) + `<rect x="261.5" y="868.5" width="17.5" height="16" fill="none" stroke="#000" stroke-width="1.2"/>`;
-  g += TL(322,881,"REJ",27) + `<rect x="353.5" y="868.5" width="17.5" height="16" fill="none" stroke="#000" stroke-width="1.2"/>`;
+  g += `<g data-tx="form:resacc">` + TL(230,881,"ACC",27) + `<rect x="226" y="864" width="58" height="24" fill="#fff" fill-opacity="0"/><rect x="261.5" y="868.5" width="17.5" height="16" fill="none" stroke="#000" stroke-width="1.2"/></g>`;
+  g += `<g data-tx="form:resrej">` + TL(322,881,"REJ",27) + `<rect x="318" y="864" width="58" height="24" fill="#fff" fill-opacity="0"/><rect x="353.5" y="868.5" width="17.5" height="16" fill="none" stroke="#000" stroke-width="1.2"/></g>`;
   const XX = x=>`<path d="M${x+2.5} 870.5 L${x+15} 882.5 M${x+15} 870.5 L${x+2.5} 882.5" stroke="${v.result === "rej" ? "#c0261e" : "#1d7f3f"}" stroke-width="2.4" stroke-linecap="round"/>`;
   if(v.result === "acc") g += XX(261.5); if(v.result === "rej") g += XX(353.5);
   [891,916,940.5].forEach(y=>g += L(X0,y,X1,y));

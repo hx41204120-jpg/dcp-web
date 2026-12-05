@@ -705,13 +705,18 @@ body.mob-ui .fpan:not(.dock) .fpbody input,body.mob-ui .fpan:not(.dock) .fpbody 
 .plt tr.bad td{color:var(--bad)}.plinf{font-size:14px;color:var(--muted)}.plbt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}.plset .ok{color:var(--ok)}.plset .bad{color:var(--bad)}
 .pvtxc:has(.plset){width:min(720px,100%)}
 body.mob-ui .v3bar .v3x{display:none!important}
-.ctbar{position:fixed;z-index:60;right:14px;top:120px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:min(560px,calc(100vw - 20px));background:#1d2125;color:#fff;border-radius:12px;padding:6px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.ctbar{position:fixed;z-index:60;right:14px;top:120px;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;align-items:center;max-width:calc(100vw - 20px);background:#1d2125;color:#fff;border-radius:12px;padding:6px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .ctbar button{background:#2c3238;color:#fff;border:1px solid #3c444c;border-radius:9px;padding:5px 8px;display:flex;flex-direction:column;align-items:center;min-width:52px;font-size:11px;line-height:1.1;cursor:pointer}
 .ctbar button b{font-size:17px}.ctbar button.on{background:#b45309;border-color:#f59e0b}.ctbar .cthd{cursor:grab;padding:0 4px;color:#9aa4ae;touch-action:none;font-size:18px}
-.ctbar .cthint{flex-basis:100%;font-size:12px;color:#fbbf24;padding:2px 4px}.ctbar .cthint[hidden]{display:none}
+.ctbar .cthint{position:fixed;left:50%;transform:translateX(-50%);bottom:110px;font-size:13px;color:#fff;background:rgba(29,33,37,.92);border-radius:8px;padding:5px 10px;pointer-events:none;white-space:nowrap}.ctbar button{flex:0 0 auto}.ctbar .cthint[hidden]{display:none}
 body.picking .ctbar{pointer-events:auto}
-#tolOpen{display:none!important}#zPick,#railPick{display:none!important}
-@media (max-width:700px){.ctbar{top:auto;bottom:250px;left:8px;right:auto;gap:3px;padding:4px}.ctbar button{min-width:40px;padding:4px 6px}.ctbar button span{display:none}.ctbar button b{font-size:18px}}
+#tolOpen{display:none!important}
+.guidev{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;flex-direction:column}.guidev[hidden]{display:none}.guidev iframe{flex:1;border:0;width:100%;background:#fff}
+@media print{.guidev{display:none!important}}
+.gomeas{border:1px solid var(--line,#c9d0d6);background:var(--bg2,#eef1f4);color:var(--fg);border-radius:8px;padding:3px 8px;font:700 12px var(--sans);cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-left:auto;white-space:nowrap}
+.pdhd .gomeas{margin:0 6px 0 auto;background:rgba(255,255,255,.18);color:inherit;border-color:rgba(255,255,255,.35);font-size:13px;padding:6px 10px}
+.fhd .gomeas,.fphd .gomeas{margin:0 4px 0 auto}#zPick,#railPick{display:none!important}
+@media (max-width:700px){.ctbar{top:auto;bottom:250px;left:8px;right:8px;gap:3px;padding:4px}.ctbar button{min-width:40px;padding:4px 6px}.ctbar button span{display:none}.ctbar button b{font-size:18px}}
 .plrow{display:flex;gap:10px}.plrow>label{flex:1;min-width:0}.plrow input{width:100%}
 /* 1.41.0: giao diện điện thoại – bỏ nút Kết nối máy trên thanh đầu (đã có trong menu ☰ › Thiết bị); iPad toàn màn hình: Safari đặt nút thoát ở góc trên trái → hạ thanh đầu xuống */
 body.mob-ui #btnConn{display:none!important}
@@ -746,7 +751,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.49.2</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.50.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -864,7 +869,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
         <label for="nextId">Điểm tiếp</label>
         <input id="nextId" value="1" autocomplete="off" title="Tên điểm cho lần Đo từ app kế tiếp – tự tăng" style="font-family:var(--mono)">
         <select id="memQuick" title="Cấu kiện cho điểm bắn tiếp theo: app tự cộng bán kính/nửa cạnh + offset gương để quy về tâm">
-          <option value="none">Bắn tâm</option><option value="box">Hộp 300×300</option><option value="flat">Mặt phẳng</option><option value="custom">Tuỳ chỉnh…</option>
+          <option value="none">Bắn tâm</option><option value="box">Hộp 300×300</option><option value="flat">Mặt phẳng</option><option value="pipe">Ống OD406</option><option value="custom">Tuỳ chỉnh…</option>
         </select>
         <button class="mobx" id="barHide" type="button" title="Ẩn thanh bắn điểm cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn thanh bắn điểm"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       </div>
@@ -903,7 +908,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
       <div class="row"><label for="pushId">Đồng bộ máy</label>
         <label class="chk"><input type="checkbox" id="pushId" checked> Gửi số điểm tiếp lên máy</label></div>
       <div class="row"><label for="paste">Dán GSI</label><input id="paste" placeholder="Dán 1 dòng GSI rồi Enter"></div>
-      <div class="row"><label for="btnGsiFile">File GSI</label><button id="btnGsiFile" title="Nạp file .gsi xuất từ máy toàn đạc (hoặc kéo-thả file vào cửa sổ)">Nạp file GSI…</button><input type="file" id="gsiFile" accept=".gsi,.GSI,.txt" multiple hidden></div>
+      <div class="row"><label for="btnGsiFile">File GSI</label><button id="btnGsiFile" title="Nạp file .gsi xuất từ máy toàn đạc (hoặc kéo-thả file vào cửa sổ)">Nạp file GSI…</button><input type="file" id="gsiFile" accept=".gsi,.GSI,.txt,.TXT,.csv,.CSV,.xlsx,.XLSX,.xls,.dat,.DAT" multiple hidden></div>
     </details>
     <div class="tblhd"><b>Điểm đo</b><button id="btnClear">Xoá điểm</button></div>
     <div class="tbls">
@@ -1074,8 +1079,8 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <div id="memPanel" hidden role="dialog" aria-labelledby="memTitle">
   <div class="fhd"><span class="grip">⋮⋮</span><b id="memTitle">Cấu kiện &amp; vẽ khung</b><button class="fx" aria-label="Đóng">×</button></div>
   <h4>Loại cấu kiện (cho phát bắn tiếp theo)</h4>
-  <select id="memType" hidden><option value="none">Bắn tâm</option><option value="box">Sắt hộp</option><option value="flat">Mặt phẳng</option></select>
-  <div class="seg" id="memSeg"><button data-v="none">Bắn tâm</button><button data-v="box">Sắt hộp</button><button data-v="flat">Mặt phẳng</button></div>
+  <select id="memType" hidden><option value="none">Bắn tâm</option><option value="box">Sắt hộp</option><option value="flat">Mặt phẳng</option><option value="pipe">Ống</option></select>
+  <div class="seg" id="memSeg"><button data-v="none">Bắn tâm</button><button data-v="box">Sắt hộp</button><button data-v="flat">Mặt phẳng</button><button data-v="pipe">Ống</button></div>
   <div id="rowPipe">
     <div class="row"><label for="memOd">Đường kính OD (mm)</label><input id="memOd" type="number" step="1" min="0" value="406"></div>
     <div class="chips" id="chipPipe"></div>
