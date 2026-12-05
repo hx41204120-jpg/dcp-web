@@ -77,8 +77,10 @@ function v3Draw(){
   const pr = (x, y, z)=>{ const q = pu(x, y, z); return [w/2 + V3.panX + (q[0] - mx)*sc, h/2 + 10 + V3.panY + (q[1] - my)*sc]; };
   // khung theo chiều cao: "Trục Z: chiều cao tầng" của Khung lưới trục (VD 4000,3500) → vẽ bản vẽ ở mọi cao độ tầng + cột đứng tại giao trục
   //   có Z0 (Khung lưới trục) → tầng dưới cùng = Z0; không có → coi điểm đo nằm ở tầng trên cùng
-  const LV = v3Levels(z0);
-  LV.forEach((lz, li)=>{ const top = li === LV.length - 1;
+  const LV = v3Levels(z0), GA = v3GridAx();
+  // khung lưới trục: chỉ vẽ ĐƯỜNG TÂM TRỤC đúng số liệu (trục đầu → trục cuối), nét center line đỏ như CAD; nhiều sàn: mỗi sàn 1 màu
+  if(GA) LV.forEach((lz, li)=>{ v3AxLines(c, (x, y)=>pr(x, y, lz), GA, LV.length > 1 ? LV_COL[li % LV_COL.length] : "#d32f2f", li === LV.length - 1 ? 1.4 : 1.1); });
+  else LV.forEach((lz, li)=>{ const top = li === LV.length - 1;
     c.lineWidth = top ? 1.2 : 0.8; c.strokeStyle = top ? (dark ? "#6b8fb8" : "#3567a3") : (dark ? "#3d5066" : "#9db3cc"); c.beginPath();
     for(let i = 0; i < S.length && i < 400000; i += 4){ const a = pr(S[i], S[i+1], lz), b = pr(S[i+2], S[i+3], lz); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
     c.stroke(); });
@@ -94,6 +96,10 @@ function v3Draw(){
     const xs = [+GRID.x0 || 0], ys = [+GRID.y0 || 0]; gi.sx.forEach(d=>xs.push(xs[xs.length-1] + d/1000)); gi.sy.forEach(d=>ys.push(ys[ys.length-1] + d/1000));
     const zt = LV[0], off = 2.0;   // 1.37.5: tên trục ở tầng dưới cùng
     c.font = "bold 13px " + css("--sans"); c.textAlign = "center"; c.textBaseline = "middle";
+    // đường dẫn mảnh từ đầu trục tới bóng tên (chỉ ở tầng dưới cùng)
+    c.strokeStyle = LV.length > 1 ? LV_COL[0] : "#d32f2f"; c.lineWidth = 0.9; c.setLineDash([]); c.beginPath();
+    xs.forEach(x=>{ const a = pr(x, ys[0], zt), b = pr(x, ys[0] - off + 0.45, zt); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); });
+    ys.forEach(y=>{ const a = pr(xs[0], y, zt), b = pr(xs[0] - off + 0.45, y, zt); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }); c.stroke();
     const tag = (x, y, t)=>{ const q = pr(x, y, zt); c.fillStyle = dark ? "#11161b" : "#fff"; c.beginPath(); c.arc(q[0], q[1], 10, 0, Math.PI*2); c.fill(); c.strokeStyle = dark ? "#7f9cc0" : "#2c5a91"; c.lineWidth = 1.5; c.stroke(); c.fillStyle = dark ? "#e6edf3" : "#1d2125"; c.fillText(t, q[0], q[1] + 0.5); };
     xs.forEach((x, i)=>tag(x, ys[0] - off, typeof gridAx === "function" ? gridAx("x", i) : String(i+1)));
     ys.forEach((y, j)=>tag(xs[0] - off, y, typeof gridAx === "function" ? gridAx("y", j) : String.fromCharCode(65+j)));
@@ -112,7 +118,7 @@ function v3Draw(){
   if(typeof pickCb !== "undefined" && pickCb){ c.fillStyle = dark ? "rgba(255,193,7,.55)" : "rgba(180,83,9,.45)"; V3.nodes.forEach(n=>{ c.beginPath(); c.arc(n.sx, n.sy, 4, 0, Math.PI*2); c.fill(); });
     if(V3.hover){ const q = pr(V3.hover.x, V3.hover.y, V3.hover.z); c.strokeStyle = "#ff8f00"; c.lineWidth = 3; c.beginPath(); c.arc(q[0], q[1], 11, 0, Math.PI*2); c.stroke(); } }
   if(typeof v3Pipes === "function") v3Pipes(c, pr, z0, dark);
-  v3Dims(c, pr, LV, z0, dark);
+  // 1.48: bỏ đường kích thước trong 3D (kết quả bắn đã hiện số)
   v3Station(c, pr, LV, z0, dark);
   // mốc K đã gán
   (CAL.pairs || []).forEach((k, i)=>{ if(k.X == null) return; const q = pr(k.X, k.Y, LV[0] === LV[LV.length-1] ? z0 : (k.Z != null ? k.Z : z0)); c.strokeStyle = "#d97706"; c.lineWidth = 2; c.beginPath(); c.moveTo(q[0], q[1]-9); c.lineTo(q[0]-8, q[1]+6); c.lineTo(q[0]+8, q[1]+6); c.closePath(); c.stroke(); c.fillStyle = "#d97706"; c.font = "bold 12px " + css("--sans"); c.fillText("K" + (i+1), q[0] - 24, q[1] + 18); });
@@ -123,13 +129,14 @@ function v3Draw(){
   // mặt bằng từng sàn trải ra bên cạnh khung (Z = tầng dưới cùng)
   if(EX){ const zp = LV[0];
     LV.forEach((lz, li)=>{ const [ox, oy] = OX(li), P2 = (x, y)=>pr(x + ox, y + oy, zp), lc = LV_COL[li % LV_COL.length];
-      c.lineWidth = 1; c.strokeStyle = dark ? "#6b8fb8" : "#3567a3"; c.beginPath();
+      if(GA) v3AxLines(c, P2, GA, lc, 1.1);
+      else { c.lineWidth = 1; c.strokeStyle = dark ? "#6b8fb8" : "#3567a3"; c.beginPath();
       for(let i = 0; i < S.length && i < 400000; i += 4){ const a = P2(S[i], S[i+1]), b = P2(S[i+2], S[i+3]); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
-      c.stroke();
+      c.stroke(); }
       const tq = PORT ? P2(fx0 - 2.5, (fy0 + fy1)/2) : P2((fx0 + fx1)/2, fy1 + 1.5); const t = levelName(li, LV); c.font = "bold 14px " + css("--sans"); const tw = c.measureText(t).width;
       if(flNmOn()){ c.fillStyle = dark ? "rgba(17,22,27,.9)" : "rgba(255,255,255,.9)"; c.fillRect(tq[0] - tw/2 - 5, tq[1] - 12, tw + 10, 20); c.strokeStyle = lc; c.lineWidth = 1.5; c.strokeRect(tq[0] - tw/2 - 5, tq[1] - 12, tw + 10, 20);
       c.fillStyle = lc; c.textAlign = "center"; c.fillText(t, tq[0], tq[1] + 3); c.textAlign = "start"; }
-      v3Dims(c, pr, LV, z0, dark, {z: lz, pr: P2});
+
       P.filter(p=>(p.lv || 0) === li).sort((a, b)=>depth(b) - depth(a)).forEach(p=>sym(p, (x, y)=>P2(x, y)));
     }); }
   // la bàn hướng trục (góc dưới trái): mũi tên X / Y / Z theo góc xoay hiện tại – chạm = về hướng nhìn mặc định, gốc toạ độ ra giữa màn hình
@@ -151,6 +158,14 @@ function v3Draw(){
 }
 // kích thước (chuỗi khoang theo trục biên + đường chéo) như bản vẽ 2D, tính riêng từng tầng
 const V3AB = {key:"", list:[]};
+// toạ độ các trục của Khung lưới trục (m), hoặc null nếu bản vẽ không phải khung tạo từ lưới
+function v3GridAx(){ if(!/^Khung /.test(DWG.name || "") || typeof gridInfo !== "function") return null; const gi = gridInfo(); if(!gi.sx.length || !gi.sy.length) return null;
+  const xs = [+GRID.x0 || 0], ys = [+GRID.y0 || 0]; gi.sx.forEach(d=>xs.push(xs[xs.length-1] + d/1000)); gi.sy.forEach(d=>ys.push(ys[ys.length-1] + d/1000)); return {xs, ys}; }
+// vẽ đường tâm trục nét center line (gạch dài – chấm) từ trục đầu tới trục cuối
+function v3AxLines(c, P, GA, col, lw){ const {xs, ys} = GA; c.strokeStyle = col; c.lineWidth = lw; c.setLineDash([14, 4, 2, 4]); c.beginPath();
+  xs.forEach(x=>{ const a = P(x, ys[0]), b = P(x, ys[ys.length-1]); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); });
+  ys.forEach(y=>{ const a = P(xs[0], y), b = P(xs[xs.length-1], y); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); });
+  c.stroke(); c.setLineDash([]); }
 function v3DimsCalc(LV, z0){
   if(typeof asBuiltCalc !== "function" || !DWG.loaded || !DEVSET.show || DEVSET.style === "line" || !DEVSET.lines) return [];
   const key = (typeof abKey === "function" ? abKey() : pts.length) + "|" + LV.join(",");

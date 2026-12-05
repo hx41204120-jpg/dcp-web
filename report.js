@@ -99,7 +99,7 @@ function planSVG(rows, Wmm, Hmm){
       const tot = pat ? pat.reduce((x,y)=>x + Math.abs(y), 0) : 0;
       const dash = tot > 0 ? pat.map(v=>Math.max(0.35, Math.abs(v)/tot*14*Math.min(3, Math.max(0.3, p.lts || 1)))).map(v=>v.toFixed(2)).join(" ") : "";
       const w = Math.max(0.08, Math.min(0.3, (p.lw > 0 ? p.lw : 25)/100*0.5)).toFixed(2);
-      const key = (DEVSET.repMono === false ? pc(p.col) : dash ? "#e0a800" : "#6e7378") + "|" + w + "|" + dash;   // khung bản vẽ: đen nhạt; đường tâm (nét đứt): vàng
+      const key = (DEVSET.repMono === false ? pc(p.col) : dash ? "#d81b1b" : "#6e7378") + "|" + w + "|" + dash;   // khung bản vẽ: đen nhạt; đường tâm (center line): đỏ như CAD
       let pd = byCol.get(key) || ""; pd += "M" + X(P[0][0]) + " " + Y(P[0][1]); for(let i=1;i<P.length;i++) pd += "L" + X(P[i][0]) + " " + Y(P[i][1]); byCol.set(key, pd); }
     byCol.forEach((pd, key)=>{ const [c, w, dash] = key.split("|"); s += `<path d="${pd}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`; });
     s += `<g font-family="Arial">`;

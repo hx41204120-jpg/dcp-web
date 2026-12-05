@@ -693,10 +693,14 @@ function buildGridDXF(k3d){
   const xs = [X0], ys = [Y0]; sx.forEach(d=>xs.push(xs.at(-1)+d)); sy.forEach(d=>ys.push(ys.at(-1)+d));
   const ext = 1500, R = 400, th = 350, L = [];
   const g = (c,v)=>{ L.push(String(c)); L.push(String(v)); };
-  const line = (lay,x1,y1,x2,y2)=>{ g(0,"LINE"); g(8,lay); g(10,x1); g(20,y1); g(11,x2); g(21,y2); };
+  const line = (lay,x1,y1,x2,y2)=>{ g(0,"LINE"); g(8,lay); if(lay === "TRUC"){ g(6,"CENTER"); g(62,1); } g(10,x1); g(20,y1); g(11,x2); g(21,y2); };
   const text = (lay,x,y,h,t)=>{ g(0,"TEXT"); g(8,lay); g(10,x); g(20,y); g(40,h); g(1,t); };
   const bubble = (cx,cy,name)=>{ g(0,"LWPOLYLINE"); g(8,"TRUC_TEN"); g(90,2); g(70,1); g(10,cx-R); g(20,cy); g(42,1); g(10,cx+R); g(20,cy); g(42,1); text("TRUC_TEN", cx - th*0.3*name.length, cy - th/2, th, name); };
-  g(0,"SECTION"); g(2,"HEADER"); g(9,"$INSUNITS"); g(70,4); g(0,"ENDSEC");
+  g(0,"SECTION"); g(2,"HEADER"); g(9,"$INSUNITS"); g(70,4); g(9,"$LTSCALE"); g(40,40); g(0,"ENDSEC");
+  // đường trục = nét CENTER (gạch dài – gạch ngắn) màu đỏ như CAD
+  g(0,"SECTION"); g(2,"TABLES"); g(0,"TABLE"); g(2,"LTYPE"); g(70,1);
+  g(0,"LTYPE"); g(2,"CENTER"); g(70,0); g(3,"Center ____ _ ____ _"); g(72,65); g(73,4); g(40,50.8); g(49,31.75); g(49,-6.35); g(49,6.35); g(49,-6.35);
+  g(0,"ENDTAB"); g(0,"TABLE"); g(2,"LAYER"); g(70,1); g(0,"LAYER"); g(2,"TRUC"); g(70,0); g(62,1); g(6,"CENTER"); g(0,"ENDTAB"); g(0,"ENDSEC");
   g(0,"SECTION"); g(2,"ENTITIES");
   const y1 = ys[0]-ext, y2 = ys.at(-1)+ext, x1 = xs[0]-ext, x2 = xs.at(-1)+ext;
   xs.forEach((x,i)=>{ line("TRUC", x, y1, x, y2); bubble(x, y1 - R - 100, gridAx("x", i)); });
@@ -731,6 +735,10 @@ function gridInit(){
     DWG.unitMode = "0.001"; $("dwgUnit").value = "0.001"; devSave();
     await loadDrawingText(name, buildGridDXF(k3d), false);
     log(`Đã tạo ${name}: ${gridInfoText()}`); renderTable(); if(pts.length) showLast(pts[pts.length-1]);
+    // tạo xong → vào thẳng màn hình đo
+    try{ if(typeof fpanClose === "function") fpanClose(true); }catch(e){} try{ if(typeof lpClose === "function") lpClose(); }catch(e){} try{ if(typeof homeClose === "function") homeClose(); }catch(e){}
+    try{ if(typeof V3 !== "undefined" && V3.on) v3Draw(); else { fitView && fitView(); draw(); } }catch(e){ draw(); }
+    toast(`Đã tạo ${name} – sẵn sàng đo`, 2200);
   };
 }
 /* Kiểu DIM PRO: gốc tại giao điểm trục; mũi tên ΔX ngang, ΔY dọc theo hướng lệch, số mm ở đầu mũi tên;
