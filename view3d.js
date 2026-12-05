@@ -12,7 +12,7 @@ function v3Toggle(on){
   V3.on = on == null ? !V3.on : !!on;
   $("cv3").hidden = !V3.on; $("v3Bar").hidden = !V3.on;
   document.body.classList.toggle("v3on", V3.on);
-  const b = $("z3d"); if(b) b.setAttribute("aria-pressed", String(V3.on));
+  const b = $("z3d"); if(b){ b.setAttribute("aria-pressed", String(V3.on)); b.textContent = V3.on ? "2D" : "3D"; b.title = b.ariaLabel = V3.on ? "Về 2D" : "Xem 3D"; }
   try{ draw(); }catch(e){}
   if(V3.on){ V3.zoom = 1; V3.panX = V3.panY = 0; v3Ui(); v3Draw(); if(!pts.length && !DWG.loaded) toast("Chưa có bản vẽ / điểm đo để xem 3D"); }
 }

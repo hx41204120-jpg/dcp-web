@@ -15,9 +15,10 @@ let pickCb = null, pickHover = null;
 
 /* ---------- Đổi toạ độ máy → hệ bản vẽ ---------- */
 function disp(p){
-  const T = CAL.T;
-  if(!T) return {x:p.E, y:p.N};
-  return {x: T.a*p.E - T.b*p.N + T.c, y: T.b*p.E + T.a*p.N + T.d};
+  const T = CAL.T, s = p.sh;
+  const q = !T ? {x:p.E, y:p.N} : {x: T.a*p.E - T.b*p.N + T.c, y: T.b*p.E + T.a*p.N + T.d};
+  if(s){ q.x += s.x || 0; q.y += s.y || 0; }          // điểm có "Dịch điểm bắn X/Y" (hệ bản vẽ)
+  return q;
 }
 
 /* ---------- Đọc DXF ---------- */
@@ -1348,6 +1349,8 @@ function dwgInit(){
     if(typeof remotePushInfo === "function") remotePushInfo();
   };
   Object.keys(memIds).forEach(id=>$(id).addEventListener("change", memChange));
+  [["shX","shx"],["shY","shy"],["shZ","shz"]].forEach(([id,k])=>{ const e = $(id); if(!e) return; e.value = +DEVSET[k] || 0;
+    e.addEventListener("change", ()=>{ DEVSET[k] = +e.value || 0; devSave(); toast(+DEVSET.shx || +DEVSET.shy || +DEVSET.shz ? `Điểm bắn tiếp theo dịch X ${+DEVSET.shx||0} · Y ${+DEVSET.shy||0} · Z ${+DEVSET.shz||0} mm` : "Đã tắt dịch điểm bắn", 2200); }); });
   $("devSound").addEventListener("change", memChange);
   $("memQuick").value = DEVSET.mem; memQuickLabels();
   // các cỡ bấm nhanh

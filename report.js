@@ -265,7 +265,7 @@ function buildReportHTML1(){
   const sys = CAL.T ? "Hệ bản vẽ (sau định vị)" : "Hệ toạ độ máy";
   const FORM1 = REP.page1 === "ptsc" && typeof formPage1 === "function";     // trang 1 theo form PTSC
   // form PTSC: vùng bản vẽ chia 2 – trái mặt bằng, phải cột ~330 px (tổng hợp, dung sai, độ thẳng, chú giải)
-  const SIDE_W = FORM1 ? +(330*FORM_K).toFixed(1) : 0;
+  const SIDE_W = 0;      // 1.49.2: bỏ cột tổng hợp / dung sai / chú giải bên phải form PTSC – mặt bằng chiếm cả vùng vẽ
   const plot = FORM1 ? planSVG(rows, +(FORM_PLOT.w - SIDE_W - 1.5).toFixed(1), +FORM_PLOT.h.toFixed(1)) : planSVG(rows, 400, 240);          // trang 1 chỉ có mặt bằng → khung lớn hơn
   const calTxt = CAL.T ? `${calModeName(CAL.pairs.filter(p=>p.X!=null&&p.E!=null).length)} · xoay ${dms(CAL.T.th)} · k=${CAL.T.k.toFixed(6)} · RMS ${(CAL.T.rms*1000).toFixed(1)} mm` : "Không";
   const info = (l,v)=>`<div><span>${l}</span><b>${esc(v||"—")}</b></div>`;
@@ -384,7 +384,7 @@ tr.grp td{background:#eef2f5;color:#0f3f6e;font-weight:bold;text-align:left;font
 .fside .lg div{display:flex;align-items:center;gap:1.5mm;margin:0.3mm 0;line-height:1.15}.fside .lg svg{flex:0 0 9mm}
 ${typeof PHOTO_REPORT_CSS !== "undefined" ? PHOTO_REPORT_CSS : ""}
 </style></head><body>
-${FORM1 ? formPage1(plot, rows.filter(x=>x.dv && !x.k && !x.dv.ok).length + repStrBad(), total, repSideHTML(rows, st), SIDE_W) : `<section class="page">${head(1,total)}
+${FORM1 ? formPage1(plot, rows.filter(x=>x.dv && !x.k && !x.dv.ok).length + repStrBad(), total, "", SIDE_W) : `<section class="page">${head(1,total)}
   <div class="plot">${plot.svg}</div>
   <div class="scale">Tỉ lệ 1:${plot.scale} (khổ A3)</div>
 </section>`}

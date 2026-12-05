@@ -32,15 +32,17 @@ function formFrameSVG(v){
   const L = (x1,y1,x2,y2,w=1.3)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${w}"/>`;
   const X0 = 23, X1 = 1535; let g = "";
   g += `<rect x="${X0}" y="17" width="${X1-X0}" height="${1064-17}" fill="none" stroke="#000" stroke-width="1.6"/>`;
+  g += `<rect data-tx="form:title1" x="300" y="32" width="930" height="24" fill="#fff" fill-opacity="0"/><rect data-tx="form:title2" x="300" y="56" width="930" height="22" fill="#fff" fill-opacity="0"/><rect data-tx="form:title3" x="300" y="86" width="930" height="30" fill="#fff" fill-opacity="0"/>`;
   g += `<text x="763.5" y="50" ${F} font-size="19" text-anchor="middle" textLength="${Math.min(700, Math.max(80, String(v.title1).length*9.4))}" lengthAdjust="spacingAndGlyphs">${e(v.title1)}</text>`;
   g += `<text x="763.5" y="72" ${F} font-size="19" text-anchor="middle" textLength="${Math.min(700, Math.max(60, String(v.title2).length*9.4))}" lengthAdjust="spacingAndGlyphs">${e(v.title2)}</text>`;
   g += `<text x="762" y="109" ${F} font-size="23" text-anchor="middle" textLength="${Math.min(800, Math.max(60, String(v.title3).length*11.3))}" lengthAdjust="spacingAndGlyphs">${e(v.title3)}</text>`;
   [125.5,150.5,175,199.5,224].forEach(y=>g += L(X0,y,X1,y));
   g += L(659.5,125.5,659.5,224);
   const rowY = [144,169,194,217];
-  const lab = (x,y,label,lw,val)=>TL(x,y,label,lw) + (val ? T(x+lw+9,y,val) : "");
-  g += lab(34,rowY[0],"CLIENT:",54,v.client) + lab(33,rowY[1],"PROJECT:",63,v.project) + lab(33,rowY[2],"CONTRACT NO:",97,v.contract) + lab(33,rowY[3],"DWG NO:",58,v.dwg) + lab(593,rowY[3],"REV:",25,v.rev);
-  g += lab(669,rowY[0],"LOCATION:",73,v.location) + lab(669,rowY[1],"ITEM CHECK:",83,v.item) + lab(667,rowY[2],"STATUS:",49,v.status) + lab(667,rowY[3],"SURVEY DATE:",93,v.date) + lab(965,rowY[3],"CHECKING LOCATION:",140,v.checkloc);
+  // mỗi ô (nhãn + giá trị + vùng trống) bọc trong data-tx="form:<khoá>" → xem trước PDF chạm vào là sửa thẳng
+  const lab = (x,y,label,lw,val,key,w)=>`<g data-tx="form:${key}"><rect x="${x - 4}" y="${y - 17}" width="${w || 600}" height="23" fill="#fff" fill-opacity="0"/>` + TL(x,y,label,lw) + (val ? T(x+lw+9,y,val) : "") + `</g>`;
+  g += lab(34,rowY[0],"CLIENT:",54,v.client,"client") + lab(33,rowY[1],"PROJECT:",63,v.project,"project") + lab(33,rowY[2],"CONTRACT NO:",97,v.contract,"contract") + lab(33,rowY[3],"DWG NO:",58,v.dwg,"dwg",550) + lab(593,rowY[3],"REV:",25,v.rev,"rev",62);
+  g += lab(669,rowY[0],"LOCATION:",73,v.location,"location",860) + lab(669,rowY[1],"ITEM CHECK:",83,v.item,"item",860) + lab(667,rowY[2],"STATUS:",49,v.status,"status",860) + lab(667,rowY[3],"SURVEY DATE:",93,v.date,"date",290) + lab(965,rowY[3],"CHECKING LOCATION:",140,v.checkloc,"checkloc",565);
   FS = 13.5; VX = 1;
   g += TL(30,881,"Approved to proceed:",151);
   g += TL(230,881,"ACC",27) + `<rect x="261.5" y="868.5" width="17.5" height="16" fill="none" stroke="#000" stroke-width="1.2"/>`;
@@ -49,10 +51,10 @@ function formFrameSVG(v){
   if(v.result === "acc") g += XX(261.5); if(v.result === "rej") g += XX(353.5);
   [891,916,940.5].forEach(y=>g += L(X0,y,X1,y));
   g += L(473.5,891,473.5,916) + L(827.5,891,827.5,916) + L(1181.5,891,1181.5,916);
-  g += lab(31,908.5,"Refer to:",60,v.refer);
+  g += lab(31,908.5,"Refer to:",60,v.refer,"refer",440);
   g += TL(488,908.5,"All dimensions are in mm",187);
-  g += lab(842,908.5,"Ambient Condition:",138,v.ambient + (v.ambient !== "" && /^-?[\d.,]+$/.test(v.ambient) ? "°C" : ""));
-  g += lab(1197,908.5,"Measuring Equipment:",152,v.equip);
+  g += lab(842,908.5,"Ambient Condition:",138,v.ambient + (v.ambient !== "" && /^-?[\d.,]+$/.test(v.ambient) ? "°C" : ""),"ambient",340);
+  g += lab(1197,908.5,"Measuring Equipment:",152,v.equip,"equip",340);
   g += L(899.5,916,899.5,940.5);
   g += TL(31,933.5,"Legend:",53);
   g += `<path d="M93 935 c-5 0 -6 -6 -2 -7 c-3 -4 2 -8 6 -6 c1 -4 8 -5 10 -1 c3 -3 9 -1 9 3 c4 0 5 6 1 7 c3 3 -1 7 -5 5 c-1 3 -7 4 -9 1 c-3 2 -8 1 -10 -2z" fill="none" stroke="#d9302b" stroke-width="1.1"/>`;
@@ -67,9 +69,9 @@ function formFrameSVG(v){
   g += TL(32,sy[0],"Rev.",24) + TL(32,sy[1],"Company:",63) + TL(32,sy[2],"Name:",39) + TL(32,sy[3],"Sign:",29) + TL(32,sy[4],"Date:",31);
   g += `<text x="426.5" y="${sy[0]}" ${F} font-size="16" text-anchor="middle" textLength="65" lengthAdjust="spacingAndGlyphs">Issued by</text>`;
   g += `<text x="1164.5" y="957" ${F} font-size="16" text-anchor="middle" textLength="85" lengthAdjust="spacingAndGlyphs">Approved by</text>`;
-  const C = (x,y,s)=>s ? `<text x="${x}" y="${y}" ${F} font-size="16" letter-spacing="0.3" text-anchor="middle" transform="translate(${x},0) scale(0.8,1) translate(${-x},0)">${e(s)}</text>` : "";
-  g += C(426.5,sy[1],v.issCompany) + C(426.5,sy[2],v.issName) + C(426.5,sy[3],v.issSign) + C(426.5,sy[4],v.issDate);
-  g += C(1164.5,sy[1],v.appCompany) + C(1164.5,sy[2],v.appName) + C(1164.5,sy[3],v.appSign) + C(1164.5,sy[4],v.appDate);
+  const C = (x,y,s,key)=>`<g data-tx="form:${key}"><rect x="${x - 300}" y="${y - 17}" width="600" height="22" fill="#fff" fill-opacity="0"/>` + (s ? `<text x="${x}" y="${y}" ${F} font-size="16" letter-spacing="0.3" text-anchor="middle" transform="translate(${x},0) scale(0.8,1) translate(${-x},0)">${e(s)}</text>` : "") + `</g>`;
+  g += C(426.5,sy[1],v.issCompany,"issCompany") + C(426.5,sy[2],v.issName,"issName") + C(426.5,sy[3],v.issSign,"issSign") + C(426.5,sy[4],v.issDate,"issDate");
+  g += C(1164.5,sy[1],v.appCompany,"appCompany") + C(1164.5,sy[2],v.appName,"appName") + C(1164.5,sy[3],v.appSign,"appSign") + C(1164.5,sy[4],v.appDate,"appDate");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1561 1080" width="420mm" height="${(1080*FORM_K).toFixed(2)}mm" style="position:absolute;left:0;top:${FORM_TOP}mm">${g}</svg>`;
 }
 // trang 1 kiểu form: khung + mặt bằng đặt vào vùng giữa

@@ -67,7 +67,7 @@ function featPanel(){
 /* ---------- Tuỳ chỉnh ô Trang chủ + thanh nút trái ---------- */
 let TILE_HIDE = new Set();
 try{ TILE_HIDE = new Set(JSON.parse(localStorage.getItem("ts16_tileHide") || "[]")); }catch(e){}
-const RAIL_DEF = ["railHome","railMeas","railUndo","railPick","btnFit","railPlan","railNames","px:btnPdf","railTheme"];
+const RAIL_DEF = ["railHome","railMeas","railUndo","btnFit","railPlan","railNames","px:btnPdf","railTheme"];
 let RAIL_ON = RAIL_DEF.slice();
 try{ const r = JSON.parse(localStorage.getItem("ts16_rail") || "null"); if(Array.isArray(r) && r.length) RAIL_ON = r; }catch(e){}
 // 1.27: nút PDF hiện sẵn trên thanh trái (thêm một lần cho máy đã lưu cấu hình cũ; sau đó vẫn tắt được trong Tuỳ chỉnh)

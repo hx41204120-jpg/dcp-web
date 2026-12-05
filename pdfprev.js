@@ -102,13 +102,20 @@ function pvSetVal(reset){
 const PV_COL = {tx:"X thiết kế", ty:"Y thiết kế", E:"E máy", N:"N máy", H:"H máy", x:"X thực tế", y:"Y thực tế", z:"Z thực tế", dx:"ΔX", dy:"ΔY", dh:"ΔH"};
 function pvTxName(key){
   if(key.startsWith("lab:")) return "Sửa số " + pvSelName(key.slice(4));
+  if(key.startsWith("form:")) return "Form PTSC · " + (PV_FORM[key.slice(5)] || key.slice(5));
   if(key.startsWith("fl:")) return "Tên sàn " + (+key.slice(3) + 1);
   if(key.startsWith("co:")){ const [, i, c] = key.split(":"), p = pts[+i]; return `Điểm ${p ? p.id : "?"} · ${PV_COL[c] || c}`; }
   if(key.startsWith("dm:")) return "Chữ kích thước (thực tế/chênh)";
   if(key.startsWith("dd:")) return "Chữ kích thước [thiết kế]";
   return "Sửa chữ";
 }
+const PV_FORM = {client:"CLIENT", project:"PROJECT", contract:"CONTRACT NO", dwg:"DWG NO", rev:"REV", location:"LOCATION", item:"ITEM CHECK", status:"STATUS", date:"SURVEY DATE", checkloc:"CHECKING LOCATION",
+  refer:"Refer to", ambient:"Ambient Condition (°C)", equip:"Measuring Equipment", title1:"Tiêu đề dòng 1", title2:"Tiêu đề dòng 2", title3:"Tiêu đề dòng 3",
+  issCompany:"Issued by – Company", issName:"Issued by – Name", issSign:"Issued by – Sign", issDate:"Issued by – Date", appCompany:"Approved by – Company", appName:"Approved by – Name", appSign:"Approved by – Sign", appDate:"Approved by – Date"};
 function pvTxEdit(key, cur, onSave){
+  // ô của form PTSC: sửa thẳng giá trị form (không lấy chữ nhãn làm giá trị)
+  if(key.startsWith("form:")){ const k = key.slice(5), F = (REP.form || {}); cur = F[k] != null ? F[k] : (typeof FORM_DEF !== "undefined" && FORM_DEF[k] != null ? FORM_DEF[k] : "");
+    if(!onSave) onSave = v=>{ pvSnap(); REP.form = REP.form || {}; if(v == null || v === "") delete REP.form[k]; else REP.form[k] = v.slice(0, 120); pvSaveRep(); pvRender(true); toast(v ? "Đã sửa " + (PV_FORM[k] || k) : "Đã trả về mặc định", 1800); }; }
   let box = $("pvTx");
   if(!box){ box = document.createElement("div"); box.id = "pvTx"; box.className = "pvtx"; box.hidden = true;
     box.innerHTML = `<div class="pvtxc" role="dialog" aria-label="Sửa chữ"><b id="pvTxT"></b><input id="pvTxV" autocomplete="off"><div class="pvtxb"><button id="pvTxOk" class="pri">Lưu</button><button id="pvTxRs">Mặc định</button><button id="pvTxNo">Huỷ</button></div><small>Chỉ đổi chữ in trên báo cáo, không đổi số đo gốc.</small></div>`;
