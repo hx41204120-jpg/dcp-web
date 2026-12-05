@@ -12,6 +12,20 @@ const PL_COL = ["#1d6fd1", "#d97706", "#7b3fb5", "#0f9d8a", "#c2185b", "#6d4c41"
 
 // Ẩn tên (nút Aa / Ẩn tên): ẩn cả tên ống, chữ đoạn, chainage
 function plNoNames(){ const e = document.getElementById("labels"); return !!(e && e.value === "none"); }
+// tô màu các đoạn ống (2D + 3D) – tuỳ chọn ẩn trong Cài đặt hiển thị
+function plFillOn(){ try{ return localStorage.getItem("ts16_plfill") !== "0"; }catch(e){ return true; } }
+function plFillSet(v){ try{ localStorage.setItem("ts16_plfill", v ? "1" : "0"); }catch(e){} if(typeof DEVVER !== "undefined") DEVVER++; draw(); if(typeof V3 !== "undefined" && V3.on) v3Draw(); }
+// điểm bắt trong 3D: node hình thang (cao độ z0), đầu / mối nối ống tại cao độ tâm
+function plSnap3(z0){ const out = []; if(typeof PLN === "undefined") return out;
+  PLN.list.forEach(l=>{ if(l.kind === "trap"){ trNodes(l).forEach(q=>out.push({x: q.x, y: q.y, z: z0})); return; }
+    const g = plGeom(l), chs = l.kind === "pipe" ? [0].concat(plSegs(l).map(s=>s.c1)) : [0, g.L];
+    chs.forEach(ch=>out.push({x: l.a.x + g.ux*ch, y: l.a.y + g.uy*ch, z: plZc(l, ch, z0)})); });
+  return out; }
+// chiếu vuông góc lên đường tâm ống / đường gần nhất (để bắt điểm bất kỳ trên đường tâm)
+function plAxisSnap(x, y, lim){ let best = null;
+  if(typeof PLN !== "undefined") PLN.list.forEach(l=>{ if(l.kind === "trap") return; const g = plGeom(l), L = plLen(l), vx = x - l.a.x, vy = y - l.a.y, ch = Math.max(0, Math.min(L, vx*g.ux + vy*g.uy));
+    const px = l.a.x + g.ux*ch, py = l.a.y + g.uy*ch, d = Math.hypot(x - px, y - py); if(d < lim && (!best || d < best.d)) best = {x: px, y: py, d}; });
+  return best; }
 function plGeom(l){ const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, L = Math.hypot(dx, dy) || 1e-9; return {ux: dx/L, uy: dy/L, nx: -dy/L, ny: dx/L, L}; }
 function plSegs(l){ let c = 0; return (l.segs || []).map((s, i)=>{ const o = {i, d: +s.d || 0, L: +s.L || 0, c0: c, c1: c + (+s.L || 0), note: s.note || ""}; c = o.c1; return o; }); }
 function plSegAt(l, ch){ const S = plSegs(l); if(!S.length) return null; return S.find(s=>ch >= s.c0 - 1e-6 && ch <= s.c1 + 1e-6) || (ch < 0 ? S[0] : S[S.length-1]); }
@@ -49,22 +63,27 @@ function plDev(p){
   const {l, g, ch, e} = best;
   // cao độ tâm chuẩn: nối cao độ 2 đầu nếu 2 đầu lấy từ điểm đo (ống: đầu là điểm đỉnh → trừ R của đoạn đầu / cuối)
   let zref = null;
-  if(l.kind === "pipe"){ if(plHasZ(l)) zref = plZabs(l, ch); }
+  if(l.kind === "pipe"){ if(plHasZ(l)) zref = plZabs(l, ch);
+    // chưa nhập cao độ tâm: lấy Cao độ TK (cài đặt độ lệch), hoặc cao độ chuẩn của định vị (mốc K bắn tại tâm ống)
+    else { const htk = DEVSET.htk === "" || DEVSET.htk == null ? null : +DEVSET.htk; if(htk != null && isFinite(htk)) zref = zBase() + htk; else if(CAL.T && CAL.T.z0 != null) zref = zBase(); } }
   else if(l.a.H != null && l.b.H != null){ let za = l.a.H, zb = l.b.H;
     if(l.kind === "pipe" && l.topEnds !== false){ const s0 = plSegAt(l, 0), s1 = plSegAt(l, g.L); za -= (s0 ? s0.d : 0)/2000; zb -= (s1 ? s1.d : 0)/2000; }
     zref = za + (zb - za)*Math.max(0, Math.min(1, ch / g.L)); }
   let side = 0, dPer = 0, dz = null, part, R = 0;
   if(l.kind === "pipe"){
     const s = plSegAt(l, ch); R = s ? s.d/2000 : 0;
-    if(Math.abs(e) < R*0.5){ part = "đỉnh"; if(zref != null && p.H != null) dz = (p.H - R) - zref; }
+    // điểm gần trục (trong nửa bán kính): bắn TÂM hoặc bắn ĐỈNH – lệch ngang = khoảng cách tới đường tâm;
+    // cao độ: gần đỉnh (tâm + R) hơn thì coi là điểm đỉnh (trừ R), ngược lại là điểm tâm
+    if(Math.abs(e) < R*0.5){ dPer = e; side = 0; part = "tâm";
+      if(zref != null && p.H != null){ if(Math.abs(p.H - (zref + R)) < Math.abs(p.H - zref)){ part = "đỉnh"; dz = (p.H - R) - zref; } else dz = p.H - zref; } }
     else { part = "hông"; side = Math.sign(e); dPer = e - side*R; }
   } else { part = "đường"; dPer = e - (+l.off || 0)/1000; if(zref != null && p.H != null) dz = p.H - zref; }
   // thành phần ngang đưa về trục bản vẽ (ống / đường gần song song X → chỉ có ΔY, và ngược lại)
   const tx = l.a.x + g.ux*ch + g.nx*(l.kind === "pipe" ? side*R : (+l.off || 0)/1000), ty = l.a.y + g.uy*ch + g.ny*(l.kind === "pipe" ? side*R : (+l.off || 0)/1000);
   const dev = {type: (l.kind === "pipe" ? "ống " : "đường ") + part, tx, ty, cx: tx + g.nx*dPer, cy: ty + g.ny*dPer, qx: q.x, qy: q.y, shift: 0, mem: null,
     dx: g.nx*dPer, dy: g.ny*dPer, d: Math.abs(dPer), dh: dz, pl: {li: best.li, name: l.name, ch, part, R, per: dPer}};
-  if(part === "đỉnh"){ dev.na = Math.abs(g.ux) >= Math.abs(g.uy) ? "x" : "y"; dev.hx = dev.na !== "x"; dev.hy = dev.na !== "y"; dev.dx = dev.dy = 0; dev.d = 0; }
-  else dev.na = Math.abs(g.ux) >= Math.abs(g.uy) ? "x" : "y";
+  // ống / đường gần song song trục X hoặc Y (≤ ~10°) → chỉ 1 thành phần; ống chéo → ΔX, ΔY của độ lệch vuông góc
+  if(Math.abs(g.ux) > 0.985) dev.na = "x"; else if(Math.abs(g.uy) > 0.985) dev.na = "y";
   const tl = +DEVSET.tol || 0, over = v=>v != null && Math.round(Math.abs(v)*1000) > tl;
   dev.ox = tolPos() && dev.na !== "x" && !dev.hx && over(dev.dx); dev.oy = tolPos() && dev.na !== "y" && !dev.hy && over(dev.dy); dev.oz = tolZ() && over(dev.dh);
   dev.ok = !dev.ox && !dev.oy && !dev.oz;
@@ -81,8 +100,8 @@ function plDraw2D(){
     const g = plGeom(l), A = toPx(l.a.x, l.a.y), B = toPx(l.b.x, l.b.y), P = (ch, off)=>toPx(l.a.x + g.ux*ch + g.nx*off, l.a.y + g.uy*ch + g.ny*off);
     if(l.kind === "pipe"){
       plSegs(l).forEach((sg, k)=>{ const r = sg.d/2000, c = PL_COL[k % PL_COL.length], p1 = P(sg.c0, r), p2 = P(sg.c1, r), p3 = P(sg.c1, -r), p4 = P(sg.c0, -r);
-        ctx.fillStyle = c + "22"; ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.setLineDash([]);
-        ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.lineTo(p4[0], p4[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = c + "44"; ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.lineTo(p4[0], p4[1]); ctx.closePath(); if(plFillOn()) ctx.fill(); ctx.stroke();
         const m = P((sg.c0 + sg.c1)/2, -r - 0.25/Math.max(1, s/100)); ctx.fillStyle = c; ctx.font = "bold 12px " + css("--sans"); ctx.textAlign = "center";
         if(!plNoNames()) ctx.fillText(`Đoạn ${k + 1} · Ø${sg.d} · L${Math.round(sg.L*1000)}`, m[0], m[1] + 12); ctx.textAlign = "start"; });
       // vạch chainage ở các mối nối
@@ -99,7 +118,7 @@ function plDraw2D(){
       if(!plNoNames()){ const mq = P(plLen(l)/2, 0); ctx.fillStyle = "#e1442f"; ctx.font = "bold 12px " + css("--sans"); ctx.fillText("tâm ống", mq[0] + 6, mq[1] - 6); } }
     if(l.kind !== "pipe" && +l.off){ const o = (+l.off)/1000, a = P(0, o), b = P(g.L, o); ctx.strokeStyle = "#f07d1a"; ctx.lineWidth = 2; ctx.setLineDash([9, 5]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
     ctx.setLineDash([]);
-    [[A, "1"], [B, "2"]].forEach(([q, t])=>{ ctx.fillStyle = "#f07d1a"; ctx.beginPath(); ctx.arc(q[0], q[1], 7, 0, Math.PI*2); ctx.fill(); if(plNoNames()) return; ctx.fillStyle = css("--fg"); ctx.font = "bold 12px " + css("--sans"); ctx.fillText(`${l.name || (l.kind === "pipe" ? "Ống" : "Đường")} · ${t}`, q[0] + 9, q[1] - 9); });
+    [[A, "1"], [l.kind === "pipe" ? E : B, "2"]].forEach(([q, t])=>{ ctx.fillStyle = "#f07d1a"; ctx.beginPath(); ctx.arc(q[0], q[1], 7, 0, Math.PI*2); ctx.fill(); if(plNoNames()) return; ctx.fillStyle = css("--fg"); ctx.font = "bold 12px " + css("--sans"); ctx.fillText(`${l.name || (l.kind === "pipe" ? "Ống" : "Đường")} · ${t}`, q[0] + 9, q[1] - 9); });
     if(PLN.sel === li){ ctx.strokeStyle = "#f2c03b"; ctx.lineWidth = 6; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(E[0], E[1]); ctx.stroke(); ctx.globalAlpha = 1; }
   });
   ctx.restore();
@@ -158,7 +177,8 @@ function plEdit(i){
     : `<div class="plinf">Điểm 1 → 2: <b>${Math.round(g.L*1000)} mm</b>${l.a.H != null && l.b.H != null ? ` · cao độ 2 đầu ${l.a.H.toFixed(3)} / ${l.b.H.toFixed(3)}` : " · 2 đầu chưa có cao độ (chạm vào điểm đo để lấy)"}</div>`}
     ${l.kind === "pipe" ? `<table class="plt"><thead><tr><th>Đoạn</th><th>Ø (mm)</th><th>Dài (mm)</th><th>Ch đầu (mm)</th><th>Ch cuối (mm)</th><th>Ghi chú</th><th></th></tr></thead><tbody id="plRows">${rows()}</tbody></table>
       <div class="plbt"><button type="button" id="plAdd">+ Thêm đoạn</button><span id="plSum"></span></div>
-      <label class="chk"><input type="checkbox" id="plTop"${l.topEnds !== false ? " checked" : ""}> Điểm 1, 2 bắn trên đỉnh ống (cao độ tâm = đỉnh − R)</label>`
+      <label class="chk"><input type="checkbox" id="plTop"${l.topEnds !== false ? " checked" : ""}> Điểm 1, 2 bắn trên đỉnh ống (cao độ tâm = đỉnh − R)</label>
+      <label class="chk"><input type="checkbox" id="plFill"${plFillOn() ? " checked" : ""}> Tô màu các đoạn ống (2D + 3D)</label>`
     : `<label>Offset song song (mm, đầu = cuối)<input id="plOff" type="number" inputmode="decimal" value="${+l.off || 0}"></label>`}
     <div class="plbt"><button type="button" id="plDel" class="bad">Xoá ${l.kind === "pipe" ? "ống" : "đường"} này</button></div></div>`;
   ctrDlg(l.kind === "pipe" ? "Vẽ ống – các đoạn ống" : "Vẽ đường thẳng", html, ()=>{
@@ -172,7 +192,7 @@ function plEdit(i){
   const bind = ()=>{ const T = $("plRows"); if(!T) return;
     T.querySelectorAll("input").forEach(inp=>inp.onchange = ()=>{ const s = l.segs[+inp.dataset.k]; if(!s) return; s[inp.dataset.f] = inp.dataset.f === "note" ? inp.value : inp.dataset.f === "L" ? (+inp.value)/1000 : +inp.value; T.innerHTML = rows(); bind(); sum(); plSave(); draw(); });
     T.querySelectorAll("[data-del]").forEach(b=>b.onclick = ()=>{ l.segs.splice(+b.dataset.del, 1); T.innerHTML = rows(); bind(); sum(); plSave(); draw(); }); };
-  if(l.kind === "pipe") ["plX", "plY", "plAz", "plZ1", "plZ2"].forEach(id=>$(id).onchange = ()=>{ plRdPipe(l); plSave(); draw(); });
+  if(l.kind === "pipe"){ ["plX", "plY", "plAz", "plZ1", "plZ2"].forEach(id=>$(id).onchange = ()=>{ plRdPipe(l); plSave(); draw(); }); $("plFill").onchange = ()=>plFillSet($("plFill").checked); }
   if($("plAdd")) $("plAdd").onclick = ()=>{ const S = plSegs(l), rest = Math.max(0, g.L - (S.length ? S[S.length-1].c1 : 0)); l.segs.push({d: S.length ? S[S.length-1].d : 1000, L: l.kind === "pipe" ? (S.length ? S[S.length-1].L : 1) : +rest.toFixed(3)}); $("plRows").innerHTML = rows(); bind(); sum(); plSave(); draw(); };
   $("plDel").onclick = ()=>{ $("ctrDlg").hidden = true; PLN.list.splice(i, 1); plSave(); draw(); toast("Đã xoá " + (l.name || ""), 1800); };
   bind(); sum();

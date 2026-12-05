@@ -108,6 +108,7 @@ function v3Draw(){
   // nút chọn được (giao trục × tầng): dùng khi gán mốc K / chọn điểm giả lập trong 3D
   V3.nodes = [];
   for(let i = 0; i < I.length && i < 20000; i += 2) LV.forEach(lz=>{ const q = pr(I[i], I[i+1], lz); V3.nodes.push({x:I[i], y:I[i+1], z:lz, sx:q[0], sy:q[1]}); });
+  if(typeof plSnap3 === "function") plSnap3(z0).forEach(n=>{ const q = pr(n.x, n.y, n.z); V3.nodes.push({x:n.x, y:n.y, z:n.z, sx:q[0], sy:q[1]}); });
   if(typeof pickCb !== "undefined" && pickCb){ c.fillStyle = dark ? "rgba(255,193,7,.55)" : "rgba(180,83,9,.45)"; V3.nodes.forEach(n=>{ c.beginPath(); c.arc(n.sx, n.sy, 4, 0, Math.PI*2); c.fill(); });
     if(V3.hover){ const q = pr(V3.hover.x, V3.hover.y, V3.hover.z); c.strokeStyle = "#ff8f00"; c.lineWidth = 3; c.beginPath(); c.arc(q[0], q[1], 11, 0, Math.PI*2); c.stroke(); } }
   if(typeof v3Pipes === "function") v3Pipes(c, pr, z0, dark);
@@ -293,7 +294,7 @@ function v3Pipes(c, pr, z0, dark){
         // viền màu bao quanh đoạn ống: bao lồi hình chiếu 2 vòng tròn đầu đoạn = đường bao thật của hình trụ, tô nhạt + viền đậm
         const hp = []; [s.c0, s.c1].forEach(ch=>{ for(let i = 0; i < 48; i++){ const t = i/48*Math.PI*2; hp.push(P(ch, r*Math.cos(t), r*Math.sin(t))); } });
         const hull = v3Hull(hp); if(hull.length > 2){ c.beginPath(); hull.forEach((q, i)=>i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath();
-          c.fillStyle = col; c.globalAlpha = 0.13; c.fill(); c.globalAlpha = 1; c.strokeStyle = col; c.lineWidth = 3; c.setLineDash([]); c.stroke(); }
+          if(plFillOn()){ c.fillStyle = col; c.globalAlpha = 0.22; c.fill(); c.globalAlpha = 1; } c.strokeStyle = col; c.lineWidth = 3; c.setLineDash([]); c.stroke(); }
         c.strokeStyle = col; c.lineWidth = 1.8; c.setLineDash([]);
         [s.c0, s.c1].forEach(ch=>{ c.beginPath(); for(let i = 0; i <= 32; i++){ const t = i/32*Math.PI*2, q = P(ch, r*Math.cos(t), r*Math.sin(t)); if(i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); } c.stroke(); });
         c.globalAlpha = 0.8; [[r, 0], [-r, 0], [0, r], [0, -r]].forEach(([h, v])=>line(P(s.c0, h, v), P(s.c1, h, v))); c.globalAlpha = 1;

@@ -887,6 +887,8 @@ function snapAt(px,py,touch){
   if(typeof plSnapPts === "function"){ const c = plSnapPts(); if(c.length){ const Ra = touch ? 50 : 26; let b = Ra*Ra, h = null;
     for(let i=0;i<c.length;i+=2){ const [sx,sy] = toPx(c[i], c[i+1]), d = (sx-px)*(sx-px)+(sy-py)*(sy-py); if(d < b){ b = d; h = {x:c[i], y:c[i+1], snap:true, kind:"axis"}; } }
     if(h) return h; } }
+  // 0b) điểm bất kỳ trên đường tâm ống / đường đã vẽ (chiếu vuông góc)
+  if(typeof plAxisSnap === "function"){ const h = plAxisSnap(x, y, (touch ? 28 : 14)/(view.s || 1)); if(h) return {x:h.x, y:h.y, snap:true, kind:"axis"}; }
   // 1) ƯU TIÊN TUYỆT ĐỐI: giao điểm đường trục / center line (vùng bắt rộng, rộng hơn nữa khi chạm tay)
   if(SNAP.int !== false && DWG.dvAxis && DWG.dvCents && DWG.dvCents.length){
     const Ra = touch ? 60 : 32, c = DWG.dvCents; let b = Ra*Ra, h = null;
@@ -958,9 +960,10 @@ function calWaitHint(){
 // chạm lần lượt K1, K2… trên bản vẽ (bắt giao điểm trục / tâm)
 // vị trí mốc K chọn trên bản vẽ: luôn lấy đúng giao điểm đường tâm gần nhất (toạ độ thiết kế chẵn), trong phạm vi 25 px
 function snapK(x, y){
-  const I0 = DWG.dvInts || [], E = typeof plSnapPts === "function" ? plSnapPts() : [], I = E.length ? I0.concat(E) : I0; if(!I || !I.length) return [x, y];
+  const I0 = DWG.dvInts || [], E = typeof plSnapPts === "function" ? plSnapPts() : [], I = E.length ? I0.concat(E) : I0;
   const lim = Math.max(0.05, 25/(view.s || 1)); let bx = x, by = y, bd = lim;
   for(let i=0;i<I.length;i+=2){ const dd = Math.hypot(I[i]-x, I[i+1]-y); if(dd < bd){ bd = dd; bx = I[i]; by = I[i+1]; } }
+  if(bx === x && by === y && typeof plAxisSnap === "function"){ const h = plAxisSnap(x, y, lim); if(h) return [h.x, h.y]; }
   return [bx, by];
 }
 /* 4 Point mặc định là HÌNH CHỮ NHẬT: K1→K2→K3→K4 đi vòng quanh, K4 = K1 + K3 − K2.
