@@ -117,7 +117,7 @@
         if(nm) base += "_" + nm; if(auto) base = "Auto_" + base;
         const c = await curCad(); if(c){ job.drawingName = c.name; job.drawingB64 = b64(c.u8); }
         const key = `Job/${auto ? "TuDong/" : ""}${base}.json`, txt = JSON.stringify(job); await put(key, utf8(txt));
-        if(!auto) saveAndShare(utf8(txt), base + ".json");                     // job thủ công: lưu thêm ra Tệp để không mất
+        if(!auto && !(opt && opt.noShare)) saveAndShare(utf8(txt), base + ".json");                     // job thủ công: lưu thêm ra Tệp để không mất
         return { ok: true, file: key }; }catch(e){ return { ok: false, error: e.message }; }
     },
     jobOpen: async (file)=>{

@@ -703,17 +703,15 @@ function buildGridDXF(k3d){
   g(0,"LTYPE"); g(2,"CENTER"); g(70,0); g(3,"Center ____ _ ____ _"); g(72,65); g(73,4); g(40,50.8); g(49,31.75); g(49,-6.35); g(49,6.35); g(49,-6.35);
   g(0,"ENDTAB"); g(0,"TABLE"); g(2,"LAYER"); g(70,1); g(0,"LAYER"); g(2,"TRUC"); g(70,0); g(62,1); g(6,"CENTER"); g(0,"ENDTAB"); g(0,"ENDSEC");
   g(0,"SECTION"); g(2,"ENTITIES");
-  const y1 = ys[0]-ext, y2 = ys.at(-1)+ext, x1 = xs[0]-ext, x2 = xs.at(-1)+ext;
+  // trục chỉ kéo dài về phía bóng tên (dưới / trái); phía trên, phía phải dừng đúng tại trục cuối – không thừa
+  const y1 = ys[0]-ext, y2 = ys.at(-1), x1 = xs[0]-ext, x2 = xs.at(-1);
   xs.forEach((x,i)=>{ line("TRUC", x, y1, x, y2); bubble(x, y1 - R - 100, gridAx("x", i)); });
   ys.forEach((y,j)=>{ line("TRUC", x1, y, x2, y); bubble(x1 - R - 100, y, gridAx("y", j)); });
   xs.forEach(x=>ys.forEach(y=>{ g(0,"POINT"); g(8,"TAM_COT"); g(10,x); g(20,y); }));
-  // ghi kích thước nhịp
-  for(let i=1;i<xs.length;i++) text("KICH_THUOC", (xs[i-1]+xs[i])/2 - 500, y2 + 250, 250, String(sx[i-1]));
-  for(let j=1;j<ys.length;j++) text("KICH_THUOC", x2 + 250, (ys[j-1]+ys[j])/2, 250, String(sy[j-1]));
+  // 1.49.1: bỏ chữ kích thước nhịp và chữ cao độ tầng trên bản vẽ (chỉ giữ dữ liệu LEVELS – không hiển thị)
   if(k3d){
     const lv = [Z0]; sz.forEach(d=>lv.push(lv.at(-1)+d));
     text("CAODO", x2 + 250, y1 - 1000, 250, "LEVELS:" + lv.map(v=>(v/1000).toFixed(4)).join(","));
-    lv.forEach((v,i)=>text("CAODO", x2 + 250, y1 - 1500 - i*400, 250, `Tang ${i}: ${(v/1000>=0?"+":"")}${(v/1000).toFixed(3)}`));
   }
   g(0,"ENDSEC"); g(0,"EOF");
   return L.join("\n") + "\n";
