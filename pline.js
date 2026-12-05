@@ -54,6 +54,7 @@ function plMaxR(l){ const S = plSegs(l); return S.length ? Math.max(...S.map(s=>
 // độ lệch của điểm đo so với đường / ống gần nhất (null nếu không thuộc đường nào)
 function plDev(p){
   if(!PLN.list.length) return null;
+  if(p.pp && typeof ppDev === "function"){ const d = ppDev(p); if(d) return d; }      // điểm thuộc lần đo ĐỈNH / HÔNG (độ thẳng ống)
   const q = disp(p); let best = null;
   const tb = trDev(p, q);
   PLN.list.forEach((l, li)=>{
@@ -183,7 +184,12 @@ function plEdit(i){
     ${l.kind === "pipe" ? `<table class="plt"><thead><tr><th>Đoạn</th><th>Ø (mm)</th><th>Dài (mm)</th><th>Ch đầu (mm)</th><th>Ch cuối (mm)</th><th>Ghi chú</th><th></th></tr></thead><tbody id="plRows">${rows()}</tbody></table>
       <div class="plbt"><button type="button" id="plAdd">+ Thêm đoạn</button><span id="plSum"></span></div>
       <label class="chk"><input type="checkbox" id="plTop"${l.topEnds !== false ? " checked" : ""}> Điểm 1, 2 bắn trên đỉnh ống (cao độ tâm = đỉnh − R)</label>
-      <label class="chk"><input type="checkbox" id="plFill"${plFillOn() ? " checked" : ""}> Tô màu các đoạn ống (2D + 3D)</label>`
+      <label class="chk"><input type="checkbox" id="plFill"${plFillOn() ? " checked" : ""}> Tô màu các đoạn ống (2D + 3D)</label>
+      <h4 style="margin:10px 0 4px">Độ thẳng ống – bắn 2 lần Ref line</h4>
+      <div class="plrow"><label>Dung sai ± (mm)<input id="ppTa" type="number" inputmode="decimal" step="0.5" value="${ppTol(l).abs}"></label><label>Theo mm/m<input id="ppTr" type="number" inputmode="decimal" step="0.1" value="${ppTol(l).rate}"></label><label>Lệch kề ≤ (mm)<input id="ppTj" type="number" inputmode="decimal" step="0.5" value="${ppTol(l).adj}"></label></div>
+      <div class="plrow"><label>Phía hông bắn<select id="ppSd"><option value="R"${(l.sideDir || "R") === "R" ? " selected" : ""}>Phải (theo hướng đầu → cuối)</option><option value="L"${l.sideDir === "L" ? " selected" : ""}>Trái</option></select></label></div>
+      <div class="plbt"><button type="button" id="ppTop">① Đo đường ĐỈNH${l.uid ? ` (${ppPts(l, "top").length} điểm)` : ""}</button><button type="button" id="ppSide">② Đo đường HÔNG${l.uid ? ` (${ppPts(l, "side").length} điểm)` : ""}</button></div>
+      <div class="plinf">Mỗi lần: 2 điểm bắn đầu tiên = Ref line (đầu – cuối ống), rồi bắn các điểm giữa 1–2 m/điểm. Đỉnh: cao độ tâm = đỉnh − R của từng đoạn. Hông: tâm = hông dời vào R; cao độ hông so tâm của lần đỉnh. Báo cáo có trang ĐỈNH và HÔNG.</div>`
     : `<label>Offset song song (mm, đầu = cuối)<input id="plOff" type="number" inputmode="decimal" value="${+l.off || 0}"></label>`}
     <div class="plbt"><button type="button" id="plDel" class="bad">Xoá ${l.kind === "pipe" ? "ống" : "đường"} này</button></div></div>`;
   ctrDlg(l.kind === "pipe" ? "Vẽ ống – các đoạn ống" : "Vẽ đường thẳng", html, ()=>{
@@ -197,7 +203,10 @@ function plEdit(i){
   const bind = ()=>{ const T = $("plRows"); if(!T) return;
     T.querySelectorAll("input").forEach(inp=>inp.onchange = ()=>{ const s = l.segs[+inp.dataset.k]; if(!s) return; s[inp.dataset.f] = inp.dataset.f === "note" ? inp.value : inp.dataset.f === "L" ? (+inp.value)/1000 : +inp.value; T.innerHTML = rows(); bind(); sum(); plSave(); draw(); });
     T.querySelectorAll("[data-del]").forEach(b=>b.onclick = ()=>{ l.segs.splice(+b.dataset.del, 1); T.innerHTML = rows(); bind(); sum(); plSave(); draw(); }); };
-  if(l.kind === "pipe"){ ["plX", "plY", "plAz", "plZ1", "plZ2"].forEach(id=>$(id).onchange = ()=>{ plRdPipe(l); plSave(); draw(); }); $("plFill").onchange = ()=>plFillSet($("plFill").checked); }
+  if(l.kind === "pipe"){ ["plX", "plY", "plAz", "plZ1", "plZ2"].forEach(id=>$(id).onchange = ()=>{ plRdPipe(l); plSave(); draw(); }); $("plFill").onchange = ()=>plFillSet($("plFill").checked);
+    const ppRd = ()=>{ l.tol = {abs: +$("ppTa").value || 3, rate: +$("ppTr").value || 1, adj: +$("ppTj").value || 2}; l.sideDir = $("ppSd").value; plSave(); };
+    ["ppTa", "ppTr", "ppTj", "ppSd"].forEach(id=>$(id).onchange = ppRd);
+    $("ppTop").onclick = ()=>{ ppRd(); ppStart(i, "top"); }; $("ppSide").onclick = ()=>{ ppRd(); ppStart(i, "side"); }; }
   if($("plAdd")) $("plAdd").onclick = ()=>{ const S = plSegs(l), rest = Math.max(0, g.L - (S.length ? S[S.length-1].c1 : 0)); l.segs.push({d: S.length ? S[S.length-1].d : 1000, L: l.kind === "pipe" ? (S.length ? S[S.length-1].L : 1) : +rest.toFixed(3)}); $("plRows").innerHTML = rows(); bind(); sum(); plSave(); draw(); };
   $("plDel").onclick = ()=>{ $("ctrDlg").hidden = true; PLN.list.splice(i, 1); plSave(); draw(); toast("Đã xoá " + (l.name || ""), 1800); };
   bind(); sum();

@@ -11,14 +11,14 @@ function meVal(m){ const dx = m.b.x - m.a.x, dy = m.b.y - m.a.y, L2 = Math.hypot
   const lin = m.mode === "lin" ? (m.ax === "y" ? Math.abs(dy) : Math.abs(dx)) : null;
   return {dx, dy, L2, dz, L3: dz == null ? null : Math.hypot(L2, dz), v: m.mode === "lin" ? lin : L2}; }
 function meText(m){ if(m.txt != null && m.txt !== "") return String(m.txt); const v = meVal(m); return String(Math.round(v.v*1000)); }
-function meNew(mode){
+function meNew(mode, done){
   if(typeof homeClose === "function") try{ homeClose(); }catch(e){}
   if(typeof lpClose === "function") try{ lpClose(); }catch(e){}
   const nm = mode === "lin" ? "Đo thẳng" : "Đo xiên";
   plPickPt(nm + ": chạm ĐIỂM 1 (bắt điểm đo / node / giao trục). Esc để huỷ.", a=>{
     plPickPt(nm + ": chạm ĐIỂM 2. Esc để huỷ.", b=>{
       const m = {mode, a, b, off: 0, txt: null, ax: Math.abs(b.y - a.y) > Math.abs(b.x - a.x) ? "y" : "x"};
-      MEAS.list.push(m); meSave(); draw(); meShow(MEAS.list.length - 1, true); }); });
+      MEAS.list.push(m); meSave(); draw(); meShow(MEAS.list.length - 1, true); if(done) done(); }); });
 }
 // bảng kết quả: số đo, ΔX ΔY ΔZ, xiên 3D; đổi phương (đo thẳng), dời đường kích thước, sửa chữ, xoá
 function meShow(i, fresh){

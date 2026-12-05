@@ -107,6 +107,7 @@ function planSVG(rows, Wmm, Hmm){
       s += `<text x="${X(t.x)}" y="${Y(t.y)}" font-size="${fs.toFixed(2)}" fill="${DEVSET.repMono === false ? pc(t.col) : "#6e7378"}" transform="rotate(${(-t.r*180/Math.PI).toFixed(2)} ${X(t.x)} ${Y(t.y)})">${esc(t.s)}</text>`; }
     s += `</g>`;
   }
+  if(typeof clReportSVG === "function") s += clReportSVG(X, Y);      // đường tâm vẽ thêm + kích thước (Công cụ vẽ)
   // gốc (0,0): Reference Line → tại mốc K1; 4 Point → giao 2 đường chéo của 4 mốc thiết kế
   let KTOP = "", TOPDOT = "", ARWL = "";      // ARWL: mũi tên độ lệch – vẽ trên nét kích thước, có viền trắng → đường gióng / kích thước không cắt qua mũi tên
   { const o = repOrigin();
@@ -311,7 +312,8 @@ function buildReportHTML1(){
   const tPages = PG.length, pgStart = i=>PG[i][0], pgEnd = i=>PG[i][1];
   const lastN = NR - pgStart(tPages-1), strOwn = !!strT && lastN > (tPages === 1 ? 8 : 16);
   const phN = typeof photoReportPageCount === "function" ? photoReportPageCount() : 0;
-  const total = 1 + tPages + (strOwn ? 1 : 0) + phN;
+  const ppN = typeof ppReportPageCount === "function" ? ppReportPageCount() : 0;      // trang độ thẳng ống ĐỈNH / HÔNG
+  const total = 1 + tPages + (strOwn ? 1 : 0) + ppN + phN;
   let tablePages = "";
   const footBox = "";      // 1.38.0: bỏ ô tổng hợp thống kê (tổng điểm, đạt, vượt…) ở trang bảng
   for(let i=0;i<tPages;i++){
@@ -320,7 +322,8 @@ function buildReportHTML1(){
       ${i===tPages-1 && !strOwn ? strT + sign() : ""}</section>`;
   }
   if(strOwn) tablePages += `<section class="page">${head(tPages+2,total)}${strT}${sign()}</section>`;
-  if(phN) tablePages += photoReportPages(head, 2 + tPages + (strOwn ? 1 : 0), total);
+  if(ppN) tablePages += ppReportPages(head, 2 + tPages + (strOwn ? 1 : 0), total);
+  if(phN) tablePages += photoReportPages(head, 2 + tPages + (strOwn ? 1 : 0) + ppN, total);
   function sign(){ if(REP.page1 === "ptsc") return "";          // dùng form PTSC: ô ký đã có ở trang 1
     return `<div class="sign"><div><span>Người đo</span><b>${esc(REP.user||"")}</b></div><div><span>Người kiểm tra</span><b>${esc(REP.check||"")}</b></div></div>`; }
   const sum = hasDev

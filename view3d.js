@@ -118,6 +118,7 @@ function v3Draw(){
   if(typeof pickCb !== "undefined" && pickCb){ c.fillStyle = dark ? "rgba(255,193,7,.55)" : "rgba(180,83,9,.45)"; V3.nodes.forEach(n=>{ c.beginPath(); c.arc(n.sx, n.sy, 4, 0, Math.PI*2); c.fill(); });
     if(V3.hover){ const q = pr(V3.hover.x, V3.hover.y, V3.hover.z); c.strokeStyle = "#ff8f00"; c.lineWidth = 3; c.beginPath(); c.arc(q[0], q[1], 11, 0, Math.PI*2); c.stroke(); } }
   if(typeof v3Pipes === "function") v3Pipes(c, pr, z0, dark);
+  if(typeof clDraw3D === "function") clDraw3D(c, pr, LV[0]);
   // 1.48: bỏ đường kích thước trong 3D (kết quả bắn đã hiện số)
   v3Station(c, pr, LV, z0, dark);
   // mốc K đã gán
