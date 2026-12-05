@@ -839,7 +839,7 @@ function dimproMark(x, y, dv, L, tol, okc, badc, last, p){
   if(showY) arrow(x, y - sy*L, cy);
   const fsz = DEVSET.autoShrink ? Math.max(Math.min(12.5, 19*numK()), 19*KN) : 19*KN;          // ký hiệu thu nhỏ nhưng số vẫn đủ đọc
   ctx.font = `${last ? "bold " : ""}${fsz}px ` + css("--sans");
-  const tX = String(Math.abs(dx)), tY = String(Math.abs(dy)), wX = ctx.measureText(tX).width, wY = ctx.measureText(tY).width, fh = fsz * (UIK ? UIK.fs : 1);
+  const LT = (p && p.labTxt) || {}, tX = LT.x != null ? String(LT.x) : String(Math.abs(dx)), tY = LT.y != null ? String(LT.y) : String(Math.abs(dy)), wX = ctx.measureText(tX).width, wY = ctx.measureText(tY).width, fh = fsz * (UIK ? UIK.fs : 1);
   const xX = x + sx*(L + 3*K), yX = y - 8*K, xY = x + 8*K, yY = y - sy*(L - 8*K) + (sy > 0 ? 0 : 15*K);
   // chọn chỗ đặt số không đè số / mây / mũi tên / tên điểm khác
   const cr = w=>Math.max(14*KN, w/2 + 7*KN);
@@ -848,7 +848,7 @@ function dimproMark(x, y, dv, L, tol, okc, badc, last, p){
     const r = devNumPick(devNumCands(axis, x, y, axis === "x" ? sx : sy, L, w, fh, K, pad, true), c=>tbox(c[0], c[1], w, cl), LBX); lbxAdd(r.b); return r.c; };
   const fixT = (k, w, cl)=>{ const c = [x + lab[k][0]*K, y + lab[k][1]*K]; lbxAdd(tbox(c[0], c[1], w, cl)); return c; };
   const pX = showX ? (lab.x ? fixT("x", wX, cloudOn && dv.ox) : pickT("x", wX, cloudOn && dv.ox)) : null, pY = showY ? (lab.y ? fixT("y", wY, cloudOn && dv.oy) : pickT("y", wY, cloudOn && dv.oy)) : null;
-  if(p && typeof LAB !== "undefined" && LAB.on){ if(showX) LAB.hit.push({p, k:"x", K, ax:x, ay:y, pos:pX, b:tbox(pX[0], pX[1], wX, false)}); if(showY) LAB.hit.push({p, k:"y", K, ax:x, ay:y, pos:pY, b:tbox(pY[0], pY[1], wY, false)}); }
+  if(p && typeof LAB !== "undefined"){ if(showX) LAB.hit.push({p, k:"x", K, ax:x, ay:y, pos:pX, b:tbox(pX[0], pX[1], wX, false)}); if(showY) LAB.hit.push({p, k:"y", K, ax:x, ay:y, pos:pY, b:tbox(pY[0], pY[1], wY, false)}); }
   ctx.textAlign = "left";
   // nền che dưới con số độ lệch: số nổi lên trên nét bản vẽ / trục / mũi tên
   const nbg = (p, w)=>{ ctx.fillStyle = css("--plot"); ctx.fillRect(p[0] - 2, p[1] - fh*0.84, w + 4, fh*1.02); };
@@ -859,7 +859,7 @@ function dimproMark(x, y, dv, L, tol, okc, badc, last, p){
   ctx.beginPath(); ctx.arc(x, y, Math.max(1.5, 4*Math.min(1.5, K)), 0, Math.PI*2); ctx.fillStyle = css("--fg"); ctx.fill();
   if(dv.dh != null && !hid.z && tolZ()){
     // vòng ΔZ đồng cỡ: bằng vòng "+3" nới 5%; chữ giữ cỡ, căn đúng tâm
-    const dz = Math.round(dv.dh*1000), t = (dz > 0 ? "+" : "") + dz;
+    const dz = Math.round(dv.dh*1000), t = LT.z != null ? String(LT.z) : (dz > 0 ? "+" : "") + dz;
     ctx.font = (DEVSET.autoShrink ? Math.max(Math.min(11.5, 16*numK()), 16*KN) : 16*KN) + "px " + css("--sans");
     const r = Math.max(14*KN, ctx.measureText("+3").width/2 + 6*KN) * 1.05;
     // vòng ΔZ nằm sát điểm (chéo góc, ưu tiên góc đối diện mũi tên); vướng thì thử 3 góc còn lại rồi mới lùi ra từng nấc; chỗ nào cũng vướng → chỗ đè ít nhất
@@ -867,7 +867,7 @@ function dimproMark(x, y, dv, L, tol, okc, badc, last, p){
     const zc = devZCands(x, y, sx, sy, off);
     const zp = lab.z ? [x + lab.z[0]*K, y + lab.z[1]*K] : devNumPick(zc, c=>({x:c[0]-zR, y:c[1]-zR, w:2*zR, h:2*zR}), LBX).c;
     lbxAdd({x:zp[0]-zR, y:zp[1]-zR, w:2*zR, h:2*zR});
-    if(p && typeof LAB !== "undefined" && LAB.on) LAB.hit.push({p, k:"z", K, ax:x, ay:y, pos:zp, b:{x:zp[0]-zR, y:zp[1]-zR, w:2*zR, h:2*zR}});
+    if(p && typeof LAB !== "undefined") LAB.hit.push({p, k:"z", K, ax:x, ay:y, pos:zp, b:{x:zp[0]-zR, y:zp[1]-zR, w:2*zR, h:2*zR}});
     const zx = zp[0], zy = zp[1];
     ctx.strokeStyle = red; ctx.lineWidth = 1.8*Math.sqrt(K); ctx.beginPath(); ctx.arc(zx, zy, r, 0, Math.PI*2); ctx.stroke();
     ctx.fillStyle = red; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, zx, zy + 1); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";

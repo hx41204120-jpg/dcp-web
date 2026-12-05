@@ -272,18 +272,28 @@ function flBar(L){
   b.hidden = false;
 }
 // ống / đường người dùng vẽ (Bản vẽ › Vẽ ống / Vẽ đường thẳng) trong 3D: vòng mặt cắt ở mỗi mối nối + 4 đường sinh + đường tâm
+// bao lồi (monotone chain) các điểm màn hình [x, y]
+function v3Hull(P){ const p = P.map(q=>[q[0], q[1]]).sort((a, b)=>a[0] - b[0] || a[1] - b[1]); if(p.length < 3) return p;
+  const cr = (o, a, b)=>(a[0] - o[0])*(b[1] - o[1]) - (a[1] - o[1])*(b[0] - o[0]), lo = [], up = [];
+  for(const q of p){ while(lo.length >= 2 && cr(lo[lo.length-2], lo[lo.length-1], q) <= 0) lo.pop(); lo.push(q); }
+  for(let i = p.length - 1; i >= 0; i--){ const q = p[i]; while(up.length >= 2 && cr(up[up.length-2], up[up.length-1], q) <= 0) up.pop(); up.push(q); }
+  up.pop(); lo.pop(); return lo.concat(up); }
 function v3Pipes(c, pr, z0, dark){
   if(typeof PLN === "undefined" || !PLN.list.length) return;
   PLN.list.forEach(l=>{
     if(l.kind === "trap"){ c.strokeStyle = "#1d6fd1"; c.lineWidth = 2; c.setLineDash([]);
       trSegs(l).forEach(s=>{ const a = pr(s.p0.x, s.p0.y, z0), b = pr(s.p1.x, s.p1.y, z0); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); });
-      if(!plNoNames()){ const F = trFrame(l), t = pr(F.at(0, F.Ht).x, F.at(0, F.Ht).y, z0); c.fillStyle = "#1d6fd1"; c.font = "bold 12px " + css("--sans"); c.fillText(l.name || "", t[0] + 4, t[1] - 6); }
+      if(!plNoNames()){ const F = trFrame(l), tq = F.at(F.lv[F.lv.length - 1].xm, F.Ht), t = pr(tq.x, tq.y, z0); c.fillStyle = "#1d6fd1"; c.font = "bold 12px " + css("--sans"); c.fillText(l.name || "", t[0] + 4, t[1] - 6); }
       return; }
     const g = plGeom(l), S = plSegs(l), zc = ch=>plZc(l, ch, z0);
     const P = (ch, h, v)=>pr(l.a.x + g.ux*ch + g.nx*h, l.a.y + g.uy*ch + g.ny*h, zc(ch) + v);
     const line = (a, b)=>{ c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); };
     if(l.kind === "pipe"){
       S.forEach((s, k)=>{ const r = s.d/2000, col = PL_COL[k % PL_COL.length];
+        // viền màu bao quanh đoạn ống: bao lồi hình chiếu 2 vòng tròn đầu đoạn = đường bao thật của hình trụ, tô nhạt + viền đậm
+        const hp = []; [s.c0, s.c1].forEach(ch=>{ for(let i = 0; i < 48; i++){ const t = i/48*Math.PI*2; hp.push(P(ch, r*Math.cos(t), r*Math.sin(t))); } });
+        const hull = v3Hull(hp); if(hull.length > 2){ c.beginPath(); hull.forEach((q, i)=>i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath();
+          c.fillStyle = col; c.globalAlpha = 0.13; c.fill(); c.globalAlpha = 1; c.strokeStyle = col; c.lineWidth = 3; c.setLineDash([]); c.stroke(); }
         c.strokeStyle = col; c.lineWidth = 1.8; c.setLineDash([]);
         [s.c0, s.c1].forEach(ch=>{ c.beginPath(); for(let i = 0; i <= 32; i++){ const t = i/32*Math.PI*2, q = P(ch, r*Math.cos(t), r*Math.sin(t)); if(i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); } c.stroke(); });
         c.globalAlpha = 0.8; [[r, 0], [-r, 0], [0, r], [0, -r]].forEach(([h, v])=>line(P(s.c0, h, v), P(s.c1, h, v))); c.globalAlpha = 1;

@@ -64,7 +64,7 @@ function mmCal(){ return mmPage("Chọn chế độ", "Reference Line · 4 Point
   ["mem", "member", "Cấu kiện hộp", mmGo(()=>$("btnMemPanel").click())], ["prism", "prism", "Gương & offset", mmGo(()=>$("btnMemPanel").click())]]); }
 function mmDwg(){ return mmPage("Bản vẽ & dữ liệu", DWG.loaded ? DWG.name : "chưa mở bản vẽ", ()=>[
   ["dwg", "dwg", "Mở DXF / DWG", mmGo(()=>$("btnDwgOpen").click())], ["grid", "grid", "Khung lưới trục", mmKeep(()=>fpGrid())],
-  ["pdraw", "pdraw", "Vẽ ống", mmGo(()=>plNew("pipe"))], ["ptrap", "ptrap", "Vẽ hình thang", mmGo(()=>plNew("trap"))], ["pdel", "pdel", "Chọn & xoá", mmGo(()=>pickDelete())],
+  ["pdraw", "pdraw", "Vẽ ống", mmGo(()=>plNew("pipe"))], ["ptrap", "ptrap", "Vẽ hình thang", mmGo(()=>plNew("trap"))], ["pdel", "pdel", "Chọn đối tượng", mmGo(()=>pickDelete())], ["mlin", "mlin", "Đo thẳng", mmGo(()=>meNew("lin"))], ["mali", "mali", "Đo xiên", mmGo(()=>meNew("ali"))],
   ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())], ["gsi", "gsi", "Nạp file GSI", mmGo(()=>gsiImportOpen())],
   ["photo", "photo", "Dữ liệu ảnh", mmKeep(()=>photoPanel())]]); }
 function mmRes(){ return mmPage("Kết quả", "độ lệch, độ thẳng, kích thước", ()=>[
@@ -316,7 +316,7 @@ function mobUiInit(){
   $("mFlds").addEventListener("click", e=>{ const b = e.target.closest("[data-k]"); if(!b) return; if(b.dataset.k === "next") nextIdEdit(); else shotPick(); });
   // nút trên cùng cột phải màn hình đo: đổi giao diện Ngoài trời → Sáng → Tối (cài đặt hiển thị đầy đủ ở menu Cài đặt)
   $("zMap").onclick = ()=>{ const order = ["outdoor", "light", "dark"], i = order.indexOf(themeNow()), t = order[(i + 1) % order.length]; themeSet(t); zThemeIcon(); toast("Giao diện: " + (THEMES.find(x=>x[0] === t) || [, t])[1], 1500); };
-  zThemeIcon(); $("zNames").onclick = ()=>$("railNames").click(); $("zUndo").onclick = ()=>$("railUndo").click();
+  zThemeIcon(); $("zNames").onclick = ()=>$("railNames").click(); $("zUndo").onclick = ()=>$("railUndo").click(); $("zPick").onclick = ()=>pickDelete();
   // tên điểm / bắn đổi ở nơi khác → cập nhật ô
   ["nextId", "memQuick"].forEach(id=>{ const el = $(id); if(el){ el.addEventListener("change", mfldRender); el.addEventListener("input", mfldRender); } });
   const sn = window.setNextId; if(typeof sn === "function") window.setNextId = function(){ const r = sn.apply(this, arguments); mfldRender(); return r; };

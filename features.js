@@ -67,11 +67,13 @@ function featPanel(){
 /* ---------- Tuỳ chỉnh ô Trang chủ + thanh nút trái ---------- */
 let TILE_HIDE = new Set();
 try{ TILE_HIDE = new Set(JSON.parse(localStorage.getItem("ts16_tileHide") || "[]")); }catch(e){}
-const RAIL_DEF = ["railHome","railMeas","railUndo","btnFit","railPlan","railNames","px:btnPdf","railTheme"];
+const RAIL_DEF = ["railHome","railMeas","railUndo","railPick","btnFit","railPlan","railNames","px:btnPdf","railTheme"];
 let RAIL_ON = RAIL_DEF.slice();
 try{ const r = JSON.parse(localStorage.getItem("ts16_rail") || "null"); if(Array.isArray(r) && r.length) RAIL_ON = r; }catch(e){}
 // 1.27: nút PDF hiện sẵn trên thanh trái (thêm một lần cho máy đã lưu cấu hình cũ; sau đó vẫn tắt được trong Tuỳ chỉnh)
 try{ if(!localStorage.getItem("ts16_rail_pdf")){ localStorage.setItem("ts16_rail_pdf", "1"); if(!RAIL_ON.includes("px:btnPdf")){ RAIL_ON.push("px:btnPdf"); localStorage.setItem("ts16_rail", JSON.stringify(RAIL_ON)); } } }catch(e){}
+// 1.46: nút Chọn đối tượng hiện sẵn (thêm một lần cho máy đã lưu cấu hình cũ)
+try{ if(!localStorage.getItem("ts16_rail_pick")){ localStorage.setItem("ts16_rail_pick", "1"); if(!RAIL_ON.includes("railPick")){ const k = RAIL_ON.indexOf("railUndo"); RAIL_ON.splice(k < 0 ? RAIL_ON.length : k + 1, 0, "railPick"); localStorage.setItem("ts16_rail", JSON.stringify(RAIL_ON)); } } }catch(e){}
 function tileKey(tab, lab){ return tab + "|" + lab; }
 function railApply(){
   document.querySelectorAll(".rail>.tile").forEach(b=>{

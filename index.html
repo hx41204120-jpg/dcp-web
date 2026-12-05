@@ -739,7 +739,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.45.0</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.46.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -763,6 +763,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
   <button class="tile tile-home" id="railHome" title="Trang chủ: tất cả chức năng dạng ô lớn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Trang chủ</span></button>
   <button class="tile" id="railMeas" title="Về điểm mới nhất"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><span>Đo</span></button>
   <button class="tile" id="railUndo" title="Hoàn tác (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Hoàn tác</span></button>
+  <button class="tile" id="railPick" title="Chọn đối tượng: sửa / xoá con số, điểm, kích thước, ống"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l6 16 2.2-6.8L20 10z"/><path d="M13.5 13.5L19 19"/></svg><span>Chọn</span></button>
   <button class="tile" data-proxy="btnCal2" title="Reference Line: định vị theo 2 điểm K1–K2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 17L17 7"/></svg><span>Reference Line</span></button>
   <button class="tile" data-proxy="btnCal4" title="Định vị 4 điểm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><circle cx="4" cy="4" r="1.6"/><circle cx="20" cy="4" r="1.6"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="20" r="1.6"/></svg><span>Định vị 4 Point</span></button>
   <button class="tile" data-proxy="btnResPanel" title="Giao hội nghịch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><circle cx="12" cy="13" r="2"/></svg><span>Giao hội</span></button>
@@ -808,6 +809,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
       <button id="z3d" class="zmob z3d" aria-pressed="false" title="Xem 3D" aria-label="Xem 3D">3D</button>
       <button id="zNames" class="zmob" title="Ẩn / hiện tên điểm" aria-label="Ẩn hiện tên điểm"><b style="font-size:17px">Aa</b></button>
       <button id="zUndo" class="zmob" title="Hoàn tác" aria-label="Hoàn tác">↶</button>
+      <button id="zPick" class="zmob" title="Chọn đối tượng (sửa / xoá)" aria-label="Chọn đối tượng"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l6 16 2.2-6.8L20 10z"/><path d="M13.5 13.5L19 19"/></svg></button>
       <button id="zIn" title="Phóng to (phím +)" aria-label="Phóng to">+</button>
       <button id="zOut" title="Thu nhỏ (phím −)" aria-label="Thu nhỏ">−</button>
       <button id="zLast" title="Về điểm mới nhất" aria-label="Về điểm mới nhất">◎</button>
@@ -1170,6 +1172,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <script src="ctr.js"></script>
 <script src="pipe.js"></script>
 <script src="pline.js"></script>
+<script src="measure.js"></script>
 <script src="tolbar.js"></script>
 <script>
 "use strict";
@@ -1457,6 +1460,7 @@ function draw(){
   if(typeof stnDraw === "function") stnDraw();
   if(typeof photoDrawMarks === "function") photoDrawMarks();
   dwgDrawOver();
+  if(typeof meDraw2D === "function") meDraw2D();
   // Thước tỉ lệ
   ctx.strokeStyle = css("--fg"); ctx.lineWidth = 2;
   const bar = step*view.s, bx = w-bar-20, by = h-14;
@@ -1640,10 +1644,11 @@ cv.addEventListener("pointermove",e=>{
     view.s = Math.max(1e-4, view.s * d/pinch.d); view.cx = wx - (mx - W()/2)/view.s; view.cy = wy + (my - H()/2)/view.s;
     pinch = {d, mx: mx + r.left, my: my + r.top}; draw(); return;
   }
-  if(touchPick){ pickHover = snapAt(px,py,true); draw(); loupeDraw(px,py); return; }
+  if(touchPick){ pickRaw = [px, py]; pickHover = snapAt(px,py,true); draw(); loupeDraw(px,py); return; }
   if(drag){ view.cx -= (e.clientX-drag.x)/view.s; view.cy += (e.clientY-drag.y)/view.s; drag={x:e.clientX,y:e.clientY}; draw(); }
   else if(pickCb){ pickHover = snapAt(px,py); draw(); }
 });
+let pickRaw = null;          // vị trí chạm thật (px) của lần chọn gần nhất – để chọn chữ / số trên màn hình
 function ptrEnd(e, cancel){
   TP.delete(e.pointerId);
   if(pinch){ if(TP.size < 2) pinch = null; drag = null; downAt = null; return; }
@@ -1652,7 +1657,7 @@ function ptrEnd(e, cancel){
   drag=null; cv.style.cursor = pickCb ? "crosshair" : "grab";
   if(!cancel && pickCb && downAt && Math.hypot(e.clientX-downAt.x, e.clientY-downAt.y) < 5){
     const r=cv.getBoundingClientRect(), hit = snapAt(e.clientX-r.left, e.clientY-r.top);
-    pickCb(hit.x, hit.y);
+    pickRaw = [e.clientX-r.left, e.clientY-r.top]; pickCb(hit.x, hit.y);
   } else if(!cancel && !pickCb && downAt && Math.hypot(e.clientX-downAt.x, e.clientY-downAt.y) < 6){
     const r=cv.getBoundingClientRect(); if(typeof canvasTap === "function") canvasTap(e.clientX-r.left, e.clientY-r.top);
   }
@@ -2058,6 +2063,7 @@ $("chipDwg").onclick = ()=>$("btnDwgOpen").click();
 $("chipMem").onclick = ()=>$("btnMemPanel").click();
 $("chipOff").onclick = ()=>{ $("btnMemPanel").click(); setTimeout(()=>{ const el = $("memOff"); if(el){ el.focus(); el.select && el.select(); } }, 60); };
 $("chipTol").onclick = e=>{ e.stopPropagation(); openMenu(); setTimeout(()=>{ const el = $("devTol"); if(el){ el.scrollIntoView({block:"center"}); el.focus(); } }, 0); };
+$("railPick").onclick = ()=>{ if(typeof pickDelete === "function") pickDelete(); };
 $("railTheme").onclick = ()=>{
   const t = {light:"outdoor", outdoor:"dark", dark:"light"}[themeNow()]; document.documentElement.dataset.theme = t; applyTheme();
   try{ localStorage.setItem("ts16_theme", t); }catch(e){}
@@ -2065,7 +2071,7 @@ $("railTheme").onclick = ()=>{
 };
 /* ---------- Hoàn tác (Ctrl+Z): lưu ảnh trạng thái điểm đo + định vị + cài đặt độ lệch ---------- */
 const UNDO = {stack:[], cur:null, timer:0, ready:false, busy:false};
-function undoState(){ try{ return JSON.stringify([localStorage.getItem("ts16pts")||"[]", localStorage.getItem("ts16_cal")||"null", localStorage.getItem("ts16_dev")||"{}", localStorage.getItem("ts16_pl")||"null"]); }catch(e){ return null; } }
+function undoState(){ try{ return JSON.stringify([localStorage.getItem("ts16pts")||"[]", localStorage.getItem("ts16_cal")||"null", localStorage.getItem("ts16_dev")||"{}", localStorage.getItem("ts16_pl")||"null", localStorage.getItem("ts16_meas")||"null"]); }catch(e){ return null; } }
 function undoMark(){
   if(!UNDO.ready || UNDO.busy) return;
   clearTimeout(UNDO.timer); UNDO.timer = setTimeout(undoCommit, 300);
@@ -2082,7 +2088,7 @@ function undo(){
   if(!UNDO.stack.length){
     if(JOB_PREV && typeof mpick === "function"){ mpick({title: "Khôi phục job trước khi tạo Job mới?", items: [{val: "y", label: "Khôi phục", sub: `${JOB_PREV.job.pts.length} điểm${JOB_PREV.dwg ? " · bản vẽ " + (JOB_PREV.dwg.name || "") : ""} + định vị, cài đặt`}, {val: "", label: "Không"}], onPick: v=>{ if(v === "y") jobPrevRestore(); }}); return; }
     log("Không còn bước nào để hoàn tác."); return; }
-  const prev = UNDO.stack.pop(), [P, C, D, PLs] = JSON.parse(prev), oldN = pts.length, oldLast = pts[pts.length-1];
+  const prev = UNDO.stack.pop(), [P, C, D, PLs, MEs] = JSON.parse(prev), oldN = pts.length, oldLast = pts[pts.length-1];
   UNDO.busy = true;
   try{
     pts = JSON.parse(P) || [];
@@ -2093,6 +2099,7 @@ function undo(){
     const d = JSON.parse(D) || {}, tr0 = JSON.stringify(DEVSET.trims || {}); Object.keys(d).forEach(k=>DEVSET[k] = d[k]); DEVSET.trims = d.trims || {};
     if(JSON.stringify(DEVSET.trims) !== tr0 && DWG.loaded) rebuildDrawing();
     if(typeof PLN !== "undefined"){ try{ const o = JSON.parse(PLs || "null"); PLN.list = (o && o.list) || []; localStorage.setItem("ts16_pl", JSON.stringify({list: PLN.list})); }catch(e){} }
+    if(typeof MEAS !== "undefined"){ try{ const o = JSON.parse(MEs || "null"); MEAS.list = (o && o.list) || []; localStorage.setItem("ts16_meas", JSON.stringify({list: MEAS.list})); }catch(e){} }
     save(); calSave(); devSave();
     DEVVER++; devUiFill(); renderCal(); updateMenu(); renderTable(); draw();
     if(pts.length) showLast(pts[pts.length-1]); else $("lastBody").innerHTML = "—";
@@ -2119,7 +2126,7 @@ function jobSnapshot(){
   const J = k=>{ try{ return JSON.parse(localStorage.getItem(k) || "null"); }catch(e){ return null; } };
   const st = {}; ["stE","stN","stH","stX","stY","hi"].forEach(id=>{ if($(id)) st[id] = $(id).value; });
   return {app:"DIMENSIONAL CONTROL PRO", ver:"1.21.0", time:new Date().toISOString(), pts:pts.map(p=>JSON.parse(JSON.stringify(p,(k,v)=>k[0]==="_"?undefined:v))),
-    cal:J("ts16_cal"), pipe:J("ts16_pipe"), pl:J("ts16_pl"), dev:JSON.parse(JSON.stringify(DEVSET)), grid:J("ts16_grid"), res:J("ts16_res"), rep:J("ts16_rep"), station:st, stn: typeof STN !== "undefined" ? {E:STN.E, N:STN.N, H:STN.H, id:STN.id, src:STN.src} : null, photos: typeof photoSnapshot === "function" ? photoSnapshot() : [], nextId:$("nextId").value, drawingName: DWG.loaded ? DWG.name : ""};
+    cal:J("ts16_cal"), pipe:J("ts16_pipe"), pl:J("ts16_pl"), meas:J("ts16_meas"), dev:JSON.parse(JSON.stringify(DEVSET)), grid:J("ts16_grid"), res:J("ts16_res"), rep:J("ts16_rep"), station:st, stn: typeof STN !== "undefined" ? {E:STN.E, N:STN.N, H:STN.H, id:STN.id, src:STN.src} : null, photos: typeof photoSnapshot === "function" ? photoSnapshot() : [], nextId:$("nextId").value, drawingName: DWG.loaded ? DWG.name : ""};
 }
 // Job mới xoá hết → giữ bản chụp job cũ (cả bản vẽ đang mở) để nút ↶ khôi phục lại được
 let JOB_PREV = null;
@@ -2136,6 +2143,7 @@ function jobClearAll(keep){
   try{
     pts = []; save();
     if(typeof PLN !== "undefined"){ PLN.list = []; plSave(); }
+    if(typeof MEAS !== "undefined"){ MEAS.list = []; meSave(); }
     if(typeof PIPE !== "undefined"){ PIPE.list = []; PIPE.sec = "1"; pipeSave(); if(PIPE.ready && pipeW()) pipeW().reset([], "Đo trực tiếp – DCP"); }
     // đóng mọi bảng nổi / màn hình phủ
     ["calPanel","memPanel","resPanel","simPanel","menu"].forEach(id=>{ if($(id)) $(id).hidden = true; });
@@ -2239,6 +2247,7 @@ function jobApply(j, cadFn){
   try{
     pts = j.pts || []; save();
     if(typeof PLN !== "undefined"){ PLN.list = (j.pl && j.pl.list) || []; plSave(); }
+    if(typeof MEAS !== "undefined"){ MEAS.list = (j.meas && j.meas.list) || []; meSave(); }
     if(typeof PIPE !== "undefined"){ PIPE.list = (j.pipe && j.pipe.list) || []; PIPE.sec = (j.pipe && j.pipe.sec) || "1"; pipeSave(); if(PIPE.ready && pipeW()) pipeW().reset(PIPE.list, "Đo trực tiếp – DCP"); }
     if(typeof photoRestore === "function") photoRestore(j.photos || []);
     if(typeof stnClear === "function"){ stnClear(); if(j.stn && j.stn.E != null) stnSet(j.stn.E, j.stn.N, j.stn.H, j.stn.id, j.stn.src); }
