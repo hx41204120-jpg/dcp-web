@@ -19,12 +19,17 @@ function plFillSet(v){ try{ localStorage.setItem("ts16_plfill", v ? "1" : "0"); 
 function plSnap3(z0){ const out = []; if(typeof PLN === "undefined") return out;
   PLN.list.forEach(l=>{ if(l.kind === "trap"){ trNodes(l).forEach(q=>out.push({x: q.x, y: q.y, z: z0})); return; }
     const g = plGeom(l), chs = l.kind === "pipe" ? [0].concat(plSegs(l).map(s=>s.c1)) : [0, g.L];
-    chs.forEach(ch=>out.push({x: l.a.x + g.ux*ch, y: l.a.y + g.uy*ch, z: plZc(l, ch, z0)})); });
+    chs.forEach(ch=>out.push({x: l.a.x + g.ux*ch, y: l.a.y + g.uy*ch, z: plZc(l, ch, z0)}));
+    // ống trong 3D: điểm đỉnh (tâm + R) và 2 điểm hông (tâm ± R ngang) ở đầu / cuối mỗi đoạn và giữa đoạn
+    if(l.kind === "pipe") plSegs(l).forEach(s=>{ const r = s.d/2000; [s.c0, (s.c0 + s.c1)/2, s.c1].forEach(ch=>{ const x = l.a.x + g.ux*ch, y = l.a.y + g.uy*ch, zc = plZc(l, ch, z0);
+      out.push({x, y, z: zc + r}, {x: x + g.nx*r, y: y + g.ny*r, z: zc}, {x: x - g.nx*r, y: y - g.ny*r, z: zc}); }); }); });
   return out; }
 // chiếu vuông góc lên đường tâm ống / đường gần nhất (để bắt điểm bất kỳ trên đường tâm)
+// ống: thêm 2 đường HÔNG (tâm ± R của đoạn) – bắt được điểm trên đỉnh (= đường tâm trên mặt bằng) và điểm bên hông
 function plAxisSnap(x, y, lim){ let best = null;
   if(typeof PLN !== "undefined") PLN.list.forEach(l=>{ if(l.kind === "trap") return; const g = plGeom(l), L = plLen(l), vx = x - l.a.x, vy = y - l.a.y, ch = Math.max(0, Math.min(L, vx*g.ux + vy*g.uy));
-    const px = l.a.x + g.ux*ch, py = l.a.y + g.uy*ch, d = Math.hypot(x - px, y - py); if(d < lim && (!best || d < best.d)) best = {x: px, y: py, d}; });
+    const sg = l.kind === "pipe" ? plSegAt(l, ch) : null, offs = sg ? [0, sg.d/2000, -sg.d/2000] : [0];
+    offs.forEach(o=>{ const px = l.a.x + g.ux*ch + g.nx*o, py = l.a.y + g.uy*ch + g.ny*o, d = Math.hypot(x - px, y - py); if(d < lim && (!best || d < best.d)) best = {x: px, y: py, d, side: o}; }); });
   return best; }
 function plGeom(l){ const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, L = Math.hypot(dx, dy) || 1e-9; return {ux: dx/L, uy: dy/L, nx: -dy/L, ny: dx/L, L}; }
 function plSegs(l){ let c = 0; return (l.segs || []).map((s, i)=>{ const o = {i, d: +s.d || 0, L: +s.L || 0, c0: c, c1: c + (+s.L || 0), note: s.note || ""}; c = o.c1; return o; }); }
@@ -411,6 +416,8 @@ function plSnapPts(){
     if(l.kind === "trap"){ trNodes(l).forEach(q=>out.push(q.x, q.y)); return; }
     const g = plGeom(l), chs = l.kind === "pipe" ? [0].concat(plSegs(l).map(s=>s.c1)) : [0, g.L];
     chs.forEach(ch=>out.push(l.a.x + g.ux*ch, l.a.y + g.uy*ch));
+    // ống: đầu / cuối mỗi đoạn trên 2 đường hông
+    if(l.kind === "pipe") plSegs(l).forEach(s=>{ const r = s.d/2000; [s.c0, s.c1].forEach(ch=>[r, -r].forEach(o=>out.push(l.a.x + g.ux*ch + g.nx*o, l.a.y + g.uy*ch + g.ny*o))); });
   });
   return out; }
 // 4 mốc K đều là góc của cùng 1 hình thang → chấp nhận (4 Point hình thang)
