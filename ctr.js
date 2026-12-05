@@ -149,7 +149,7 @@ function ctrDlg(title, html, ok, okText){
   $("ctrDlgT").textContent = title; $("ctrDlgB").innerHTML = html; $("ctrDlgOk").textContent = okText || "OK";
   $("ctrDlgOk").onclick = ()=>{ d.hidden = true; ok(); };
   d.querySelectorAll("input").forEach(i=>i.addEventListener("keydown", e=>{ e.stopPropagation(); if(e.key === "Enter") $("ctrDlgOk").click(); }));
-  d.hidden = false; setTimeout(()=>{ const i = d.querySelector("input"); if(i){ i.focus(); i.select(); } }, 30);
+  d.hidden = false; if(typeof dlgGuard === "function") dlgGuard(d); setTimeout(()=>{ const i = d.querySelector("input"); if(i){ i.focus(); i.select(); } }, 30);
 }
 // bọc draw(): vẽ thanh nội suy mỗi lần màn hình đo vẽ lại
 window.addEventListener("load", ()=>{ const d0 = window.draw; if(typeof d0 !== "function" || d0.__ctr) return;

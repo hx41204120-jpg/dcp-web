@@ -19,6 +19,8 @@ const ICONS = {
   // Hình thang đều: đáy lớn, các cạnh ngang tuỳ chỉnh, trục đối xứng, kích thước khoảng cách
   ptrap: IC(`<path d="M10 76h72L62 16H30z" fill="#dbe8f7" stroke="${VK}" stroke-width="3"/><path d="M17 56h58M23 36h46" stroke="#0f9d8a" stroke-width="2.6"/><path d="M46 8v76" stroke="${R}" stroke-width="2" stroke-dasharray="7 3 2 3"/><path d="M86 76v-20M86 56v-20M86 36v-20M83 76h6M83 56h6M83 36h6M83 16h6" stroke="${O}" stroke-width="2"/>`),
   // Chọn & xoá: con trỏ chạm vào đối tượng + thùng rác
+  // Điểm thiết kế: dấu × trong vòng quét
+  dpt: IC(`<circle cx="48" cy="48" r="34" fill="${F}" stroke="${O}" stroke-width="3" stroke-dasharray="7 5"/><path d="M30 30L66 66M30 66L66 30" stroke="${VK}" stroke-width="5" stroke-linecap="round"/><rect x="41" y="41" width="14" height="14" fill="#fff" stroke="${R}" stroke-width="3"/>`),
   // Công cụ vẽ: thước + bút trên đường tâm
   ctool: IC(`<path d="M8 50H84" stroke="${R}" stroke-width="3" stroke-dasharray="12 4 3 4"/><path d="M58 12l18 18-36 36-22 6 6-22z" fill="#fff" stroke="${VK}" stroke-width="3" stroke-linejoin="round"/><path d="M52 18l18 18" stroke="${VK}" stroke-width="3"/><path d="M14 80h28M14 74v12M42 74v12" stroke="#7a3fd1" stroke-width="2.6"/>`),
   // Đo thẳng: 2 điểm + kích thước ngang theo X
@@ -90,7 +92,7 @@ const HOME_TABS = [
     ["lastCard","Điểm mới nhất", ()=>mobLastOpen(), false, "phone"], ["chipsBar","Hàng thông tin trên", ()=>mobToggle("chipsOff"), false, "phone"], ["shotBar","Thanh bắn điểm", ()=>mobToggle("barOff"), false, "phone"],
     H_("Từ file & bản vẽ"),
     ["dwg","Bản vẽ DXF / DWG", click("btnDwgOpen")], ["gsi","Nhập dữ liệu", ()=>gsiImportOpen()],
-    ["grid","Khung lưới trục", ()=>fpGrid()], ["pdraw","Vẽ ống", ()=>plNew("pipe")], ["ptrap","Vẽ hình thang", ()=>plNew("trap")], ["pdel","Chọn đối tượng", ()=>pickDelete()], ["ctool","Công cụ vẽ", ()=>ctOpen()], ["mlin","Đo thẳng", ()=>meNew("lin")], ["mali","Đo xiên", ()=>meNew("ali")], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
+    ["grid","Khung lưới trục", ()=>fpGrid()], ["pdraw","Vẽ ống", ()=>plNew("pipe")], ["ptrap","Vẽ hình thang", ()=>plNew("trap")], ["pdel","Chọn đối tượng", ()=>pickDelete()], ["ctool","Công cụ vẽ", ()=>ctOpen()], ["dpt","Điểm thiết kế", ()=>dpPage()], ["mlin","Đo thẳng", ()=>meNew("lin")], ["mali","Đo xiên", ()=>meNew("ali")], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
   {id:"cal", name:"② Chọn chế độ", icon:"refline", tiles:[
     ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["ctr","Nội suy tâm", ()=>ctrPage()], ["pipeAx","Nội suy tâm ống", ()=>pipeOpen()], ["resect","Giao hội nghịch", click("btnResPanel")],
     ["member","Cấu kiện hộp", click("btnMemPanel")]]},

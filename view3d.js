@@ -119,6 +119,7 @@ function v3Draw(){
     if(V3.hover){ const q = pr(V3.hover.x, V3.hover.y, V3.hover.z); c.strokeStyle = "#ff8f00"; c.lineWidth = 3; c.beginPath(); c.arc(q[0], q[1], 11, 0, Math.PI*2); c.stroke(); } }
   if(typeof v3Pipes === "function") v3Pipes(c, pr, z0, dark);
   if(typeof clDraw3D === "function") clDraw3D(c, pr, LV[0]);
+  if(typeof dpDraw3D === "function") dpDraw3D(c, pr, z0);
   // 1.48: bỏ đường kích thước trong 3D (kết quả bắn đã hiện số)
   v3Station(c, pr, LV, z0, dark);
   // mốc K đã gán

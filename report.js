@@ -108,7 +108,8 @@ function planSVG(rows, Wmm, Hmm){
       s += `<text x="${X(t.x)}" y="${Y(t.y)}" font-size="${fs.toFixed(2)}" fill="${DEVSET.repMono === false ? pc(t.col) : "#6e7378"}" transform="rotate(${(-t.r*180/Math.PI).toFixed(2)} ${X(t.x)} ${Y(t.y)})">${esc(t.s)}</text>`; }
     s += `</g>`;
   }
-  if(typeof clReportSVG === "function") s += clReportSVG(X, Y);      // đường tâm vẽ thêm + kích thước (Công cụ vẽ)
+  if(typeof clReportSVG === "function") s += clReportSVG(X, Y);
+  if(typeof dpReportSVG === "function") s += dpReportSVG(X, Y);      // điểm thiết kế      // đường tâm vẽ thêm + kích thước (Công cụ vẽ)
   // gốc (0,0): Reference Line → tại mốc K1; 4 Point → giao 2 đường chéo của 4 mốc thiết kế
   let KTOP = "", TOPDOT = "", ARWL = "";      // ARWL: mũi tên độ lệch – vẽ trên nét kích thước, có viền trắng → đường gióng / kích thước không cắt qua mũi tên
   { const o = repOrigin();

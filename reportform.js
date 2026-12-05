@@ -69,9 +69,9 @@ function formFrameSVG(v){
   g += TL(32,sy[0],"Rev.",24) + TL(32,sy[1],"Company:",63) + TL(32,sy[2],"Name:",39) + TL(32,sy[3],"Sign:",29) + TL(32,sy[4],"Date:",31);
   g += `<text x="426.5" y="${sy[0]}" ${F} font-size="16" text-anchor="middle" textLength="65" lengthAdjust="spacingAndGlyphs">Issued by</text>`;
   g += `<text x="1164.5" y="957" ${F} font-size="16" text-anchor="middle" textLength="85" lengthAdjust="spacingAndGlyphs">Approved by</text>`;
-  const C = (x,y,s,key)=>`<g data-tx="form:${key}"><rect x="${x - 300}" y="${y - 17}" width="600" height="22" fill="#fff" fill-opacity="0"/>` + (s ? `<text x="${x}" y="${y}" ${F} font-size="16" letter-spacing="0.3" text-anchor="middle" transform="translate(${x},0) scale(0.8,1) translate(${-x},0)">${e(s)}</text>` : "") + `</g>`;
-  g += C(426.5,sy[1],v.issCompany,"issCompany") + C(426.5,sy[2],v.issName,"issName") + C(426.5,sy[3],v.issSign,"issSign") + C(426.5,sy[4],v.issDate,"issDate");
-  g += C(1164.5,sy[1],v.appCompany,"appCompany") + C(1164.5,sy[2],v.appName,"appName") + C(1164.5,sy[3],v.appSign,"appSign") + C(1164.5,sy[4],v.appDate,"appDate");
+  const C = (x,y,s,key,img)=>`<g data-tx="form:${key}"><rect x="${x - 300}" y="${y - 17}" width="600" height="22" fill="#fff" fill-opacity="0"/>` + (img || "") + (s ? `<text x="${x}" y="${y}" ${F} font-size="16" letter-spacing="0.3" text-anchor="middle" transform="translate(${x},0) scale(0.8,1) translate(${-x},0)">${e(s)}</text>` : "") + `</g>`;
+  g += C(426.5,sy[1],v.issCompany,"issCompany") + C(426.5,sy[2],v.issName,"issName") + C(426.5,sy[3],v.issSign,"issSign",formSignSVG(v,"iss",426.5)) + C(426.5,sy[4],v.issDate,"issDate");
+  g += C(1164.5,sy[1],v.appCompany,"appCompany") + C(1164.5,sy[2],v.appName,"appName") + C(1164.5,sy[3],v.appSign,"appSign",formSignSVG(v,"app",1164.5)) + C(1164.5,sy[4],v.appDate,"appDate");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1561 1080" width="420mm" height="${(1080*FORM_K).toFixed(2)}mm" style="position:absolute;left:0;top:${FORM_TOP}mm">${g}</svg>`;
 }
 // trang 1 kiểu form: khung + mặt bằng đặt vào vùng giữa
@@ -93,6 +93,7 @@ function formPanelHTML(){
   return FORM_FIELDS.map(([t, fs], gi)=>`<details ${gi < 2 ? "open" : ""}><summary>${t}</summary>` + fs.map(([k, l, ty])=>{
     if(ty && ty.startsWith("sel:")) return `<label>${l}<select data-fk="${k}">${ty.slice(4).split("|").map(o=>{ const [a, b] = o.split("="); return `<option value="${a}" ${v[k] === a ? "selected" : ""}>${b}</option>`; }).join("")}</select></label>`;
     if(ty && ty.startsWith("list:")) return `<label>${l}<input data-fk="${k}" list="fl_${k}" value="${e(v[k])}"><datalist id="fl_${k}">${ty.slice(5).split("|").map(o=>`<option>${o}`).join("")}</datalist></label>`;
+    if(k === "issSign" || k === "appSign"){ const w = k.slice(0, 3); return `<label>${l}<span class="sgfk"><input data-fk="${k}" type="text" placeholder="chữ (tuỳ chọn)" value="${e(v[k])}"><button type="button" data-sign="${w}">${v[w + "SignImg"] ? "✍ Sửa chữ ký" : "✍ Ký / nạp ảnh"}</button></span></label>`; }
     return `<label>${l}<input data-fk="${k}" type="${ty === "date" ? "date" : "text"}" value="${e(v[k])}"></label>`; }).join("") + `</details>`).join("")
     + `<div class="fpbtns"><button id="fmReset">Về mặc định</button></div>`;
 }

@@ -15,7 +15,7 @@ function pvUndo(){
 }
 function pvSaveRep(){ try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(e){} }
 function pvHTML(){
-  const css = `<style id="pvcss">html{background:#6b7480}body{margin:0;padding:18px 0}
+  const css = `<style id="pvcss">html{background:#6b7480}body{margin:0;padding:0}#pvs{margin:0 auto;position:relative;overflow:hidden}#pvz{position:absolute;left:0;top:0;transform-origin:0 0;padding:18px;width:max-content}
     .page{margin:0 auto 18px;box-shadow:0 4px 18px rgba(0,0,0,.35);background:#fff}
     svg{touch-action:none}
     [data-lab]{cursor:grab}[data-lab]:hover{filter:drop-shadow(0 0 0.5px #f07d1a) drop-shadow(0 0 0.5px #f07d1a)}
@@ -25,6 +25,11 @@ function pvHTML(){
     body.pvdrag,body.pvdrag *{cursor:grabbing!important}body.pvpan,body.pvpan *{cursor:move!important}</style>`;
   return buildReportHTML().replace("</head>", css + "</head>");
 }
+// 1.51.0: phóng bằng transform: scale (thay CSS zoom) → vị trí chạm khớp đúng ô ở mọi mức phóng trên điện thoại
+function pvWrap(d){ if(!d || !d.body) return null; let z = d.getElementById("pvz"); if(z) return z;
+  const s = d.createElement("div"); s.id = "pvs"; z = d.createElement("div"); z.id = "pvz"; while(d.body.firstChild) z.appendChild(d.body.firstChild); s.appendChild(z); d.body.appendChild(s); return z; }
+function pvApplyZoom(d, z){ const w = pvWrap(d); if(!w) return; w.style.transform = `scale(${z})`; const s = d.getElementById("pvs");
+  s.style.width = (w.offsetWidth*z) + "px"; s.style.height = (w.offsetHeight*z) + "px"; }
 const pvBody = html=>{ const i = html.indexOf("<body"), j = html.lastIndexOf("</body>"); return i < 0 ? html : html.slice(html.indexOf(">", i) + 1, j < 0 ? undefined : j); };
 function pvFitZoom(){ const f = $("pvFrame"); return Math.max(0.25, Math.min(2, (f.clientWidth - 30) / (420*96/25.4))); }
 function pvZoom(){ return PV.z || pvFitZoom(); }
@@ -33,9 +38,9 @@ function pvRender(keep){
   const f = $("pvFrame"), d = f.contentDocument;
   if(keep && d && d.body && d.getElementById("pvcss")){
     const w = f.contentWindow, sx = w.scrollX, sy = w.scrollY;
-    d.body.innerHTML = pvBody(buildReportHTML()); w.scrollTo(sx, sy); pvStat(); pvSelect(PV.sel); return;
+    pvWrap(d).innerHTML = pvBody(buildReportHTML()); pvApplyZoom(d, pvZoom()); w.scrollTo(sx, sy); pvStat(); pvSelect(PV.sel); return;
   }
-  f.onload = ()=>{ const dd = f.contentDocument; if(!dd) return; dd.body.style.zoom = pvZoom(); pvBind(dd); pvStat(); };
+  f.onload = ()=>{ const dd = f.contentDocument; if(!dd) return; pvApplyZoom(dd, pvZoom()); pvBind(dd); pvStat(); };
   f.srcdoc = pvHTML();
 }
 /* chọn đối tượng: chạm / bấm (không kéo) = chọn; xoá hoặc sửa số bằng nút trên thanh – chạm nhầm không làm mất gì */
@@ -112,12 +117,17 @@ function pvTxName(key){
 const PV_FORM = {client:"CLIENT", project:"PROJECT", contract:"CONTRACT NO", dwg:"DWG NO", rev:"REV", location:"LOCATION", item:"ITEM CHECK", status:"STATUS", date:"SURVEY DATE", checkloc:"CHECKING LOCATION",
   refer:"Refer to", ambient:"Ambient Condition (°C)", equip:"Measuring Equipment", title1:"Tiêu đề dòng 1", title2:"Tiêu đề dòng 2", title3:"Tiêu đề dòng 3",
   issCompany:"Issued by – Company", issName:"Issued by – Name", issSign:"Issued by – Sign", issDate:"Issued by – Date", appCompany:"Approved by – Company", appName:"Approved by – Name", appSign:"Approved by – Sign", appDate:"Approved by – Date"};
+// chạm mở hộp thoại: cú "click" giả lập ngay sau khi nhấc ngón rơi vào nút của hộp vừa mở (vd "Mặc định") → bỏ qua click trong 450 ms đầu
+function dlgGuard(box){ box._t0 = Date.now(); if(box._gd) return; box._gd = true;
+  ["click", "mouseup", "mousedown"].forEach(t=>box.addEventListener(t, e=>{ if(Date.now() - box._t0 < 450 && e.isTrusted){ e.stopPropagation(); e.preventDefault(); } }, true)); }
 function pvTxEdit(key, cur, onSave){
   // ô của form PTSC: sửa thẳng giá trị form (không lấy chữ nhãn làm giá trị)
   // ô ACC / REJ: chạm = đánh dấu / bỏ dấu ngay (không mở hộp sửa)
   if(key === "form:resacc" || key === "form:resrej"){ const want = key === "form:resacc" ? "acc" : "rej", cur0 = typeof formVals === "function" ? formVals(null).result : "";
     pvSnap(); REP.form = REP.form || {}; REP.form.result = cur0 === want ? "" : want; pvSaveRep(); pvRender(true);
     toast(REP.form.result ? "Đã đánh dấu " + want.toUpperCase() : "Đã bỏ dấu " + want.toUpperCase(), 1500); return; }
+  // ô Sign: mở khung ký điện tử / nạp ảnh chữ ký
+  if((key === "form:issSign" || key === "form:appSign") && typeof signDlg === "function"){ signDlg(key.slice(5, 8)); return; }
   if(key.startsWith("form:")){ const k = key.slice(5), F = (REP.form || {}); cur = F[k] != null ? F[k] : (typeof FORM_DEF !== "undefined" && FORM_DEF[k] != null ? FORM_DEF[k] : "");
     if(!onSave) onSave = v=>{ pvSnap(); REP.form = REP.form || {}; if(v == null || v === "") delete REP.form[k]; else REP.form[k] = v.slice(0, 120); pvSaveRep(); pvRender(true); toast(v ? "Đã sửa " + (PV_FORM[k] || k) : "Đã trả về mặc định", 1800); }; }
   let box = $("pvTx");
@@ -131,7 +141,7 @@ function pvTxEdit(key, cur, onSave){
   const set = onSave || (v=>pvTxSet(key, v));
   $("pvTxOk").onclick = ()=>{ box.hidden = true; set($("pvTxV").value.trim()); };
   $("pvTxRs").onclick = ()=>{ box.hidden = true; set(null); };
-  box.hidden = false; setTimeout(()=>{ try{ $("pvTxV").focus(); $("pvTxV").select(); }catch(e){} }, 30);
+  box.hidden = false; dlgGuard(box); setTimeout(()=>{ try{ $("pvTxV").focus(); $("pvTxV").select(); }catch(e){} }, 30);
 }
 function pvTxSet(key, v){
   if(key.startsWith("lab:")){ pvSelect(key.slice(4)); if(!PV.sel) return; $("pvSelVal").value = v == null ? "" : v; pvSetVal(v == null); return; }
@@ -151,11 +161,13 @@ function pvZoomAt(z, cx, cy){
   const f = $("pvFrame"), d = f.contentDocument, w = f.contentWindow; if(!d || !d.body) return;
   const z0 = pvZoom(); z = Math.max(0.25, Math.min(4, z)); if(Math.abs(z - z0) < 1e-4) return;
   const px = (w.scrollX + cx)/z0, py = (w.scrollY + cy)/z0;
-  PV.z = z; d.body.style.zoom = z; w.scrollTo(px*z - cx, py*z - cy);
+  PV.z = z; pvApplyZoom(d, z); w.scrollTo(px*z - cx, py*z - cy);
 }
 function pvBind(doc){
   const win = doc.defaultView, P = new Map();     // các ngón đang chạm
-  const txAt = (x, y)=>{ const el = doc.elementFromPoint(x, y); return el && el.closest ? el.closest("[data-tx]") : null; };
+  // ô sửa được ở chỗ chạm; trượt ngón ≤ R px vẫn bắt ô gần nhất (ô nhỏ khi thu nhỏ trang)
+  const txAt = (x, y, R)=>{ const el = doc.elementFromPoint(x, y), t = el && el.closest ? el.closest("[data-tx]") : null; if(t || !R) return t;
+    let best = null, bd = R; doc.querySelectorAll("[data-tx]").forEach(g=>{ const r = g.getBoundingClientRect(); if(!r.width && !r.height) return; const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), dd = Math.hypot(dx, dy); if(dd < bd){ bd = dd; best = g; } }); return best; };
   const labAt = (x, y, R)=>{          // trúng nhãn, hoặc nhãn gần nhất trong 14 px (ngón tay: 26 px) – chữ nhỏ vẫn bắt được
     const el = doc.elementFromPoint(x, y), g0 = el && el.closest && el.closest("[data-lab]"); if(g0) return g0;
     let best = null, bd = R || 14;
@@ -172,6 +184,8 @@ function pvBind(doc){
     // Máy tính bảng (ngón tay / bút): chạm = chọn; chỉ kéo được đối tượng ĐÃ chọn; kéo chỗ khác = cuộn trang → không còn dời nhầm khi cuộn
     const touch = e.pointerType !== "mouse";
     // điện thoại, ✋ Chỉnh nhãn đang TẮT (PV.lock): chạm chỉ để cuộn / phóng, không chọn / kéo nhầm nhãn
+    // ✎ Chỉnh chữ: chạm = mở hộp sửa chữ / số / ô form ngay; kéo = cuộn trang (không dời nhãn)
+    if(PV.txMode){ try{ doc.body.setPointerCapture && doc.body.setPointerCapture(e.pointerId); }catch(err){} PV.pan = {p0: [e.clientX, e.clientY], s0: [win.scrollX, win.scrollY], moved: false, tx: true, th: touch ? 10 : 4}; doc.body.classList.add("pvpan"); e.preventDefault(); return; }
     const g0 = PV.lock ? null : labAt(e.clientX, e.clientY, touch ? 26 : 14), g = touch && g0 && g0.dataset.lab !== PV.sel ? null : g0;
     try{ doc.body.setPointerCapture ? doc.body.setPointerCapture(e.pointerId) : null; }catch(err){}
     if(!g){ PV.pan = {p0: [e.clientX, e.clientY], s0: [win.scrollX, win.scrollY], moved: false, tap: touch ? g0 : null, th: touch ? 10 : 4}; doc.body.classList.add("pvpan"); e.preventDefault(); return; }
@@ -203,9 +217,12 @@ function pvBind(doc){
     if(PV.pinch){ if(P.size < 2) PV.pinch = null; return; }
     if(PV.pan){ const pp = PV.pan; PV.pan = null; doc.body.classList.remove("pvpan");
       if(pp.moved || cancel) return;
+      if(pp.tx){ const t = txAt(pp.p0[0], pp.p0[1], 22); if(t){ pvTxEdit(t.dataset.tx, t.textContent.trim()); return; }
+        const g = labAt(pp.p0[0], pp.p0[1], 22); if(g && !g.dataset.lab.startsWith("c:")){ pvTxEdit("lab:" + g.dataset.lab, g.dataset.val || ""); return; }
+        toast("Chạm đúng vào chữ / số / ô cần sửa", 1500); return; }
       // chạm vào nhãn kéo được (số độ lệch, chữ kích thước…): lần 1 = CHỌN (rồi kéo để dời), chạm lại nhãn đang chọn = sửa chữ
       if(pp.tap){ const lab = pp.tap.dataset.lab; pvSelect(lab); toast("Đã chọn – kéo để dời; chạm lần nữa để sửa chữ", 1800); return; }
-      const t = txAt(pp.p0[0], pp.p0[1]); if(t){ pvTxEdit(t.dataset.tx, t.textContent.trim()); return; }      // ô bảng / ô form: sửa ngay
+      const t = txAt(pp.p0[0], pp.p0[1], e.pointerType === "mouse" ? 0 : 16); if(t){ pvTxEdit(t.dataset.tx, t.textContent.trim()); return; }      // ô bảng / ô form: sửa ngay
       pvSelect(null); return; }
     const D = PV.drag; if(!D) return; PV.drag = null; doc.body.classList.remove("pvdrag"); D.g.classList.remove("pvsel");
     if(cancel){ D.g.removeAttribute("transform"); return; }
@@ -255,7 +272,7 @@ function pvInit(){
   $("pvShow").onclick = ()=>{ pvSnap(); pts.forEach(p=>{ delete p.labHide; }); if(REP.labC) Object.keys(REP.labC).forEach(k=>{ if(REP.labC[k] === "hide") delete REP.labC[k]; }); save(); pvSaveRep(); draw(); pvRender(true); };
   $("pvAuto").onclick = ()=>{ pvSnap(); pts.forEach(p=>{ delete p.labR; }); if(REP.labC) Object.keys(REP.labC).forEach(k=>{ if(REP.labC[k] !== "hide") delete REP.labC[k]; }); save(); pvSaveRep(); pvRender(true); };
   const zm = f=>{ const fr = $("pvFrame"); pvZoomAt(pvZoom()*f, fr.clientWidth/2, fr.clientHeight/2); };
-  $("pvZm").onclick = ()=>zm(1/1.25); $("pvZp").onclick = ()=>zm(1.25); $("pvZf").onclick = ()=>{ PV.z = 0; const d = $("pvFrame").contentDocument; if(d && d.body) d.body.style.zoom = pvFitZoom(); };
+  $("pvZm").onclick = ()=>zm(1/1.25); $("pvZp").onclick = ()=>zm(1.25); $("pvZf").onclick = ()=>{ PV.z = 0; const d = $("pvFrame").contentDocument; if(d && d.body) pvApplyZoom(d, pvFitZoom()); };
   $("pvNames").checked = !!REP.names;
   $("pvNames").onchange = ()=>{ pvSnap(); REP.names = $("pvNames").checked; pvSaveRep(); pvRender(true); if(typeof tolRender === "function") tolRender(); };
   if($("pvOnlyBad")){ $("pvOnlyBad").checked = !!REP.onlyBadRows; $("pvOnlyBad").onchange = ()=>{ REP.onlyBadRows = $("pvOnlyBad").checked; pvSaveRep(); pvRender(true); }; }
@@ -296,5 +313,5 @@ function pvInit(){
   $("pvDel").onclick = pvDel; $("pvSelOk").onclick = ()=>pvSetVal(false); $("pvSelRst").onclick = ()=>pvSetVal(true);
   $("pvSelVal").onkeydown = e=>{ e.stopPropagation(); if(e.key === "Enter") pvSetVal(false); };
   document.addEventListener("keydown", e=>{ if($("pv").hidden) return; if(e.target && e.target.id === "pvSelVal") return; if(e.key === "Delete" && PV.sel){ e.preventDefault(); pvDel(); return; } if(e.key === "Escape") pvClose(); else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){ e.preventDefault(); pvUndo(); } });
-  window.addEventListener("resize", ()=>{ if(!$("pv").hidden && !PV.z){ const d = $("pvFrame").contentDocument; if(d && d.body) d.body.style.zoom = pvFitZoom(); } });
+  window.addEventListener("resize", ()=>{ if(!$("pv").hidden && !PV.z){ const d = $("pvFrame").contentDocument; if(d && d.body) pvApplyZoom(d, pvFitZoom()); } });
 }

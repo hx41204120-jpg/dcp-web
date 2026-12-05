@@ -147,14 +147,15 @@ function pdsInit(){
   $("pvmZm").onclick = ()=>$("pvZm").click();
   $("pvmUndo").onclick = ()=>$("pvUndo").click();
   $("pvmAuto").onclick = ()=>$("pvAuto").click();
-  $("pvmEdit").onclick = ()=>pvmEdit(!!PV.lock);
+  $("pvmEdit").onclick = ()=>{ pvmTx(false); pvmEdit(!!PV.lock); };
+  $("pvmTx").onclick = ()=>pvmTx(!PV.txMode);
   new MutationObserver(()=>{ $("pvmUndo").disabled = $("pvUndo").disabled; }).observe($("pvUndo"), {attributes:true, attributeFilter:["disabled"]}); $("pvmUndo").disabled = $("pvUndo").disabled;
   // điện thoại: nút Báo cáo PDF → màn hình ①; máy tính: như cũ
   const bp = $("btnPdf"), old = bp.onclick;
   bp.onclick = e=>{ if(pdsOn()){ try{ closeMenu(); }catch(x){} pdsOpen(); } else if(old) old.call(bp, e); };
   // các bảng con (chọn điểm, ảnh, thông tin báo cáo) đóng lại → cập nhật số liệu trên danh sách
   ["fsv", "fpan"].forEach(id=>{ const el = $(id); if(el) new MutationObserver(()=>{ if(el.hidden && !$("pds").hidden) pdsRender(); }).observe(el, {attributes:true, attributeFilter:["hidden"]}); });
-  new MutationObserver(()=>{ if($("pv").hidden){ if(!$("pds").hidden) pdsRender(); } else pvmEdit(false); pvmStat(); }).observe($("pv"), {attributes:true, attributeFilter:["hidden"]});
+  new MutationObserver(()=>{ if($("pv").hidden){ if(!$("pds").hidden) pdsRender(); } else { pvmTx(false); pvmEdit(false); } pvmStat(); }).observe($("pv"), {attributes:true, attributeFilter:["hidden"]});
 }
 // ✋ Chỉnh nhãn: tắt = chạm chỉ để cuộn / phóng (không chọn nhầm); bật = chạm chọn, kéo nhãn, bảng nổi ◀▲▼▶
 function pvmEdit(on){
@@ -166,9 +167,12 @@ function pvmEdit(on){
   $("pv").classList.toggle("pvm-edit", !!on);
   pvmStat();
 }
+// ✎ Chỉnh chữ: bật = chạm vào ô form / chữ / số là mở hộp sửa (tắt ✋ kéo nhãn)
+function pvmTx(on){ if(typeof PV === "undefined") return; PV.txMode = !!on; if(on){ pvmEdit(false); if(PV.sel && typeof pvSelect === "function") pvSelect(null); }
+  const b = $("pvmTx"); if(b) b.setAttribute("aria-pressed", String(!!on)); $("pv").classList.toggle("pvm-tx", !!on); pvmStat(); if(on) toast("Chỉnh chữ: chạm vào ô / chữ / số cần sửa – kéo để cuộn trang", 2500); }
 function pvmStat(){
   const s = $("pvmStat"); if(!s || typeof PV === "undefined") return;
-  s.innerHTML = `<span>A3 ngang · ${esc(pdsScaleTxt())} · ${REP.page1 === "ptsc" ? "Form PTSC" : "Mặc định"}</span><b>${PV.lock ? "✋ Chỉnh nhãn: TẮT" : "✋ Chỉnh nhãn: BẬT"}</b>`;
+  s.innerHTML = `<span>A3 ngang · ${esc(pdsScaleTxt())} · ${REP.page1 === "ptsc" ? "Form PTSC" : "Mặc định"}</span><b>${PV.txMode ? "✎ Chỉnh chữ: BẬT" : PV.lock ? "✋ Chỉnh nhãn: TẮT" : "✋ Chỉnh nhãn: BẬT"}</b>`;
 }
 
 /* ---------- Trang chủ (điện thoại): một ô "Xuất file…" mở hộp chọn kiểu TopLayout ---------- */
