@@ -116,7 +116,7 @@ function pvTxName(key){
 }
 const PV_FORM = {client:"CLIENT", project:"PROJECT", contract:"CONTRACT NO", dwg:"DWG NO", rev:"REV", location:"LOCATION", item:"ITEM CHECK", status:"STATUS", date:"SURVEY DATE", checkloc:"CHECKING LOCATION",
   refer:"Refer to", ambient:"Ambient Condition (°C)", equip:"Measuring Equipment", title1:"Tiêu đề dòng 1", title2:"Tiêu đề dòng 2", title3:"Tiêu đề dòng 3",
-  issCompany:"Issued by – Company", issName:"Issued by – Name", issSign:"Issued by – Sign", issDate:"Issued by – Date", appCompany:"Approved by – Company", appName:"Approved by – Name", appSign:"Approved by – Sign", appDate:"Approved by – Date"};
+  issCompany:"Issued by – Company", issName:"Issued by – Name", issSign:"Issued by – Sign", issDate:"Issued by – Date", appCompany:"Approved by – Company", rv1Company:"Reviewed/Approved (1) – Company", rv1Name:"Reviewed/Approved (1) – Name", rv1Sign:"Reviewed/Approved (1) – Sign", rv1Date:"Reviewed/Approved (1) – Date", rv2Company:"Reviewed/Approved (2) – Company", rv2Name:"Reviewed/Approved (2) – Name", rv2Sign:"Reviewed/Approved (2) – Sign", rv2Date:"Reviewed/Approved (2) – Date", appName:"Approved by – Name", appSign:"Approved by – Sign", appDate:"Approved by – Date"};
 // chạm mở hộp thoại: cú "click" giả lập ngay sau khi nhấc ngón rơi vào nút của hộp vừa mở (vd "Mặc định") → bỏ qua click trong 450 ms đầu
 function dlgGuard(box){ box._t0 = Date.now(); if(box._gd) return; box._gd = true;
   ["click", "mouseup", "mousedown"].forEach(t=>box.addEventListener(t, e=>{ if(Date.now() - box._t0 < 450 && e.isTrusted){ e.stopPropagation(); e.preventDefault(); } }, true)); }
@@ -127,7 +127,7 @@ function pvTxEdit(key, cur, onSave){
     pvSnap(); REP.form = REP.form || {}; REP.form.result = cur0 === want ? "" : want; pvSaveRep(); pvRender(true);
     toast(REP.form.result ? "Đã đánh dấu " + want.toUpperCase() : "Đã bỏ dấu " + want.toUpperCase(), 1500); return; }
   // ô Sign: mở khung ký điện tử / nạp ảnh chữ ký
-  if((key === "form:issSign" || key === "form:appSign") && typeof signDlg === "function"){ signDlg(key.slice(5, 8)); return; }
+  if(/^form:(iss|app|rv1|rv2)Sign$/.test(key) && typeof signDlg === "function"){ signDlg(key.slice(5, 8)); return; }
   if(key.startsWith("form:")){ const k = key.slice(5), F = (REP.form || {}); cur = F[k] != null ? F[k] : (typeof FORM_DEF !== "undefined" && FORM_DEF[k] != null ? FORM_DEF[k] : "");
     if(!onSave) onSave = v=>{ pvSnap(); REP.form = REP.form || {}; if(v == null || v === "") delete REP.form[k]; else REP.form[k] = v.slice(0, 120); pvSaveRep(); pvRender(true); toast(v ? "Đã sửa " + (PV_FORM[k] || k) : "Đã trả về mặc định", 1800); }; }
   let box = $("pvTx");

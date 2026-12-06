@@ -8,7 +8,8 @@ function signStoreSet(w, img){ const s = signStore(); if(img) s[w] = img; else d
 function formSignSVG(v, w, cx){
   const img = v[w + "SignImg"]; if(!img) return "";
   const k = +v[w + "SignK"] || 1, dx = +v[w + "SignDx"] || 0, dy = +v[w + "SignDy"] || 0, ar = +v[w + "SignAr"] || 3;
-  const h = 34*k, wd = h*ar, x = cx - wd/2 + dx, y = 1026.8 - h/2 + dy;
+  let h = 34*k, wd = h*ar; if(wd > 330*k){ wd = 330*k; h = wd/ar; }   // vừa ô (4 cột ký)
+  const x = cx - wd/2 + dx, y = 1026.8 - h/2 + dy;
   return `<image href="${img}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${wd.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMid meet"/>`;
 }
 // bỏ nền trắng + cắt sát nét ký → {url, ar}
@@ -27,7 +28,7 @@ function signTrim(cv, white){
   return {url: out.toDataURL("image/png"), ar: out.width/out.height};
 }
 function signDlg(w){
-  const nm = w === "iss" ? "Issued by" : "Approved by"; REP.form = REP.form || {};
+  const nm = {iss: "Issued by", app: "Approved by", rv1: "Reviewed/Approved by (1)", rv2: "Reviewed/Approved by (2)"}[w] || w; REP.form = REP.form || {};
   let box = $("sgDlg");
   if(!box){ box = document.createElement("div"); box.id = "sgDlg"; box.className = "pvtx"; box.hidden = true;
     box.innerHTML = `<div class="pvtxc sgc" role="dialog" aria-labelledby="sgT"><b id="sgT"></b>
