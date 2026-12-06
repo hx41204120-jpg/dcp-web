@@ -148,14 +148,16 @@ function pdsInit(){
   $("pvmUndo").onclick = ()=>$("pvUndo").click();
   $("pvmAuto").onclick = ()=>$("pvAuto").click();
   $("pvmEdit").onclick = ()=>{ pvmTx(false); pvmEdit(!!PV.lock); };
-  $("pvmTx").onclick = ()=>pvmTx(!PV.txMode);
+  $("pvmTx").onclick = ()=>pvmK($("pvmK").hidden);
+  $("pvmK").addEventListener("click", e=>{ const i = e.target.closest("i[data-k]"); if(!i) return; const k = i.dataset.k, up = +i.dataset.d > 0;
+    $(k === "mk" ? (up ? "pvMkP" : "pvMkM") : (up ? "pvNkP" : "pvNkM")).click(); pvmK(true); });
   new MutationObserver(()=>{ $("pvmUndo").disabled = $("pvUndo").disabled; }).observe($("pvUndo"), {attributes:true, attributeFilter:["disabled"]}); $("pvmUndo").disabled = $("pvUndo").disabled;
   // điện thoại: nút Báo cáo PDF → màn hình ①; máy tính: như cũ
   const bp = $("btnPdf"), old = bp.onclick;
   bp.onclick = e=>{ if(pdsOn()){ try{ closeMenu(); }catch(x){} pdsOpen(); } else if(old) old.call(bp, e); };
   // các bảng con (chọn điểm, ảnh, thông tin báo cáo) đóng lại → cập nhật số liệu trên danh sách
   ["fsv", "fpan"].forEach(id=>{ const el = $(id); if(el) new MutationObserver(()=>{ if(el.hidden && !$("pds").hidden) pdsRender(); }).observe(el, {attributes:true, attributeFilter:["hidden"]}); });
-  new MutationObserver(()=>{ if($("pv").hidden){ if(!$("pds").hidden) pdsRender(); } else { pvmTx(false); pvmEdit(false); } pvmStat(); }).observe($("pv"), {attributes:true, attributeFilter:["hidden"]});
+  new MutationObserver(()=>{ if($("pv").hidden){ if(!$("pds").hidden) pdsRender(); } else { pvmTx(false); pvmK(false); pvmEdit(false); } pvmStat(); }).observe($("pv"), {attributes:true, attributeFilter:["hidden"]});
 }
 // ✋ Chỉnh nhãn: tắt = chạm chỉ để cuộn / phóng (không chọn nhầm); bật = chạm chọn, kéo nhãn, bảng nổi ◀▲▼▶
 function pvmEdit(on){
@@ -167,7 +169,10 @@ function pvmEdit(on){
   $("pv").classList.toggle("pvm-edit", !!on);
   pvmStat();
 }
-// ✎ Chỉnh chữ: bật = chạm vào ô form / chữ / số là mở hộp sửa (tắt ✋ kéo nhãn)
+// nút cỡ chữ số & mũi tên độ lệch (dưới ✋): bảng nổi Mũi tên −/+ · Cỡ chữ số −/+ (như mục Bản vẽ trên giấy), xem ngay trên trang
+function pvmK(on){ const p = $("pvmK"), b = $("pvmTx"); if(!p) return; p.hidden = !on; if(b) b.setAttribute("aria-pressed", String(!!on));
+  if(on){ $("pvmKmk").textContent = repMK().toFixed(1); $("pvmKnk").textContent = repNK().toFixed(1); const r = b.getBoundingClientRect(), q = $("pv").getBoundingClientRect(); p.style.top = Math.max(8, r.top - q.top) + "px"; } }
+// (1.51.0 – không dùng nút nữa) Chỉnh chữ: bật = chạm vào ô form / chữ / số là mở hộp sửa (tắt ✋ kéo nhãn)
 function pvmTx(on){ if(typeof PV === "undefined") return; PV.txMode = !!on; if(on){ pvmEdit(false); if(PV.sel && typeof pvSelect === "function") pvSelect(null); }
   const b = $("pvmTx"); if(b) b.setAttribute("aria-pressed", String(!!on)); $("pv").classList.toggle("pvm-tx", !!on); pvmStat(); if(on) toast("Chỉnh chữ: chạm vào ô / chữ / số cần sửa – kéo để cuộn trang", 2500); }
 function pvmStat(){
