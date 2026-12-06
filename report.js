@@ -209,7 +209,7 @@ function planSVG(rows, Wmm, Hmm){
     // đặt nhãn: thử 8 vị trí quanh điểm, chọn chỗ không đè nhãn khác
     if(hideNames() || (DEVSET.style !== "line" && !REP.names)) return;     // tên điểm trong báo cáo: mặc định ẩn (bật ở màn xem trước), hoặc khi Nhãn điểm = Ẩn
     const lines = [{t:r.p.id + (r.k && r.k!==r.p.id ? " ("+r.k+")" : ""), fs:2.3, b:true, c:"#17201c"}];
-    if(dv && kd && DEVSET.style === "line"){ lines.push({t:(dv.na!=="x"?`X${f1(dv.dx*1000)} `:"") + (dv.na!=="y"?`Y${f1(dv.dy*1000)}`:""), fs:1.9, c:col}); if(dv.dh!=null) lines.push({t:`H${f1(dv.dh*1000)}`, fs:1.9, c:col}); }
+    if(dv && kd && DEVSET.style === "line"){ lines.push({t:(!/x/.test(dv.na||"")?`X${f1(dv.dx*1000)} `:"") + (!/y/.test(dv.na||"")?`Y${f1(dv.dy*1000)}`:""), fs:1.9, c:col}); if(dv.dh!=null) lines.push({t:`H${f1(dv.dh*1000)}`, fs:1.9, c:col}); }
     if(dv && kd && DEVSET.style !== "line") lines[0].fs = 1.8;
     const bw = Math.max(...lines.map(l=>l.t.length*l.fs*0.56)) + 0.6, bh = lines.reduce((a,l)=>a+l.fs*1.15,0) + 0.4;
     const cand = [[1.4,-2.6],[1.4,1.4],[-1.4-bw,-2.6],[-1.4-bw,1.4],[1.4,-bh-1.4],[-bw/2,1.8],[-bw/2,-bh-1.8],[1.4,bh*0.6]];
@@ -278,7 +278,7 @@ function buildReportHTML1(){
   const O = CAL.T ? (repOrigin() || [0, 0]) : [0, 0], fx = v=>v == null ? null : v - O[0], fy = v=>v == null ? null : v - O[1];   // toạ độ báo cáo tính từ gốc thiết kế (0,0)
   // bảng trang 2+: tuỳ chọn chỉ in điểm vượt, nhóm theo trục (trục ngang của giao điểm thiết kế)
   let tRows = REP.onlyBadRows ? rows.filter(r=>r.dv && !r.dv.ok) : rows.slice();
-  const grpKey = r=>r.dv && /trục|tâm|đỉnh/.test(r.dv.type) && r.dv.na !== "y" ? Math.round(r.dv.ty*1000) : null;
+  const grpKey = r=>r.dv && /trục|tâm|đỉnh/.test(r.dv.type) && !/y/.test(r.dv.na||"") ? Math.round(r.dv.ty*1000) : null;
   if(REP.groupAxis) tRows.sort((a,b)=>{ const ga = grpKey(a), gb = grpKey(b); if(ga == null || gb == null) return (ga == null) - (gb == null) || a.i - b.i; return gb - ga || (a.dv.tx - b.dv.tx); });
   const nCols = 2 + (hasDev ? 2 : 0) + (CAL.T ? 3 : 0) + 3 + (hasDev ? 6 : 0);
   const trs = tRows.map((r, ri)=>{
@@ -296,10 +296,10 @@ function buildReportHTML1(){
           if(!dv) return "<td></td><td></td>";
           if(!dv.na) return isAxisInt(dv) || /tâm|đỉnh/.test(dv.type) ? repTd(CK+"tx", fm3(fx(dv.tx))) + repTd(CK+"ty", fm3(fy(dv.ty))) : "<td></td><td></td>";       // giao 2 đường tâm: ghi cả X, Y
           if(!/trục/.test(dv.type)) return "<td></td><td></td>";                                                          // vuông góc với cạnh (không phải đường tâm): trống
-          return dv.na === "x" ? "<td></td>" + repTd(CK+"ty", fm3(fy(dv.ty))) : repTd(CK+"tx", fm3(fx(dv.tx))) + "<td></td>"; })() : "")       // vuông góc với 1 đường tâm: chỉ toạ độ của trục đó
+          return /x/.test(dv.na||"") ? "<td></td>" + repTd(CK+"ty", fm3(fy(dv.ty))) : repTd(CK+"tx", fm3(fx(dv.tx))) + "<td></td>"; })() : "")       // vuông góc với 1 đường tâm: chỉ toạ độ của trục đó
       + (CAL.T ? repTd(CK+"E", fm3(r.p.E)) + repTd(CK+"N", fm3(r.p.N)) + repTd(CK+"H", fm3(r.p.H)) : "")
       + repTd(CK+"x", fm3(CAL.T ? fx(r.q.x) : r.q.x)) + repTd(CK+"y", fm3(CAL.T ? fy(r.q.y) : r.q.y)) + repTd(CK+"z", fm3(CAL.T ? zU(r.p) : r.p.H))
-      + (hasDev ? repTd(CK+"dx", dv&&dv.na!=="x"?f1(dv.dx*1000):"") + repTd(CK+"dy", dv&&dv.na!=="y"?f1(dv.dy*1000):"") + repTd(CK+"dh", dv&&dv.dh!=null?f1(dv.dh*1000):"") + `<td><b>${dv?(dv.d*1000).toFixed(1):""}</b></td><td class="l">${dv?dv.type + (dv.mem ? " · " + esc(memLabel(dv.mem)) : ""):""}</td>${res}` : "")
+      + (hasDev ? repTd(CK+"dx", dv&&!/x/.test(dv.na||"")?f1(dv.dx*1000):"") + repTd(CK+"dy", dv&&!/y/.test(dv.na||"")?f1(dv.dy*1000):"") + repTd(CK+"dh", dv&&dv.dh!=null?f1(dv.dh*1000):"") + `<td><b>${dv?(dv.d*1000).toFixed(1):""}</b></td><td class="l">${dv?dv.type + (dv.mem ? " · " + esc(memLabel(dv.mem)) : ""):""}</td>${res}` : "")
       + `</tr>`;
   }).join("");
   const thead = `<tr><th rowspan="2">STT</th><th rowspan="2">Tên điểm</th>${hasDev?'<th colspan="2">Thiết kế (m)</th>':""}${CAL.T?'<th colspan="3">Máy bắn (m)</th>':""}<th colspan="3">${CAL.T?"Sau set trục (m)":"Tâm đo thực tế (m)"}</th>${hasDev?'<th colspan="4">Độ lệch (mm)</th><th rowspan="2">So với</th><th rowspan="2">Kết quả</th>':""}</tr>
@@ -414,7 +414,7 @@ function repSideHTML(rows, st){
   // lệch lớn nhất: theo các thành phần đang kiểm tra (ΔX, ΔY khi bật Vị trí; ΔZ khi bật Cao độ)
   let mx = null, mxId = "";
   rows.forEach(r=>{ const d = r.dv; if(!d || r.k) return; const c = [];
-    if(tolPos()){ if(d.na !== "x") c.push(Math.abs(d.dx)); if(d.na !== "y") c.push(Math.abs(d.dy)); }
+    if(tolPos()){ if(!/x/.test(d.na||"")) c.push(Math.abs(d.dx)); if(!/y/.test(d.na||"")) c.push(Math.abs(d.dy)); }
     if(tolZ() && d.dh != null) c.push(Math.abs(d.dh));
     const v = c.length ? Math.max(...c)*1000 : null; if(v != null && (mx == null || v > mx)){ mx = v; mxId = r.p.id; } });
   const kpi = `<div class="sk"><div><span>Tổng điểm</span><b>${st.n}</b></div><div><span>Lệch lớn nhất ΔX/ΔY/ΔZ</span><b>${mx == null ? "—" : Math.round(mx) + "<small> mm</small>"}</b>${mxId ? `<i>điểm ${esc(mxId)}</i>` : ""}</div>
@@ -507,7 +507,7 @@ function buildDXF(){
     if(r.dv && (!r.k || showK()) && DEVSET.style === "line"){
       const lay = r.dv.ok ? "LECH_DAT" : "LECH_VUOT";
       line(lay, x, y, r.dv.tx, r.dv.ty);
-      text(lay, x + tm*0.5, y - tm*0.9, th*0.8, (r.dv.na!=="x" ? `dX=${f1(r.dv.dx*1000)} ` : "") + (r.dv.na!=="y" ? `dY=${f1(r.dv.dy*1000)}` : "") + (r.dv.dh!=null?` dH=${f1(r.dv.dh*1000)}`:"") + ` d=${(r.dv.d*1000).toFixed(1)}`);
+      text(lay, x + tm*0.5, y - tm*0.9, th*0.8, (!/x/.test(r.dv.na||"") ? `dX=${f1(r.dv.dx*1000)} ` : "") + (!/y/.test(r.dv.na||"") ? `dY=${f1(r.dv.dy*1000)}` : "") + (r.dv.dh!=null?` dH=${f1(r.dv.dh*1000)}`:"") + ` d=${(r.dv.d*1000).toFixed(1)}`);
     }
   });
   if(typeof asBuiltDXF === "function") asBuiltDXF(g, line, text, U, u, tm);

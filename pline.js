@@ -54,7 +54,7 @@ function plMaxR(l){ const S = plSegs(l); return S.length ? Math.max(...S.map(s=>
 // độ lệch của điểm đo so với đường / ống gần nhất (null nếu không thuộc đường nào)
 function plDev(p){
   if(!PLN.list.length) return null;
-  if(p.pp && typeof ppDev === "function"){ const d = ppDev(p); if(d) return d; }      // điểm thuộc lần đo ĐỈNH / HÔNG (độ thẳng ống)
+  if(typeof ppDev === "function"){ const d = ppDev(p); if(d) return d; }      // 1.52: điểm sát ống → tự nhận ĐỈNH (lệch Y) / HÔNG (cao độ Z)
   const q = disp(p); let best = null;
   const tb = trDev(p, q);
   PLN.list.forEach((l, li)=>{
@@ -91,7 +91,7 @@ function plDev(p){
   // ống / đường gần song song trục X hoặc Y (≤ ~10°) → chỉ 1 thành phần; ống chéo → ΔX, ΔY của độ lệch vuông góc
   if(Math.abs(g.ux) > 0.985) dev.na = "x"; else if(Math.abs(g.uy) > 0.985) dev.na = "y";
   const tl = +DEVSET.tol || 0, over = v=>v != null && Math.round(Math.abs(v)*1000) > tl;
-  dev.ox = tolPos() && dev.na !== "x" && !dev.hx && over(dev.dx); dev.oy = tolPos() && dev.na !== "y" && !dev.hy && over(dev.dy); dev.oz = tolZ() && over(dev.dh);
+  dev.ox = tolPos() && !/x/.test(dev.na||"") && !dev.hx && over(dev.dx); dev.oy = tolPos() && !/y/.test(dev.na||"") && !dev.hy && over(dev.dy); dev.oz = tolZ() && over(dev.dh);
   dev.ok = !dev.ox && !dev.oy && !dev.oz;
   return dev;
 }
@@ -309,7 +309,7 @@ function trDh(l, p){ const z0 = zBase(), Hz = p.H == null ? null : p.H - z0; if(
   return htk == null || !isFinite(htk) ? null : Hz - htk; }
 function trDev(p, q){
   const tl = +DEVSET.tol || 0, over = v=>v != null && Math.round(Math.abs(v)*1000) > tl;
-  const fin = dev=>{ dev.ox = tolPos() && dev.na !== "x" && over(dev.dx); dev.oy = tolPos() && dev.na !== "y" && over(dev.dy); dev.oz = tolZ() && over(dev.dh); dev.ok = !dev.ox && !dev.oy && !dev.oz; return dev; };
+  const fin = dev=>{ dev.ox = tolPos() && !/x/.test(dev.na||"") && over(dev.dx); dev.oy = tolPos() && !/y/.test(dev.na||"") && over(dev.dy); dev.oz = tolZ() && over(dev.dh); dev.ok = !dev.ox && !dev.oy && !dev.oz; return dev; };
   // 1) gần node (giao trục hình thang) → lệch ΔX, ΔY so với node (như giao trục khung lưới) + ΔZ
   const R = Math.max(0.05, Math.min(0.3, (+DEVSET.R || 0.15)));
   let bn = null;

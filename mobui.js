@@ -255,7 +255,7 @@ function plistPage(){
       return `<div class="plsrch"><input id="plQ" type="search" placeholder="🔍 Tìm tên điểm…" value="${esc(PL.q)}" autocomplete="off"></div>
         <div class="plflt">${[["all","Tất cả"],["ok","Đạt"],["bad","Vượt"],["k","Mốc K"]].map(([f, l])=>`<button type="button" class="${PL.f === f ? "on" : ""}${f === "bad" ? " b" : ""}" data-f="${f}">${l} ${cnt[f]}</button>`).join("")}</div>
         <div class="plt"><div class="plh"><b>Điểm</b><span>ΔX</span><span>ΔY</span><span>ΔZ</span><em>mm</em></div>`
-        + (L.length ? L.map(r=>`<button type="button" class="plr${r.d && !r.d.ok ? " bad" : ""}${r.p.noRep ? " norep" : ""}" data-i="${r.i}"><b>${esc(r.p.id)}${r.k ? '<i class="kt">K</i>' : ""}</b><span>${r.d && r.d.na !== "x" ? mm(r.d.dx) : "—"}</span><span>${r.d && r.d.na !== "y" ? mm(r.d.dy) : "—"}</span><span>${r.d ? mm(r.d.dh) : "—"}</span><em>${r.d ? (r.d.ok ? "Đạt" : "Vượt") : ""}${r.p.noRep ? "<small>không BC</small>" : ""}</em></button>`).join("")
+        + (L.length ? L.map(r=>`<button type="button" class="plr${r.d && !r.d.ok ? " bad" : ""}${r.p.noRep ? " norep" : ""}" data-i="${r.i}"><b>${esc(r.p.id)}${r.k ? '<i class="kt">K</i>' : ""}</b><span>${r.d && !/x/.test(r.d.na||"") ? mm(r.d.dx) : "—"}</span><span>${r.d && !/y/.test(r.d.na||"") ? mm(r.d.dy) : "—"}</span><span>${r.d ? mm(r.d.dh) : "—"}</span><em>${r.d ? (r.d.ok ? "Đạt" : "Vượt") : ""}${r.p.noRep ? "<small>không BC</small>" : ""}</em></button>`).join("")
           : `<p class="pdnote">Không có điểm nào.</p>`) + `</div><p class="pdnote">Chạm 1 điểm: phóng tới trên bản vẽ · Giữ: Đổi tên / Bỏ khỏi báo cáo / Xoá.</p>`;
     }, act: ()=>{}, onShow: ()=>{
       const B = $("lpBody");

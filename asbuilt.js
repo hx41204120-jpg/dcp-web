@@ -34,18 +34,18 @@ function asBuiltCalc(){
     return o.map(c=>c.v); };
   const items = [...at.values()];
   // toạ độ cột/hàng của từng điểm: điểm chỉ có ΔY (na="x") không có cột thiết kế → lấy X thực đo, gom về cột gần (≤ 0,6 m)
-  const NT = 0.6, colV = it => it.dv.na === "x" ? it.dv.cx : it.dv.tx, rowV = it => it.dv.na === "y" ? it.dv.cy : it.dv.ty;
+  const NT = 0.6, colV = it => /x/.test(it.dv.na||"") ? it.dv.cx : it.dv.tx, rowV = it => /y/.test(it.dv.na||"") ? it.dv.cy : it.dv.ty;
   const merge = (fixed, loose)=>{ const extra = loose.filter(v=>!fixed.some(c=>Math.abs(c-v) <= NT)); return fixed.concat(clus(extra, NT)).sort((a,b)=>a-b); };
-  const cols = merge(clus(items.filter(it=>it.dv.na !== "x").map(colV), 0.005), items.filter(it=>it.dv.na === "x").map(colV));
-  const rows = merge(clus(items.filter(it=>it.dv.na !== "y").map(rowV), 0.005), items.filter(it=>it.dv.na === "y").map(rowV));
+  const cols = merge(clus(items.filter(it=>!/x/.test(it.dv.na||"")).map(colV), 0.005), items.filter(it=>/x/.test(it.dv.na||"")).map(colV));
+  const rows = merge(clus(items.filter(it=>!/y/.test(it.dv.na||"")).map(rowV), 0.005), items.filter(it=>/y/.test(it.dv.na||"")).map(rowV));
   const near = (arr, v, tol)=>{ let k = -1, b = tol; arr.forEach((a,i)=>{ const d = Math.abs(a-v); if(d <= b){ b = d; k = i; } }); return k; };
-  const ci = it => near(cols, colV(it), it.dv.na === "x" ? NT : 0.005), ri = it => near(rows, rowV(it), it.dv.na === "y" ? NT : 0.005);
+  const ci = it => near(cols, colV(it), /x/.test(it.dv.na||"") ? NT : 0.005), ri = it => near(rows, rowV(it), /y/.test(it.dv.na||"") ? NT : 0.005);
   const grid = new Map();
   items.sort((a,b)=>(a.dv.na ? 0 : 1) - (b.dv.na ? 0 : 1));       // điểm đủ 2 phương thắng điểm 1 phương cùng ô
   items.forEach(it=>{ const c = ci(it), r = ri(it); if(c >= 0 && r >= 0) grid.set(c + ":" + r, it.dv); });
   const g = (c,r)=>grid.get(c + ":" + r);
-  const gx = (c,r)=>{ const d = g(c,r); return d && d.na !== "x" ? d : null; };   // dùng được cho kích thước theo X
-  const gy = (c,r)=>{ const d = g(c,r); return d && d.na !== "y" ? d : null; };   // dùng được cho kích thước theo Y
+  const gx = (c,r)=>{ const d = g(c,r); return d && !/x/.test(d.na||"") ? d : null; };   // dùng được cho kích thước theo X
+  const gy = (c,r)=>{ const d = g(c,r); return d && !/y/.test(d.na||"") ? d : null; };   // dùng được cho kích thước theo Y
   const out = {cols, rows, grid, chains:[], diags:[]};
   if(cols.length < 2 && rows.length < 2) return out;
   // chuỗi ngang dọc theo một hàng (đo theo X), chuỗi dọc dọc theo một cột (đo theo Y): từng khoang + tổng

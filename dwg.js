@@ -373,7 +373,7 @@ function zU(p){ return p.H == null ? null : p.H - zBase(); }
 function stationDisp(){ return disp({E:+$("stE").value||0, N:+$("stN").value||0}); }
 
 // có vẽ thành phần ΔX / ΔY của điểm này không (không áp dụng theo trục, hoặc đang ẩn vì vượt ngưỡng)
-function dvS(dv, k){ return k === "x" ? dv.na !== "x" && !dv.hx : dv.na !== "y" && !dv.hy; }
+function dvS(dv, k){ return k === "x" ? !/x/.test(dv.na||"") && !dv.hx : !/y/.test(dv.na||"") && !dv.hy; }
 /* Menu dung sai nổi: nhóm nào tắt thì không tính và không vẽ (màn hình + PDF + DXF) */
 const tolPos = ()=>DEVSET.posOn !== false, tolZ = ()=>DEVSET.zOn !== false, tolOnlyBad = ()=>!!DEVSET.onlyBad;
 function dvHidden(dv){ return tolOnlyBad() && dv && dv.ok; }       // "Chỉ điểm vượt": ẩn mũi tên, số, vòng ΔZ của điểm đạt
@@ -435,8 +435,8 @@ function deviation(p){
     // dung sai vị trí xét từng thành phần ΔX, ΔY, ΔZ (đúng con số hiện trên bản vẽ)
     const tl = +DEVSET.tol || 0, over = v => v != null && Math.round(Math.abs(v)*1000) > tl;
     // tuỳ chọn: ẩn hẳn con số / mũi tên của thành phần lệch vượt ngưỡng "xa giao trục" (bảng số liệu vẫn giữ nguyên)
-    if(DEVSET.perpHide && perp > 0){ dev.hx = dev.na !== "x" && Math.abs(dev.dx)*1000 > perp; dev.hy = dev.na !== "y" && Math.abs(dev.dy)*1000 > perp; }
-    dev.ox = tolPos() && dev.na !== "x" && over(dev.dx); dev.oy = tolPos() && dev.na !== "y" && over(dev.dy); dev.oz = tolZ() && over(dev.dh);
+    if(DEVSET.perpHide && perp > 0){ dev.hx = !/x/.test(dev.na||"") && Math.abs(dev.dx)*1000 > perp; dev.hy = !/y/.test(dev.na||"") && Math.abs(dev.dy)*1000 > perp; }
+    dev.ox = tolPos() && !/x/.test(dev.na||"") && over(dev.dx); dev.oy = tolPos() && !/y/.test(dev.na||"") && over(dev.dy); dev.oz = tolZ() && over(dev.dh);
     dev.ok = !dev.ox && !dev.oy && !dev.oz;
     // cảnh báo offset
     const dmm = dev.d*1000;
@@ -1114,6 +1114,8 @@ function calSolveApply(){
   if(CAL.n === 4 && CAL.mode === "mid4") return calMid4();
   const ready = CAL.pairs.filter(p=>p.X!=null && p.E!=null);
   if(ready.length < 2){ calMsg("Cần ít nhất 2 cặp điểm có cả toạ độ bản vẽ và điểm bắn.", true); return; }
+  const pOri = typeof ppOrient === "function" && ppOrient(ready);          // 1.52: chế độ ống – K1→K2 chỉ định hướng trục X, ống xoay theo
+  if(pOri) renderCal();
   const anc = ready.length === 2 && CAL.anchor !== "mean" && ready[0] === CAL.pairs[0] ? ready[0] : null;
   const r = solveHelmert(ready, CAL.keepScale, anc);
   if(!r){ calMsg("Các điểm bắn trùng nhau – không tính được.", true); return; }
@@ -1133,6 +1135,7 @@ function calSolveApply(){
   const same = Math.abs(r.T.th) < 1e-7 && Math.abs(r.T.c) < 1e-4 && Math.abs(r.T.d) < 1e-4 && Math.abs(r.T.k-1) < 1e-7;
   calMsg(same ? `Hệ UCS đang TRÙNG hệ trạm máy (X = E, Y = N): X/Y UCS của các điểm K đang lấy đúng bằng toạ độ máy. Nhập X/Y theo hệ mới, hoặc bấm "UCS theo K1→K2".`
               : `Đã định vị ${calModeName(ready.length)}${ready.length === 2 ? (anc ? " (K1 làm gốc)" : " (chia đều K1–K2)") : ""} · xoay ${dms(r.T.th)} · k=${r.T.k.toFixed(6)} · RMS ${(r.T.rms*1000).toFixed(1)} mm${extra}`, same);
+  if(pOri) calMsg("Chế độ ống: trục X theo hướng K1→K2, ống đã xoay theo trục. Bắn ĐỈNH → lệch ngang Y, bắn HÔNG → cao độ Z (tham chiếu = 2 điểm xa nhất). " + $("calMsg").textContent);
   log(`Định vị ${calModeName(ready.length)}: RMS ${(r.T.rms*1000).toFixed(1)} mm${extra}`);
   renderCal(); calSave(); updateMenu(); renderTable(); fit();
   if(pts.length) showLast(pts[pts.length-1]);

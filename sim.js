@@ -233,6 +233,7 @@ function simInit(){
   $("btnSimPick").onclick = ()=>{
     if(!DWG.loaded && !simHasPl()){ simMsg("Chưa có bản vẽ. Nhập X/Y bằng tay hoặc mở DXF.", true); return; }
     startPick((x,y)=>{ $("simX").value = x.toFixed(4); $("simY").value = y.toFixed(4);
+      { const ph = typeof ppSimH === "function" ? ppSimH(x, y) : null; if(ph){ $("simH").value = ph.h.toFixed(3); endPick(); simMsg(`Đã chọn điểm ${ph.k === "top" ? "ĐỈNH" : "HÔNG"} ống ${x.toFixed(3)}, ${y.toFixed(3)} · H ${ph.h.toFixed(3)}. Bấm "Bắn 1 điểm".`); return; } }
       if(typeof V3 !== "undefined" && V3.on && V3.pick && frameLevels()){ $("simH").value = (V3.pick.z + zBase()).toFixed(3); }   // chọn trong 3D: lấy luôn cao độ tầng
       endPick(); simMsg(`Đã chọn điểm thiết kế ${x.toFixed(3)}, ${y.toFixed(3)}. Bấm "Bắn 1 điểm".`); }, "Bấm điểm thiết kế trên bản vẽ. Esc để huỷ.");
     simMsg("Bấm vào điểm thiết kế trên bản vẽ (tự bắt tâm/đỉnh). Esc để huỷ.");

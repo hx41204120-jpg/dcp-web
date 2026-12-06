@@ -26,7 +26,7 @@ function v3Data(){
     const isK = (CAL.pairs || []).some(k=>k.pid === p.id);
     const zd = d && d.dh != null && z != null ? z - d.dh : z;
     P.push({id:p.id, d, x: d ? d.tx : q.x, y: d ? d.ty : q.y, mx: d ? d.cx : q.x, my: d ? d.cy : q.y,
-      dx: d && d.na !== "x" ? d.dx : 0, dy: d && d.na !== "y" ? d.dy : 0, z: z == null ? 0 : z, zd: zd == null ? (z == null ? 0 : z) : zd, dh: d ? d.dh : null, ok: d ? d.ok : null, k: isK, lv: typeof levelOf === "function" ? levelOf(p) : 0}); });
+      dx: d && !/x/.test(d.na||"") ? d.dx : 0, dy: d && !/y/.test(d.na||"") ? d.dy : 0, z: z == null ? 0 : z, zd: zd == null ? (z == null ? 0 : z) : zd, dh: d ? d.dh : null, ok: d ? d.ok : null, k: isK, lv: typeof levelOf === "function" ? levelOf(p) : 0}); });
   const zs = P.map(p=>p.zd).filter(v=>isFinite(v)).sort((a, b)=>a - b), z0 = zs.length ? zs[zs.length >> 1] : 0;
   return {P, z0};
 }
@@ -228,7 +228,7 @@ function v3Sym(c, p, P3, LV, dark, txt){
   c.fillStyle = base; c.beginPath(); if(p.k){ c.moveTo(D[0], D[1] - 7); c.lineTo(D[0] - 6, D[1] + 5); c.lineTo(D[0] + 6, D[1] + 5); } else c.arc(D[0], D[1], 3.2, 0, Math.PI*2); c.fill();
   const dv = p.d; let sx = 0, sy = 0;
   if(dv && txt){ // khung 3D nhiều sàn: ghi số ΔX/ΔY/ΔZ (mm) như ban đầu, thành phần vượt ghi đỏ
-    const parts = [[dv.na === "x" || dv.hx ? null : p.dx, dv.ox], [dv.na === "y" || dv.hy ? null : p.dy, dv.oy], [p.dh, dv.oz]];
+    const parts = [[/x/.test(dv.na||"") || dv.hx ? null : p.dx, dv.ox], [/y/.test(dv.na||"") || dv.hy ? null : p.dy, dv.oy], [p.dh, dv.oz]];
     c.font = "bold 11px " + css("--mono"); let x = D[0] + 7; const y = D[1] + (nm ? 8 : -6);
     parts.forEach(([v, o], i)=>{ const t = (v == null ? "—" : mm(v)) + (i < 2 ? "/" : ""); c.fillStyle = o ? red : base; c.fillText(t, x, y); x += c.measureText(t).width; });
   }
@@ -241,8 +241,8 @@ function v3Sym(c, p, P3, LV, dark, txt){
       const t = r === 0 ? "0" : String(Math.abs(r)), tw = c.measureText(t).width, T = [B[0] + d[0]*(tw/2 + 7), B[1] + d[1]*9];
       c.fillStyle = dark ? "rgba(17,22,27,.8)" : "rgba(247,249,251,.85)"; c.fillRect(T[0] - tw/2 - 2, T[1] - 7, tw + 4, 14);
       c.fillStyle = col; c.textAlign = "center"; c.fillText(t, T[0], T[1]); c.textAlign = "start"; };
-    if(dv.na !== "x" && !dv.hx) arrow(ux, p.dx, dv.ox);
-    if(dv.na !== "y" && !dv.hy) arrow(uy, p.dy, dv.oy);
+    if(!/x/.test(dv.na||"") && !dv.hx) arrow(ux, p.dx, dv.ox);
+    if(!/y/.test(dv.na||"") && !dv.hy) arrow(uy, p.dy, dv.oy);
     if(p.dh != null){ // vòng ΔZ ở góc đối diện hai mũi tên
       const L = Math.hypot(sx, sy) || 1, o = [-sx/L*20, -sy/L*20 - (sx === 0 && sy === 0 ? 20 : 0)], Z = [D[0] + o[0], D[1] + o[1]];
       const t = mm(p.dh); c.font = "bold 10px " + css("--mono"); const R = Math.max(10, c.measureText(t).width/2 + 4);

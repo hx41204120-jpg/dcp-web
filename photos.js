@@ -141,7 +141,7 @@ function photoView(id, list){
   if(!v){ v = document.createElement("div"); v.id = "phView"; document.body.appendChild(v); }
   const show = ()=>{ const p = list[i]; if(!p){ v.hidden = true; return; }
     const pt = pts.find(q=>q.id === p.pid), dv = pt ? deviation(pt) : null;
-    v.innerHTML = `<div class="pvbox"><img src="${p.data}" alt=""><div class="pvcap"><b>${p.pid ? "Điểm " + esc(p.pid) : "Ảnh hiện trường"}</b>${dv ? ` · ${dv.na !== "x" ? "ΔX " + mm(dv.dx) + " " : ""}${dv.na !== "y" ? "ΔY " + mm(dv.dy) + " " : ""}${dv.dh != null ? "ΔZ " + mm(dv.dh) : ""} mm · <span class="${dv.ok ? "okc" : "badc"}">${dv.ok ? "Đạt" : "Vượt"}</span>` : ""}${p.note ? ` · ${esc(p.note)}` : ""}<span class="mut"> · ${i+1}/${list.length}</span></div>
+    v.innerHTML = `<div class="pvbox"><img src="${p.data}" alt=""><div class="pvcap"><b>${p.pid ? "Điểm " + esc(p.pid) : "Ảnh hiện trường"}</b>${dv ? ` · ${!/x/.test(dv.na||"") ? "ΔX " + mm(dv.dx) + " " : ""}${!/y/.test(dv.na||"") ? "ΔY " + mm(dv.dy) + " " : ""}${dv.dh != null ? "ΔZ " + mm(dv.dh) : ""} mm · <span class="${dv.ok ? "okc" : "badc"}">${dv.ok ? "Đạt" : "Vượt"}</span>` : ""}${p.note ? ` · ${esc(p.note)}` : ""}<span class="mut"> · ${i+1}/${list.length}</span></div>
       <button class="pvx" aria-label="Đóng">×</button>${list.length > 1 ? `<button class="pvp" aria-label="Ảnh trước">‹</button><button class="pvn" aria-label="Ảnh sau">›</button>` : ""}</div>`;
     v.hidden = false;
     v.querySelector(".pvx").onclick = ()=>{ v.hidden = true; };
@@ -186,7 +186,7 @@ function photoReportPages(head, startPage, total, sign){
   for(let i=0; i<list.length; i+=6){
     const cells = list.slice(i, i+6).map(p=>{
       const pt = pts.find(q=>q.id === p.pid), dv = pt ? deviation(pt) : null;
-      const dtx = dv ? `${dv.na !== "x" ? "ΔX " + (dv.dx*1000).toFixed(1) + " " : ""}${dv.na !== "y" ? "ΔY " + (dv.dy*1000).toFixed(1) + " " : ""}${dv.dh != null ? "ΔZ " + (dv.dh*1000).toFixed(1) : ""} mm — <b style="color:${dv.ok ? "#1d7f3f" : "#c0261e"}">${dv.ok ? "Đạt" : "Vượt"}</b>` : "";
+      const dtx = dv ? `${!/x/.test(dv.na||"") ? "ΔX " + (dv.dx*1000).toFixed(1) + " " : ""}${!/y/.test(dv.na||"") ? "ΔY " + (dv.dy*1000).toFixed(1) + " " : ""}${dv.dh != null ? "ΔZ " + (dv.dh*1000).toFixed(1) : ""} mm — <b style="color:${dv.ok ? "#1d7f3f" : "#c0261e"}">${dv.ok ? "Đạt" : "Vượt"}</b>` : "";
       return `<figure class="phf"><div class="phi"><img src="${p.data}"></div><figcaption><b>${p.pid ? "Điểm " + esc(p.pid) : "Ảnh hiện trường"}</b>${dtx ? " · " + dtx : ""}${p.note ? `<br>${esc(p.note)}` : ""}<span>${new Date(p.t).toLocaleString("vi-VN")}</span></figcaption></figure>`;
     }).join("");
     s += `<section class="page">${head(startPage + i/6, total)}<h2>Ảnh hiện trường</h2><div class="phpage">${cells}</div></section>`;

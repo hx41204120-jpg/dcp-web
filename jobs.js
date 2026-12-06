@@ -148,7 +148,7 @@ function xlsxRows(){
     const r = [i+1, String(p.id), n3(p.E), n3(p.N), n3(p.H)];
     if(cal){ const q = disp(p), z = zU(p); r.push(n3(q.x), n3(q.y), n3(z)); }
     if(hasDev){ const dv = deviation(p);
-      if(dv) r.push(n3(dv.tx), n3(dv.ty), dv.na === "x" ? "" : n1(dv.dx), dv.na === "y" ? "" : n1(dv.dy), n1(dv.d), dv.dh == null ? "" : n1(dv.dh), dv.type, {v: dv.warn ? "Cảnh báo" : dv.ok ? "Đạt" : "Vượt", s: dv.ok ? 2 : 3});
+      if(dv) r.push(n3(dv.tx), n3(dv.ty), /x/.test(dv.na||"") ? "" : n1(dv.dx), /y/.test(dv.na||"") ? "" : n1(dv.dy), n1(dv.d), dv.dh == null ? "" : n1(dv.dh), dv.type, {v: dv.warn ? "Cảnh báo" : dv.ok ? "Đạt" : "Vượt", s: dv.ok ? 2 : 3});
       else r.push("", "", "", "", "", "", "", ""); }
     r.push(p.noRep ? "Không" : "Có", typeof PHOTOS !== "undefined" ? (PHOTOS.filter(ph=>ph.pid === p.id).length || "") : "");
     rows.push(r);
