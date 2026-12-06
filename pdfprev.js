@@ -126,6 +126,7 @@ function pvTxEdit(key, cur, onSave){
   if(key === "form:resacc" || key === "form:resrej"){ const want = key === "form:resacc" ? "acc" : "rej", cur0 = typeof formVals === "function" ? formVals(null).result : "";
     pvSnap(); REP.form = REP.form || {}; REP.form.result = cur0 === want ? "" : want; pvSaveRep(); pvRender(true);
     toast(REP.form.result ? "Đã đánh dấu " + want.toUpperCase() : "Đã bỏ dấu " + want.toUpperCase(), 1500); return; }
+  if(!onSave && /^pp(kt|oa|ob|L):/.test(key) && typeof ppTxEdit === "function" && ppTxEdit(key)) return;     // kích thước ống
   // ô Sign: mở khung ký điện tử / nạp ảnh chữ ký
   if(/^form:(iss|app|rv1|rv2)Sign$/.test(key) && typeof signDlg === "function"){ signDlg(key.slice(5, 8)); return; }
   if(key.startsWith("form:")){ const k = key.slice(5), F = (REP.form || {}); cur = F[k] != null ? F[k] : (typeof FORM_DEF !== "undefined" && FORM_DEF[k] != null ? FORM_DEF[k] : "");

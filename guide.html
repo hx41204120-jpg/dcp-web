@@ -66,7 +66,7 @@ img.shot{width:100%;border:1px solid var(--line);border-radius:4px}
     <div><b>11</b>Báo cáo, Job, Hoàn tác, điện thoại</div>
     <div><b>12</b>Quy trình hiện trường và lỗi thường gặp</div>
   </div>
-  <div class="meta">Áp dụng cho Dimensional Control Pro 1.52.1 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
+  <div class="meta">Áp dụng cho Dimensional Control Pro 1.53.0 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
 </section>
 
 <!-- ============ 1. TỔNG QUAN ============ -->
@@ -515,6 +515,7 @@ Một dòng điển hình: <code>*110001+0000000000P-0147 81..00+000000051241825
 <section>
 <h2>Mới ở bản 1.37</h2>
 <ul>
+<li><b>1.53.0:</b> Ống: <b>mặt bằng báo cáo</b> có đường tâm CL đỏ, viền ống, mũi tên ΔY chuẩn tại điểm đỉnh, <b>vòng ΔZ của điểm hông cùng mặt cắt đặt tại gốc mũi tên</b>; kích thước chia từ <b>GIỮA ống</b> ra 2 bên + lùi đầu / lùi cuối + tổng (thực tế/chênh [thiết kế], bấm vào số để nhập thiết kế). Vẽ ống hỏi lùi đầu / cuối, tổng dài thiết kế; ô <b>KT TK</b> trên thanh ống nhập kích thước thiết kế lúc bắn. <b>Bắn ống không vẽ</b>: chọn ĐỈNH / HÔNG rồi bắn, trục theo K1→K2. <b>Cảnh báo offset</b>: điểm lệch lớn (> 3 × dung sai hoặc 3 điểm liền lệch cùng phía) → kiểm tra chiều cao gương / độ dày ống / Ø, áp cho điểm này / các điểm vừa bắn / toàn bộ, hoặc tiếp tục đo.</li>
 <li><b>1.52.1:</b> Form PTSC: ô ký đủ <b>4 cột</b> như form gốc – Issued by, Approved by, Reviewed/Approved by, Reviewed/Approved by (Company / Name / Sign / Date; ký điện tử hoặc nạp ảnh chữ ký cho cả 4 cột).</li>
 <li><b>1.52.0:</b> Chế độ ống: Reference Line K1→K2 chỉ để <b>định hướng</b> – trục X theo K1→K2, ống tự xoay theo trục. <b>Tự nhận điểm đỉnh / hông</b>: bắn ĐỈNH → lệch ngang Y, bắn HÔNG → lệch cao độ Z; đường tham chiếu = 2 điểm xa nhất (đầu – cuối) của từng loại, không phụ thuộc Ø nên ống đổi cỡ vẫn tính chung. Giả lập: chọn vào đường tâm đỉnh hoặc đường hông ống để bắn thử (tự lấy cao độ). Báo cáo ống: trang ĐỈNH (lệch Y) và trang HÔNG (lệch Z).</li>
 <li><b>1.51.1:</b> Xem trước PDF (điện thoại): nút <b>AA</b> dưới nút ✋ giờ là chỉnh <b>Mũi tên</b> và <b>Cỡ chữ số</b> độ lệch (−/+, xem ngay trên trang) thay cho sửa số.</li>

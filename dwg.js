@@ -18,6 +18,7 @@ function disp(p){
   const T = CAL.T, s = p.sh;
   const q = !T ? {x:p.E, y:p.N} : {x: T.a*p.E - T.b*p.N + T.c, y: T.b*p.E + T.a*p.N + T.d};
   if(s){ q.x += s.x || 0; q.y += s.y || 0; }          // điểm có "Dịch điểm bắn X/Y" (hệ bản vẽ)
+  if(p.ocv){ q.x += p.ocv.x; q.y += p.ocv.y; }         // 1.53: offset độ dày / Ø ống (hông)
   return q;
 }
 
@@ -368,7 +369,7 @@ const LV_COL = ["#1d6fd1", "#d97706", "#7b3fb5", "#0f9d8a", "#c2185b", "#6d4c41"
 function levelName(i, L){ const nm = typeof REP !== "undefined" && REP.edt && REP.edt["fl:" + i]; if(nm) return nm; L = L || frameLevels() || [0]; const z = L[i] || 0; return `Sàn ${i + 1} (Z ${z >= 0 ? "+" : ""}${z.toFixed(3)})`; }
 // có bản vẽ DXF hoặc có hình thang / ống đã vẽ (để chọn mốc K, bắt điểm)
 function dwgOrPl(){ return !!(DWG.loaded || (typeof plSnapPts === "function" && plSnapPts().length > 0) || (typeof CLN !== "undefined" && CLN.list.length > 0)); }
-function devOn(){ return !!DEVSET.show && (DWG.loaded || (typeof PLN !== "undefined" && PLN.list.length > 0) || (typeof CLN !== "undefined" && CLN.list.length > 0)); }
+function devOn(){ return !!DEVSET.show && (DWG.loaded || (typeof PLN !== "undefined" && PLN.list.length > 0) || (typeof CLN !== "undefined" && CLN.list.length > 0) || (typeof DPT !== "undefined" && DPT.list.length > 0) || pts.some(p=>p.pp && p.pp.u === "free")); }
 function zU(p){ return p.H == null ? null : p.H - zBase(); }
 function stationDisp(){ return disp({E:+$("stE").value||0, N:+$("stN").value||0}); }
 
@@ -381,6 +382,7 @@ function deviation(p){
   if(!DEVSET.show) return null;
   if(p.ctrOf || p._ctrIn) return null;
   if(typeof DPT !== "undefined" && DPT.list.length){ if(p._dv === DEVVER) return p._dev; const dd = dpDev(p, disp(p)); if(dd){ p._dv = DEVVER; p._dev = dd; return dd; } }   // 1.51: điểm thiết kế trong vùng quét – ưu tiên trước
+  if(p.pp && p.pp.u === "free" && typeof ppDev === "function"){ if(p._dv === DEVVER) return p._dev; const fd = ppDev(p); if(fd){ p._dv = DEVVER; p._dev = fd; return fd; } }   // 1.53: ống không vẽ
   if(typeof PLN !== "undefined" && PLN.list.length){ if(p._dv === DEVVER) return p._dev; const pd = plDev(p); if(pd){ p._dv = DEVVER; p._dev = pd; return pd; } }   // điểm thuộc đường / ống
   if(typeof CLN !== "undefined" && CLN.list.length){ if(p._dv === DEVVER) return p._dev; const cd = clDev(p, disp(p)); if(cd){ p._dv = DEVVER; p._dev = cd; return cd; } }   // đường tâm vẽ thêm (Công cụ vẽ) đã vẽ: lệch về đường tâm
   if(!DWG.loaded) return null;          // điểm bề mặt ống dùng cho Nội suy tâm: không tính độ lệch riêng (tâm nội suy mới là điểm kiểm tra)

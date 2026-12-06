@@ -45,6 +45,7 @@ const today = () => new Date().toLocaleDateString("vi-VN");
 
 /* ---------- Bản vẽ SVG cho trang 1 ---------- */
 function planSVG(rows, Wmm, Hmm){
+  rows = rows.filter(r=>!(r.dv && r.dv.ppMerged));          // điểm hông đã ghép vào điểm đỉnh cùng mặt cắt (vòng ΔZ tại gốc mũi tên)
   let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;
   const ex = dwgExtents(); if(ex){ a=ex.x0; b=ex.x1; c=ex.y0; d=ex.y1; }
   rows.forEach(r=>{ a=Math.min(a,r.q.x); b=Math.max(b,r.q.x); c=Math.min(c,r.q.y); d=Math.max(d,r.q.y); });
@@ -63,6 +64,7 @@ function planSVG(rows, Wmm, Hmm){
     const put = (x0, x1, y0, y1, ml, mr, mt, mb)=>{ L = Math.min(L, x0*k - ml); R = Math.max(R, x1*k + mr); T = Math.min(T, -y1*k - mt); B = Math.max(B, -y0*k + mb); };
     if(ex) put(ex.x0, ex.x1, ex.y0, ex.y1, 2, 2, 2, 2);
     if(isFinite(px0)) put(px0, px1, py0, py1, 9, 9, 9, 9);
+    { const pe = typeof ppExtents === "function" ? ppExtents() : null; if(pe) put(pe.x0, pe.x1, pe.y0, pe.y1, 8, 8, 10, 30*repNK()); }     // ống: CL + 3 hàng kích thước
     if(abx){ const sg = typeof abStag === "function" ? abStag(k) : {}, sh = typeof AB_STAGH === "function" ? AB_STAGH() : 0;      // chuỗi so le → chừa thêm lề
       put(abx.x0, abx.x1, abx.y0, abx.y1, mL + (sg.left ? sh : 0), mR + (sg.right ? sh : 0), mT + (sg.top ? sh : 0), mB + (sg.bottom ? sh : 0)); }
     if(!isFinite(L)) put(a, b, c, d, 2, 2, 2, 2);
@@ -109,7 +111,8 @@ function planSVG(rows, Wmm, Hmm){
     s += `</g>`;
   }
   if(typeof clReportSVG === "function") s += clReportSVG(X, Y);
-  if(typeof dpReportSVG === "function") s += dpReportSVG(X, Y);      // điểm thiết kế      // đường tâm vẽ thêm + kích thước (Công cụ vẽ)
+  if(typeof dpReportSVG === "function") s += dpReportSVG(X, Y);
+  if(typeof ppPlanSVG === "function") s += ppPlanSVG(X, Y, k);      // ống: CL + viền + kích thước từ giữa      // điểm thiết kế      // đường tâm vẽ thêm + kích thước (Công cụ vẽ)
   // gốc (0,0): Reference Line → tại mốc K1; 4 Point → giao 2 đường chéo của 4 mốc thiết kế
   let KTOP = "", TOPDOT = "", ARWL = "";      // ARWL: mũi tên độ lệch – vẽ trên nét kích thước, có viền trắng → đường gióng / kích thước không cắt qua mũi tên
   { const o = repOrigin();
