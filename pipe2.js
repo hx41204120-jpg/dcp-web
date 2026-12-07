@@ -95,15 +95,21 @@ function ppDev(p){
   const PR = ppPair(l), over = v=>v != null && Math.abs(v)*1000 > C.lim + 1e-9;
   if(k === "top"){ const tx = C.A.q.x + C.ux*r.t, ty = C.A.q.y + C.uy*r.t, sr = PR.top.get(p);
     dev = {type: nm + " · lệch ngang (Y)" + tag, tx, ty, cx: q.x, cy: q.y, qx: q.x, qy: q.y, shift: 0, mem: null, dx: C.nx*r.lat, dy: C.ny*r.lat, d: Math.abs(r.lat), dh: null, na: alongNa};
-    if(sr && sr.vert != null){ dev.ppZdh = sr.vert; dev.ppZoz = over(sr.vert) || !!sr.bad; dev.ppZ = sr.p.id; } }   // báo cáo: vòng ΔZ của điểm hông cùng mặt cắt đặt tại gốc mũi tên (màn đo: mỗi điểm hiện giá trị của nó)        // vòng ΔZ của điểm hông cùng mặt cắt đặt tại gốc mũi tên
+    if(sr && sr.vert != null){ dev.ppZdh = sr.vert; dev.ppZoz = over(sr.vert); dev.ppZ = sr.p.id; }
+    else { const zi = ppZAt(l, r.ch); if(zi){ dev.ppZdh = zi.v; dev.ppZoz = over(zi.v); dev.ppZi = true; } } }   // không có điểm hông cùng mặt cắt → ΔZ nội suy theo 2 điểm hông kề bên   // báo cáo: vòng ΔZ của điểm hông cùng mặt cắt đặt tại gốc mũi tên (màn đo: mỗi điểm hiện giá trị của nó)        // vòng ΔZ của điểm hông cùng mặt cắt đặt tại gốc mũi tên
   else { const fx = l.a.x + g.ux*r.ch, fy = l.a.y + g.uy*r.ch;     // điểm hông chiếu về đường tâm (CL) để thể hiện
     dev = {type: nm + " · cao độ (Z)" + tag, tx: fx, ty: fy, cx: fx, cy: fy, qx: q.x, qy: q.y, shift: 0, mem: null, dx: 0, dy: 0, d: 0, dh: r.vert, na: "xy"};
-    if(PR.side.has(p)) dev.ppMerged = PR.side.get(p).p.id; }
+    if(ppCalc(l, "top").ok) dev.ppMerged = PR.side.has(p) ? PR.side.get(p).p.id : true; }   // báo cáo: cao độ đã thể hiện tại các điểm đỉnh → ẩn điểm hông trên mặt bằng
   dev.pp = {ch: r.ch, R: r.R, adj: r.adj, k};
   dev.ox = k === "top" && !/x/.test(dev.na || "") && over(dev.dx); dev.oy = k === "top" && !/y/.test(dev.na || "") && over(dev.dy); dev.oz = over(dev.dh);
   dev.ok = !r.bad && !dev.ox && !dev.oy && !dev.oz;
   return dev;
 }
+// ΔZ tại 1 chainage: nội suy tuyến tính theo lệch cao độ của 2 điểm hông kề bên (ngoài khoảng → điểm hông gần nhất)
+function ppZAt(l, ch){ const S = ppCalc(l, "side"); if(!S.ok) return null; const R = S.rows.filter(r=>r.vert != null); if(!R.length) return null;
+  if(ch <= R[0].ch) return {v: R[0].vert}; if(ch >= R[R.length - 1].ch) return {v: R[R.length - 1].vert};
+  for(let i = 1; i < R.length; i++) if(ch <= R[i].ch){ const a = R[i-1], b = R[i], t = (ch - a.ch)/((b.ch - a.ch) || 1e-9); return {v: a.vert + (b.vert - a.vert)*t}; }
+  return null; }
 // ghép điểm HÔNG với điểm ĐỈNH cùng mặt cắt (chainage cách nhau ≤ 300 mm, gần nhất, 1–1)
 function ppPair(l){
   const C0 = ppCache(), key = "pr" + ppUid(l); if(C0.has(key)) return C0.get(key);
@@ -271,18 +277,38 @@ function ppReportPages(head, start, total){
 setTimeout(ppBarUi, 500);
 
 // ---- 78: mặt bằng báo cáo ống – đường tâm (CL), viền ống, kích thước chia từ GIỮA ống ra 2 bên ----
+// vị trí tính theo mm dọc ống, gốc = ĐẦU ỐNG. Ống vẽ: đầu ống theo bản vẽ (K1 ở đầu ống), giữa = L/2.
+// Ống không vẽ: đầu ống = điểm đầu − lùi đầu, giữa = giữa 2 đầu.
 function ppDims(l){
   const C = ppCalc(l, "top"); if(!C.ok) return null;
-  const rows = C.rows, ch0 = rows[0].ch, N = rows.length - 1;
+  const rows = C.rows, N = rows.length - 1;
   const oA = l.offA != null ? +l.offA : (l.free ? 0 : 200), oB = l.offB != null ? +l.offB : (l.free ? 0 : 200);
-  const a = rows.map(r=>(r.ch - ch0)*1000), d = [0];
-  for(let i = 1; i <= N; i++) d[i] = d[i-1] != null && +rows[i].p.ktd > 0 ? d[i-1] + (+rows[i].p.ktd) : null;
-  const Ltk = l.Ltk ? +l.Ltk : !l.free ? Math.round(plLen(l)*1000) : d[N] != null ? d[N] + oA + oB : null;
-  const aN = a[N], midA = (aN + oB - oA)/2, midD = Ltk ? Ltk/2 - oA : (d[N] != null ? d[N]/2 : null);
-  return {rows, a, d, N, oA, oB, aN, Ltk, midA, midD, ch0, tol: C.tol};
+  const base = l.free ? rows[0].ch - oA/1000 : 0;                         // chainage của đầu ống
+  const pos = rows.map(r=>(r.ch - base)*1000);
+  const dpos = [oA]; for(let i = 1; i <= N; i++) dpos[i] = dpos[i-1] != null && +rows[i].p.ktd > 0 ? dpos[i-1] + (+rows[i].p.ktd) : null;
+  const end = l.free ? pos[N] + oB : plLen(l)*1000;
+  const Ldes = l.Ltk ? +l.Ltk : !l.free ? Math.round(plLen(l)*1000) : dpos[N] != null ? dpos[N] + oB : null;
+  // tổng thực tế: ống vẽ có K1, K2 ở 2 đầu ống → khoảng cách K1–K2 đo được
+  let tot = end;
+  if(!l.free && CAL.T && (CAL.pairs || []).length >= 2){ const K = CAL.pairs, Lm = Math.hypot(K[1].E - K[0].E, K[1].N - K[0].N), g = plGeom(l);
+    const chK = K.slice(0, 2).map(k=>(k.X - l.a.x)*g.ux + (k.Y - l.a.y)*g.uy); if(Math.abs(Math.min(...chK)) < 0.3 && Math.abs(Math.max(...chK) - plLen(l)) < 0.3) tot = Lm*1000; }
+  const mid = end/2, dmid = Ldes ? Ldes/2 : null;
+  const dims = [];
+  // hàng 1: nối tiếp các điểm đỉnh, chia tại GIỮA
+  const seq = rows.map((r, i)=>({a: pos[i], d: dpos[i], id: r.p.id})); seq.push({a: mid, d: dmid, mid: true}); seq.sort((u, v)=>u.a - v.a);
+  for(let i = 1; i < seq.length; i++){ const u = seq[i-1], v = seq[i]; if(v.a - u.a < 1) continue;
+    dims.push({row: 0, a: u.a, b: v.a, act: v.a - u.a, des: u.d != null && v.d != null ? v.d - u.d : null, key: !u.mid && !v.mid ? "ppkt:" + v.id : null}); }
+  // hàng 2: đầu ống → điểm đầu (lùi đầu) · → GIỮA · GIỮA → điểm cuối · điểm cuối → cuối ống (lùi cuối)
+  if(pos[0] > 0.5) dims.push({row: 1, a: 0, b: pos[0], act: pos[0], des: l.free ? null : oA, key: "ppoa:" + l.uid});
+  dims.push({row: 1, a: pos[0], b: mid, act: mid - pos[0], des: dmid != null ? dmid - oA : null});
+  dims.push({row: 1, a: mid, b: pos[N], act: pos[N] - mid, des: dmid != null ? dmid - oB : null});
+  if(end - pos[N] > 0.5) dims.push({row: 1, a: pos[N], b: end, act: end - pos[N], des: l.free ? null : oB, key: "ppob:" + l.uid});
+  // hàng 3: tổng chiều dài ống
+  dims.push({row: 2, a: 0, b: end, act: tot, des: Ldes, key: "ppL:" + l.uid});
+  return {rows, pos, N, base, end, mid, dims, tol: C.tol, oA, oB};
 }
 function ppExtents(){ let b = null; ppPipesUsed().forEach(l=>{ const D = ppDims(l); if(!D) return; const g = plGeom(l), R = l.free ? 0 : plMaxR(l);
-    const c0 = D.ch0 - D.oA/1000, c1 = D.ch0 + (D.aN + D.oB)/1000;
+    const c0 = D.base, c1 = D.base + D.end/1000;
     [[c0, -R], [c0, R], [c1, -R], [c1, R]].forEach(([c, e])=>{ const x = l.a.x + g.ux*c + g.nx*e, y = l.a.y + g.uy*c + g.ny*e; b = b ? {x0: Math.min(b.x0, x), x1: Math.max(b.x1, x), y0: Math.min(b.y0, y), y1: Math.max(b.y1, y)} : {x0: x, x1: x, y0: y, y1: y}; }); });
   return b; }
 function ppPlanSVG(X, Y, k){
@@ -302,13 +328,13 @@ function ppPlanSVG(X, Y, k){
       const m = W((sg.c0 + sg.c1)/2, 0), up = [m[0] - pn[0]*(r*k + 1.6), m[1] - pn[1]*(r*k + 1.6)];
       s += `<text x="${f2(up[0])}" y="${f2(up[1])}" font-family="Arial" font-size="${f2(fs*0.85)}" fill="#8a929b" text-anchor="middle" transform="rotate(${f2(ang)} ${f2(up[0])} ${f2(up[1])})">Ø${sg.d}</text>`; });
     // đường tâm CL: đỏ nét gạch chấm như CAD
-    const cA = D.ch0 - D.oA/1000, cB = D.ch0 + (D.aN + D.oB)/1000, e0 = l.free ? cA : Math.min(0, cA), e1 = l.free ? cB : Math.max(plLen(l), cB);
+    const e0 = Math.min(D.base, D.base + D.pos[0]/1000), e1 = Math.max(D.base + D.end/1000, D.base + D.pos[D.N]/1000);
     const L0 = W(e0 - 3/k), L1 = W(e1 + 3/k);
     s += `<line x1="${f2(L0[0])}" y1="${f2(L0[1])}" x2="${f2(L1[0])}" y2="${f2(L1[1])}" stroke="#d81b1b" stroke-width="0.25" stroke-dasharray="7 1.2 1.2 1.2"/>`;
     const lt = W(e1 + 4/k); s += `<text x="${f2(lt[0])}" y="${f2(lt[1] + 0.7)}" font-family="Arial" font-size="${f2(fs)}" fill="#d81b1b">CL</text>`;
     // kích thước
     const base = R*k + 7, rowY = [base, base + 6.5*NK, base + 13*NK], tolA = D.tol.abs;
-    const chW = v=>D.ch0 + v/1000;                               // mm từ TC đầu → chainage ống
+    const chW = v=>D.base + v/1000;                              // mm từ đầu ống → chainage ống
     const dim = (va, vb, row, act, des, key)=>{
       const A = P(chW(va), rowY[row]), B = P(chW(vb), rowY[row]), m = [(A[0] + B[0])/2, (A[1] + B[1])/2];
       let t = `<line x1="${f2(A[0])}" y1="${f2(A[1])}" x2="${f2(B[0])}" y2="${f2(B[1])}" stroke="#222" stroke-width="0.15"/>`;
@@ -320,24 +346,12 @@ function ppPlanSVG(X, Y, k){
       const hit = `<rect x="${f2(m[0] - 7)}" y="${f2(m[1] - 5)}" width="14" height="5.5" fill="#fff" fill-opacity="0"/>`;
       return t + (key ? `<g data-tx="${key}">${hit}${txt}</g>` : txt); };
     const ext = (va, toRow)=>{ const A = P(chW(va), Math.max(1, R*k + 1)), B = P(chW(va), rowY[toRow] + 1); return `<line x1="${f2(A[0])}" y1="${f2(A[1])}" x2="${f2(B[0])}" y2="${f2(B[1])}" stroke="#9aa1a8" stroke-width="0.1" stroke-dasharray="0.6 0.5"/>`; };
-    D.a.forEach((v, i)=>s += ext(v, i === 0 || i === D.N ? 1 : 0));
-    if(D.oA > 0) s += ext(-D.oA, 2); if(D.oB > 0) s += ext(D.aN + D.oB, 2);
-    if(!(D.oA > 0)) s += ext(0, 2); if(!(D.oB > 0)) s += ext(D.aN, 2);
+    D.pos.forEach((v, i)=>s += ext(v, i === 0 || i === D.N ? 1 : 0)); s += ext(0, 2) + ext(D.end, 2);
     // vạch GIỮA ống
-    const M0 = P(chW(D.midA), -(R*k + 3)), M1 = P(chW(D.midA), rowY[2] + 1.5);
+    const M0 = P(chW(D.mid), -(R*k + 3)), M1 = P(chW(D.mid), rowY[2] + 1.5);
     s += `<line x1="${f2(M0[0])}" y1="${f2(M0[1])}" x2="${f2(M1[0])}" y2="${f2(M1[1])}" stroke="#7a3fb0" stroke-width="0.2" stroke-dasharray="2 1"/>`;
-    const ml = P(chW(D.midA), -(R*k + 4)); s += `<text x="${f2(ml[0])}" y="${f2(ml[1])}" font-family="Arial" font-size="${f2(fs*0.9)}" fill="#7a3fb0" text-anchor="middle" font-weight="bold" transform="rotate(${f2(ang)} ${f2(ml[0])} ${f2(ml[1])})">GIỮA</text>`;
-    // hàng 1: nối tiếp các điểm đỉnh, chia tại GIỮA
-    const seq = D.rows.map((r, i)=>({a: D.a[i], d: D.d[i], id: r.p.id})); seq.push({a: D.midA, d: D.midD, mid: true}); seq.sort((u, v)=>u.a - v.a);
-    for(let i = 1; i < seq.length; i++){ const u = seq[i-1], v = seq[i]; if(v.a - u.a < 1) continue;
-      s += dim(u.a, v.a, 0, v.a - u.a, u.d != null && v.d != null ? v.d - u.d : null, !u.mid && !v.mid ? "ppkt:" + v.id : null); }
-    // hàng 2: lùi đầu · GIỮA → TC đầu · GIỮA → TC cuối · lùi cuối
-    if(D.oA > 0) s += dim(-D.oA, 0, 1, D.oA, null, "ppoa:" + l.uid);
-    s += dim(0, D.midA, 1, D.midA, D.Ltk ? D.Ltk/2 - D.oA : null, null);
-    s += dim(D.midA, D.aN, 1, D.aN - D.midA, D.Ltk ? D.Ltk/2 - D.oB : null, null);
-    if(D.oB > 0) s += dim(D.aN, D.aN + D.oB, 1, D.oB, null, "ppob:" + l.uid);
-    // hàng 3: tổng chiều dài
-    s += dim(-D.oA, D.aN + D.oB, 2, D.aN + D.oA + D.oB, D.Ltk, "ppL:" + l.uid);
+    const ml = P(chW(D.mid), -(R*k + 4)); s += `<text x="${f2(ml[0])}" y="${f2(ml[1])}" font-family="Arial" font-size="${f2(fs*0.9)}" fill="#7a3fb0" text-anchor="middle" font-weight="bold" transform="rotate(${f2(ang)} ${f2(ml[0])} ${f2(ml[1])})">GIỮA</text>`;
+    D.dims.forEach(d=>s += dim(d.a, d.b, d.row, d.act, d.des, d.key));
   });
   return s;
 }
