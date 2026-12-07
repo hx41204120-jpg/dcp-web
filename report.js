@@ -45,7 +45,8 @@ const today = () => new Date().toLocaleDateString("vi-VN");
 
 /* ---------- Bản vẽ SVG cho trang 1 ---------- */
 function planSVG(rows, Wmm, Hmm){
-  rows = rows.filter(r=>!(r.dv && r.dv.ppMerged));          // điểm hông đã ghép vào điểm đỉnh cùng mặt cắt (vòng ΔZ tại gốc mũi tên)
+  rows = rows.filter(r=>!(r.dv && r.dv.ppMerged))          // điểm hông đã ghép vào điểm đỉnh cùng mặt cắt → vòng ΔZ đặt tại gốc mũi tên của điểm đỉnh
+    .map(r=>r.dv && r.dv.ppZdh != null ? Object.assign({}, r, {dv: Object.assign({}, r.dv, {dh: r.dv.ppZdh, oz: r.dv.ppZoz, ok: r.dv.ok && !r.dv.ppZoz})}) : r);
   let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;
   const ex = dwgExtents(); if(ex){ a=ex.x0; b=ex.x1; c=ex.y0; d=ex.y1; }
   rows.forEach(r=>{ a=Math.min(a,r.q.x); b=Math.max(b,r.q.x); c=Math.min(c,r.q.y); d=Math.max(d,r.q.y); });

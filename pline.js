@@ -44,7 +44,7 @@ function plZabs(l, ch){ const L = plLen(l) || 1;
   return z1 + (z2 - z1)*Math.max(0, Math.min(1, ch / L)); }
 function plEnd(l){ const g = plGeom(l), L = plLen(l); return {x: l.a.x + g.ux*L, y: l.a.y + g.uy*L}; }
 // cao độ tâm chuẩn tại chainage (hệ zU); 2 đầu không có cao độ → z0 (cao độ chuẩn của khung / điểm đo)
-function plZc(l, ch, z0){ const g = plGeom(l); if(l.kind === "pipe") return plHasZ(l) ? plZabs(l, ch) - zBase() : z0 || 0;
+function plZc(l, ch, z0){ const g = plGeom(l); if(l.kind === "pipe"){ if(plHasZ(l)) return plZabs(l, ch) - zBase(); const ze = typeof ppZcEst === "function" ? ppZcEst(l, ch) : null; return ze != null ? ze - zBase() : z0 || 0; }
   if(l.a.H == null || l.b.H == null) return z0 || 0;
   let za = l.a.H - zBase(), zb = l.b.H - zBase();
   if(l.kind === "pipe" && l.topEnds !== false){ const s0 = plSegAt(l, 0), s1 = plSegAt(l, g.L); za -= (s0 ? s0.d : 0)/2000; zb -= (s1 ? s1.d : 0)/2000; }
@@ -54,7 +54,8 @@ function plMaxR(l){ const S = plSegs(l); return S.length ? Math.max(...S.map(s=>
 // độ lệch của điểm đo so với đường / ống gần nhất (null nếu không thuộc đường nào)
 function plDev(p){
   if(!PLN.list.length) return null;
-  if(typeof ppDev === "function"){ const d = ppDev(p); if(d) return d; }      // 1.52: điểm sát ống → tự nhận ĐỈNH (lệch Y) / HÔNG (cao độ Z)
+  if(typeof ppDev === "function"){ const d = ppDev(p); if(d) return d;      // 1.52: điểm sát ống → tự nhận ĐỈNH (lệch Y) / HÔNG (cao độ Z)
+    if(typeof ppKPts === "function" && ppKPts().has(p.id) && typeof ppOwnerK === "function" && ppOwnerK(p)) return null; }     // mốc K1 / K2 trên ống: chỉ định hướng, không tính độ lệch
   const q = disp(p); let best = null;
   const tb = trDev(p, q);
   PLN.list.forEach((l, li)=>{

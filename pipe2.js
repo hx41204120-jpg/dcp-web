@@ -93,16 +93,15 @@ function ppDev(p){
   const tag = r.ref ? ` · tham chiếu ${r.end}` : "";
   let dev;
   const PR = ppPair(l), over = v=>v != null && Math.abs(v)*1000 > C.lim + 1e-9;
-  let zBad = false;
   if(k === "top"){ const tx = C.A.q.x + C.ux*r.t, ty = C.A.q.y + C.uy*r.t, sr = PR.top.get(p);
     dev = {type: nm + " · lệch ngang (Y)" + tag, tx, ty, cx: q.x, cy: q.y, qx: q.x, qy: q.y, shift: 0, mem: null, dx: C.nx*r.lat, dy: C.ny*r.lat, d: Math.abs(r.lat), dh: null, na: alongNa};
-    if(sr && sr.vert != null){ dev.dh = sr.vert; dev.ppZ = sr.p.id; dev.type += ` + cao độ hông ${sr.p.id}`; zBad = !!sr.bad; } }        // vòng ΔZ của điểm hông cùng mặt cắt đặt tại gốc mũi tên
+    if(sr && sr.vert != null){ dev.ppZdh = sr.vert; dev.ppZoz = over(sr.vert) || !!sr.bad; dev.ppZ = sr.p.id; } }   // báo cáo: vòng ΔZ của điểm hông cùng mặt cắt đặt tại gốc mũi tên (màn đo: mỗi điểm hiện giá trị của nó)        // vòng ΔZ của điểm hông cùng mặt cắt đặt tại gốc mũi tên
   else { const fx = l.a.x + g.ux*r.ch, fy = l.a.y + g.uy*r.ch;     // điểm hông chiếu về đường tâm (CL) để thể hiện
     dev = {type: nm + " · cao độ (Z)" + tag, tx: fx, ty: fy, cx: fx, cy: fy, qx: q.x, qy: q.y, shift: 0, mem: null, dx: 0, dy: 0, d: 0, dh: r.vert, na: "xy"};
     if(PR.side.has(p)) dev.ppMerged = PR.side.get(p).p.id; }
   dev.pp = {ch: r.ch, R: r.R, adj: r.adj, k};
   dev.ox = k === "top" && !/x/.test(dev.na || "") && over(dev.dx); dev.oy = k === "top" && !/y/.test(dev.na || "") && over(dev.dy); dev.oz = over(dev.dh);
-  dev.ok = !r.bad && !zBad && !dev.ox && !dev.oy && !dev.oz;
+  dev.ok = !r.bad && !dev.ox && !dev.oy && !dev.oz;
   return dev;
 }
 // ghép điểm HÔNG với điểm ĐỈNH cùng mặt cắt (chainage cách nhau ≤ 300 mm, gần nhất, 1–1)
@@ -118,23 +117,25 @@ function ppPair(l){
 function ppSimH(x, y){
   if(typeof PLN === "undefined") return null; let best = null;
   PLN.list.forEach(l=>{ if(l.kind !== "pipe") return; const g = plGeom(l), L = plLen(l), vx = x - l.a.x, vy = y - l.a.y, ch = vx*g.ux + vy*g.uy, e = vx*g.nx + vy*g.ny;
-    if(ch < -0.05 || ch > L + 0.05) return; const R = ppRadius(l, ch), zc = plHasZ(l) ? plZabs(l, ch) : (typeof designH === "function" ? designH() : 0);
+    if(ch < -0.05 || ch > L + 0.05) return; const R = ppRadius(l, ch), zc = ppSimZc(l, ch);
     [[0, "top", zc + R], [R, "side", zc], [-R, "side", zc]].forEach(([o, k, h])=>{ const d = Math.abs(e - o); if(d < 0.03 && (!best || d < best.d)) best = {d, k, h, l}; }); });
   return best;
 }
 // đặt K1→K2 (Reference Line 2 điểm) ở chế độ ống: hệ UCS trục X theo K1→K2, ống xoay theo (giữ nguyên vị trí ống so với K1, K2)
 function ppOrient(ready){
   if(typeof PLN === "undefined" || ready.length !== 2 || CAL.n !== 2) return false;
-  const P = PLN.list.filter(l=>l.kind === "pipe" && l.orient !== false);
-  const freeOn = (PP.on && PP.uid === "free") || pts.some(p=>p.pp && p.pp.u === "free");
-  if(!P.length && !freeOn) return false;
   const k1 = ready[0], k2 = ready[1]; if(k1 !== CAL.pairs[0]) return false;
   const dX = k2.X - k1.X, dY = k2.Y - k1.Y, Ld = Math.hypot(dX, dY), Lm = Math.hypot(k2.E - k1.E, k2.N - k1.N); if(Ld < 0.05 || Lm < 0.05) return false;
+  // chỉ ống mà K1, K2 cùng nằm trên / sát trục ống (K đặt ở 2 đầu ống) – K ở chỗ khác thì không xoay
+  const near = l=>{ const g = plGeom(l), L = plLen(l), lim = plMaxR(l) + 0.5;
+    return [k1, k2].every(k=>{ const vx = k.X - l.a.x, vy = k.Y - l.a.y, ch = vx*g.ux + vy*g.uy, e = vx*g.nx + vy*g.ny; return Math.abs(e) <= lim && ch >= -1 && ch <= L + 1; }); };
+  const P = PLN.list.filter(l=>l.kind === "pipe" && l.orient !== false && near(l));
+  const freeOn = !PLN.list.some(l=>l.kind === "pipe") && ((PP.on && PP.uid === "free") || pts.some(p=>p.pp && p.pp.u === "free"));
+  if(!P.length && !freeOn) return false;
   const th = -Math.atan2(dY, dX), c = Math.cos(th), s = Math.sin(th);
-  if(Math.abs(th) > 1e-7){
+  if(Math.abs(th) > 1e-7 && P.length){
     const rot = pt=>{ const vx = pt.x - k1.X, vy = pt.y - k1.Y; pt.x = k1.X + vx*c - vy*s; pt.y = k1.Y + vx*s + vy*c; };
-    // chỉ xoay ống sát đường K1–K2 (≤ 2 m)
-    P.forEach(l=>{ const vx = l.a.x - k1.X, vy = l.a.y - k1.Y, e = Math.abs((vx*dY - vy*dX)/Ld); if(e > 2 + plMaxR(l)) return; rot(l.a); rot(l.b); });
+    P.forEach(l=>{ rot(l.a); rot(l.b); });
     try{ localStorage.setItem("ts16_pl", JSON.stringify({list: PLN.list})); }catch(e){}
   }
   k2.X = k1.X + (CAL.keepScale ? Lm : Ld); k2.Y = k1.Y;            // K2 trên trục X của K1
@@ -216,13 +217,16 @@ function ppOffApply(l, list, h, t, d){
 
 // giả lập: 1 điểm / 1 m dọc ống trên đường đỉnh hoặc hông (điểm đầu – cuối sát 2 đầu ống làm tham chiếu)
 function ppSim(){
-  const l = ppPipe(PP.uid); if(!l || typeof simRunAll !== "function") return;
-  const g = plGeom(l), L = plLen(l), sg = (l.sideDir || "R") === "R" ? -1 : 1, h0 = typeof designH === "function" ? designH() : 0;
-  const pt = ch=>{ const R = ppRadius(l, ch), x = l.a.x + g.ux*ch, y = l.a.y + g.uy*ch, zc = plHasZ(l) ? plZabs(l, ch) : h0;
-    return PP.k === "top" ? {x, y, h: zc + R} : {x: x + g.nx*R*sg, y: y + g.ny*R*sg, h: zc}; };
-  const chs = [0.15]; for(let c = 1; c < L - 0.5; c += 1) chs.push(c); chs.push(L - 0.15);
-  const list = chs.map((c, i)=>Object.assign(pt(c), {dev: i === 0 || i === chs.length - 1 ? {dx: 0, dy: 0, dh: 0} : undefined}));
-  simRunAll(list, `Giả lập ${l.name} ${PP_NAME[PP.k]}`);
+  const l = ppPipe(PP.uid); if(!l || l.free || typeof simRunAll !== "function") return;
+  const g = plGeom(l), L = plLen(l), sg = (l.sideDir || "R") === "R" ? -1 : 1;
+  const zc0 = ch=>ppSimZc(l, ch);
+  const one = (k, ch)=>{ const R = ppRadius(l, ch), x = l.a.x + g.ux*ch, y = l.a.y + g.uy*ch, zc = zc0(ch);
+    return k === "top" ? {x, y, h: zc + R} : {x: x + g.nx*R*sg, y: y + g.ny*R*sg, h: zc}; };
+  const oA = (l.offA != null ? +l.offA : 200)/1000, oB = (l.offB != null ? +l.offB : 200)/1000;
+  const chs = [oA]; for(let c = Math.ceil(oA + 0.5); c < L - oB - 0.3; c += 1) chs.push(c); chs.push(L - oB);
+  const ks = PP.k === "auto" ? ["top", "side"] : [PP.k], list = [];
+  ks.forEach(k=>chs.forEach((c, i)=>list.push(Object.assign(one(k, c), {dev: i === 0 || i === chs.length - 1 ? {dx: 0, dy: 0, dh: 0} : undefined}))));
+  simRunAll(list, `Giả lập ${l.name} ${PP.k === "auto" ? "ĐỈNH + HÔNG" : PP_NAME[PP.k]}`);
 }
 
 // ---- báo cáo: trang ĐỈNH và trang HÔNG cho mỗi ống có ≥ 2 điểm ----
@@ -350,4 +354,22 @@ function ppTxEdit(key){
   pvTxEdit(key, String(cur), v=>{ set(+String(v).replace(",", ".") || 0); try{ localStorage.setItem("ts16_pl", JSON.stringify({list: PLN.list})); }catch(e){} ppSaveState(); save(); DEVVER++; pvRender(true); toast("Đã lưu " + title, 1600); });
   const t = $("pvTxT"); if(t) t.textContent = title;
   return true;
+}
+// mốc K nằm sát 1 ống (dùng để bỏ qua đánh giá K ở chế độ ống)
+function ppOwnerK(p){ if(typeof PLN === "undefined") return null; const q = disp(p);
+  return PLN.list.find(l=>{ if(l.kind !== "pipe") return false; const g = plGeom(l), vx = q.x - l.a.x, vy = q.y - l.a.y, ch = vx*g.ux + vy*g.uy, e = vx*g.nx + vy*g.ny; return ch >= -1 && ch <= plLen(l) + 1 && Math.abs(e) <= plMaxR(l) + 0.5; }) || null; }
+// ống chưa nhập cao độ: ước cao độ TÂM từ số đo (hông: đường tham chiếu hông; chỉ có đỉnh: đỉnh − R) → 3D / giả lập thể hiện đúng
+// cao độ tâm dùng cho giả lập: có Z ống → Z ống; chưa có → ước từ số đo; chưa có số đo → Cao độ TK (không lấy ô H giả lập để khỏi cộng dồn R)
+function ppSimZc(l, ch){ if(plHasZ(l)) return plZabs(l, ch); return DEVSET.htk !== "" && DEVSET.htk != null && isFinite(+DEVSET.htk) ? +DEVSET.htk : 0; }
+function ppZcEst(l, ch){
+  if(!l.uid || typeof pts === "undefined") return null;
+  const C = ppCache(), key = "zc" + l.uid; let f = C.get(key);
+  if(f === undefined){ f = null;
+    const S = ppCalc(l, "side"), T = ppCalc(l, "top");
+    if(S.ok && S.zAt) f = c=>S.zAt(c);
+    else if(T.ok && T.A.p.H != null && T.B.p.H != null){ const za = T.A.p.H - T.A.R, zb = T.B.p.H - T.B.R; f = c=>za + (zb - za)*(c - T.A.ch)/((T.B.ch - T.A.ch) || 1e-9); }
+    else { const M = ppMembers(l), s = M.side.find(o=>o.p.H != null), t = M.top.find(o=>o.p.H != null);
+      if(s) f = ()=>s.p.H; else if(t) f = c=>t.p.H - ppRadius(l, c); }
+    C.set(key, f); }
+  return f ? f(ch) : null;
 }
