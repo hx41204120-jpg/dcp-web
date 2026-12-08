@@ -66,7 +66,7 @@ img.shot{width:100%;border:1px solid var(--line);border-radius:4px}
     <div><b>11</b>Báo cáo, Job, Hoàn tác, điện thoại</div>
     <div><b>12</b>Quy trình hiện trường và lỗi thường gặp</div>
   </div>
-  <div class="meta">Áp dụng cho Dimensional Control Pro 1.53.2 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
+  <div class="meta">Áp dụng cho Dimensional Control Pro 1.53.3 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
 </section>
 
 <!-- ============ 1. TỔNG QUAN ============ -->
@@ -515,6 +515,7 @@ Một dòng điển hình: <code>*110001+0000000000P-0147 81..00+000000051241825
 <section>
 <h2>Mới ở bản 1.37</h2>
 <ul>
+<li><b>1.53.3:</b> Chạy thử chế độ ống từ đầu đến PDF: số độ lệch / mây không còn đè lên mũi tên của chính điểm đó; bảng toạ độ: điểm hông có cột Tổng = |ΔZ|.</li>
 <li><b>1.53.2:</b> Báo cáo ống: <b>mỗi điểm đỉnh đúng 1 vòng cao độ</b> – có điểm hông cùng mặt cắt (cách ≤ 300 mm) thì lấy số đo, không có thì nội suy theo 2 điểm hông kề bên; không còn điểm thiếu / thừa cao độ. Vòng đỏ chỉ khi ΔZ vượt dung sai. Kích thước tính từ đầu ống: lùi đầu / lùi cuối thực tế so thiết kế, GIỮA = giữa ống, tổng = K1–K2 đo được.</li>
 <li><b>1.53.1:</b> Ống – sửa theo kết quả giả lập 3D: chọn điểm đỉnh / hông để giả lập không còn cộng dồn bán kính vào cao độ (lỗi ΔZ −750); ống chưa nhập cao độ thì 3D lấy cao độ tâm theo điểm hông (điểm đỉnh nằm trên mặt ống, điểm hông nằm ở hông); màn đo mỗi điểm hiện đúng giá trị của nó (đỉnh: ΔY, hông: ΔZ), báo cáo ghép vòng ΔZ vào gốc mũi tên; K1 / K2 trên ống chỉ định hướng, không tính độ lệch; chỉ xoay ống khi K1, K2 nằm trên trục ống; nút Giả lập ở chế độ tự nhận bắn cả đỉnh và hông.</li>
 <li><b>1.53.0:</b> Ống: <b>mặt bằng báo cáo</b> có đường tâm CL đỏ, viền ống, mũi tên ΔY chuẩn tại điểm đỉnh, <b>vòng ΔZ của điểm hông cùng mặt cắt đặt tại gốc mũi tên</b>; kích thước chia từ <b>GIỮA ống</b> ra 2 bên + lùi đầu / lùi cuối + tổng (thực tế/chênh [thiết kế], bấm vào số để nhập thiết kế). Vẽ ống hỏi lùi đầu / cuối, tổng dài thiết kế; ô <b>KT TK</b> trên thanh ống nhập kích thước thiết kế lúc bắn. <b>Bắn ống không vẽ</b>: chọn ĐỈNH / HÔNG rồi bắn, trục theo K1→K2. <b>Cảnh báo offset</b>: điểm lệch lớn (> 3 × dung sai hoặc 3 điểm liền lệch cùng phía) → kiểm tra chiều cao gương / độ dày ống / Ø, áp cho điểm này / các điểm vừa bắn / toàn bộ, hoặc tiếp tục đo.</li>

@@ -98,7 +98,7 @@ function ppDev(p){
     if(sr && sr.vert != null){ dev.ppZdh = sr.vert; dev.ppZoz = over(sr.vert); dev.ppZ = sr.p.id; }
     else { const zi = ppZAt(l, r.ch); if(zi){ dev.ppZdh = zi.v; dev.ppZoz = over(zi.v); dev.ppZi = true; } } }   // không có điểm hông cùng mặt cắt → ΔZ nội suy theo 2 điểm hông kề bên   // báo cáo: vòng ΔZ của điểm hông cùng mặt cắt đặt tại gốc mũi tên (màn đo: mỗi điểm hiện giá trị của nó)        // vòng ΔZ của điểm hông cùng mặt cắt đặt tại gốc mũi tên
   else { const fx = l.a.x + g.ux*r.ch, fy = l.a.y + g.uy*r.ch;     // điểm hông chiếu về đường tâm (CL) để thể hiện
-    dev = {type: nm + " · cao độ (Z)" + tag, tx: fx, ty: fy, cx: fx, cy: fy, qx: q.x, qy: q.y, shift: 0, mem: null, dx: 0, dy: 0, d: 0, dh: r.vert, na: "xy"};
+    dev = {type: nm + " · cao độ (Z)" + tag, tx: fx, ty: fy, cx: fx, cy: fy, qx: q.x, qy: q.y, shift: 0, mem: null, dx: 0, dy: 0, d: Math.abs(r.vert || 0), dh: r.vert, na: "xy"};     // Tổng = |ΔZ| (hông chỉ đo cao độ)
     if(ppCalc(l, "top").ok) dev.ppMerged = PR.side.has(p) ? PR.side.get(p).p.id : true; }   // báo cáo: cao độ đã thể hiện tại các điểm đỉnh → ẩn điểm hông trên mặt bằng
   dev.pp = {ch: r.ch, R: r.R, adj: r.adj, k};
   dev.ox = k === "top" && !/x/.test(dev.na || "") && over(dev.dx); dev.oy = k === "top" && !/y/.test(dev.na || "") && over(dev.dy); dev.oz = over(dev.dh);

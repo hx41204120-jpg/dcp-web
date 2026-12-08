@@ -157,6 +157,9 @@ function planSVG(rows, Wmm, Hmm){
         return halo + `<line x1="${tx0.toFixed(2)}" y1="${ty0.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="${c}" stroke-width="${(0.29*Math.sqrt(MK)).toFixed(2)}"/><path d="M${(x2+Math.cos(a)*0.15).toFixed(2)} ${(y2+Math.sin(a)*0.15).toFixed(2)}L${(x2-h*Math.cos(a-w)).toFixed(2)} ${(y2-h*Math.sin(a-w)).toFixed(2)}L${(x2-h*Math.cos(a+w)).toFixed(2)} ${(y2-h*Math.sin(a+w)).toFixed(2)}Z" fill="${c}"/>`; };
       if(shX) ARWL += arr(ox + sx*L, oy, cA);
       if(shY) ARWL += arr(ox, oy - sy*L, cA);
+      // thân + đầu mũi tên của chính điểm này: số / mây không được che (trước đây mây đè làm mũi tên chỉ còn "<")
+      if(shX) placed.push([Math.min(ox, ox + sx*L) - 0.2, oy - 1.0*Math.sqrt(MK), L + 0.4, 2.0*Math.sqrt(MK), 8]);
+      if(shY) placed.push([ox - 1.0*Math.sqrt(MK), Math.min(oy, oy - sy*L) - 0.2, 2.0*Math.sqrt(MK), L + 0.4, 8]);
       const LT = r.p.labTxt || {}, fsN = 3.2*MN, tX = LT.x != null ? esc(String(LT.x)) : String(Math.abs(dx)), tY = LT.y != null ? esc(String(LT.y)) : String(Math.abs(dy)),   // labTxt: số người dùng sửa trong màn xem trước
         wX = tX.length*fsN*0.56, wY = tY.length*fsN*0.56;
       // chọn chỗ đặt số không đè số / mây / tên của điểm khác (thử lần lượt các vị trí quanh mũi tên)
