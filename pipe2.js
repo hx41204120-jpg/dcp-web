@@ -341,10 +341,12 @@ function ppPlanSVG(X, Y, k){
       [A, B].forEach(Q=>{ t += `<path d="M${f2(Q[0] - pu[0]*0.7 + pn[0]*0.7)} ${f2(Q[1] - pu[1]*0.7 + pn[1]*0.7)}L${f2(Q[0] + pu[0]*0.7 - pn[0]*0.7)} ${f2(Q[1] + pu[1]*0.7 - pn[1]*0.7)}" stroke="#222" stroke-width="0.25"/>`; });
       const am = Math.round(act), hasD = des != null && isFinite(des), dv = hasD ? am - Math.round(des) : 0, bad = hasD && Math.abs(dv) > tolA;
       const tp = [m[0] - pn[0]*(hasD ? 2.6*NK : 0.7), m[1] - pn[1]*(hasD ? 2.6*NK : 0.7)], tp2 = [m[0] - pn[0]*0.6, m[1] - pn[1]*0.6], rot = `rotate(${f2(ang)} ${f2(tp[0])} ${f2(tp[1])})`;
-      const txt = `<text x="${f2(tp[0])}" y="${f2(tp[1])}" font-family="Arial" font-size="${f2(fs)}" text-anchor="middle" fill="#222" transform="${rot}">${am}${hasD ? `/<tspan fill="${bad ? "#c0261e" : "#222"}" font-weight="${bad ? "bold" : "normal"}">${dv > 0 ? "+" : ""}${dv}</tspan>` : ""}</text>`
+      const txt = `<text x="${f2(tp[0])}" y="${f2(tp[1])}" font-family="Arial" font-size="${f2(fs)}" text-anchor="middle" fill="#222" transform="${rot}">${am}${hasD ? `/${dv > 0 ? "+" : ""}${dv}` : ""}</text>`
         + (hasD ? `<text x="${f2(tp2[0])}" y="${f2(tp2[1])}" font-family="Arial" font-size="${f2(fs*0.9)}" text-anchor="middle" fill="#444" transform="rotate(${f2(ang)} ${f2(tp2[0])} ${f2(tp2[1])})">[${Math.round(des)}]</text>` : "");
+      // vượt dung sai: chỉ thêm mây quanh số kích thước
+      const cl = bad && typeof cloudSVG === "function" ? cloudSVG(tp[0], (tp[1] + tp2[1])/2 - fs*0.35, Math.max(3.2, String(am).length*fs*0.42 + 1.2), "#C0392B", 0.25).replace("<path ", '<path stroke-dasharray="0.9 0.6" ') : "";
       const hit = `<rect x="${f2(m[0] - 7)}" y="${f2(m[1] - 5)}" width="14" height="5.5" fill="#fff" fill-opacity="0"/>`;
-      return t + (key ? `<g data-tx="${key}">${hit}${txt}</g>` : txt); };
+      return t + cl + (key ? `<g data-tx="${key}">${hit}${txt}</g>` : txt); };
     const ext = (va, toRow)=>{ const A = P(chW(va), Math.max(1, R*k + 1)), B = P(chW(va), rowY[toRow] + 1); return `<line x1="${f2(A[0])}" y1="${f2(A[1])}" x2="${f2(B[0])}" y2="${f2(B[1])}" stroke="#9aa1a8" stroke-width="0.1" stroke-dasharray="0.6 0.5"/>`; };
     D.pos.forEach((v, i)=>s += ext(v, i === 0 || i === D.N ? 1 : 0)); s += ext(0, 2) + ext(D.end, 2);
     // vạch GIỮA ống

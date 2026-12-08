@@ -66,7 +66,7 @@ img.shot{width:100%;border:1px solid var(--line);border-radius:4px}
     <div><b>11</b>Báo cáo, Job, Hoàn tác, điện thoại</div>
     <div><b>12</b>Quy trình hiện trường và lỗi thường gặp</div>
   </div>
-  <div class="meta">Áp dụng cho Dimensional Control Pro 1.53.3 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
+  <div class="meta">Áp dụng cho Dimensional Control Pro 1.53.4 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
 </section>
 
 <!-- ============ 1. TỔNG QUAN ============ -->
@@ -515,6 +515,7 @@ Một dòng điển hình: <code>*110001+0000000000P-0147 81..00+000000051241825
 <section>
 <h2>Mới ở bản 1.37</h2>
 <ul>
+<li><b>1.53.4:</b> Báo cáo PDF: mũi tên độ lệch dài gấp đôi chiều cao chữ số (tỉ lệ 2 : 1), đầu mũi giữ cỡ chuẩn; điểm / kích thước vượt dung sai <b>chỉ thêm mây</b> – số giữ nguyên màu, không in đậm, vòng ΔZ không đổi màu.</li>
 <li><b>1.53.3:</b> Chạy thử chế độ ống từ đầu đến PDF: số độ lệch / mây không còn đè lên mũi tên của chính điểm đó; bảng toạ độ: điểm hông có cột Tổng = |ΔZ|.</li>
 <li><b>1.53.2:</b> Báo cáo ống: <b>mỗi điểm đỉnh đúng 1 vòng cao độ</b> – có điểm hông cùng mặt cắt (cách ≤ 300 mm) thì lấy số đo, không có thì nội suy theo 2 điểm hông kề bên; không còn điểm thiếu / thừa cao độ. Vòng đỏ chỉ khi ΔZ vượt dung sai. Kích thước tính từ đầu ống: lùi đầu / lùi cuối thực tế so thiết kế, GIỮA = giữa ống, tổng = K1–K2 đo được.</li>
 <li><b>1.53.1:</b> Ống – sửa theo kết quả giả lập 3D: chọn điểm đỉnh / hông để giả lập không còn cộng dồn bán kính vào cao độ (lỗi ΔZ −750); ống chưa nhập cao độ thì 3D lấy cao độ tâm theo điểm hông (điểm đỉnh nằm trên mặt ống, điểm hông nằm ở hông); màn đo mỗi điểm hiện đúng giá trị của nó (đỉnh: ΔY, hông: ΔZ), báo cáo ghép vòng ΔZ vào gốc mũi tên; K1 / K2 trên ống chỉ định hướng, không tính độ lệch; chỉ xoay ống khi K1, K2 nằm trên trục ống; nút Giả lập ở chế độ tự nhận bắn cả đỉnh và hông.</li>

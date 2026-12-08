@@ -143,13 +143,14 @@ function planSVG(rows, Wmm, Hmm){
     if(dv && kd && dimpro){
       // kiểu DIM PRO tại giao điểm trục thiết kế
       const MK = repMK(), shX = tolPos() && dvS(dv,"x") && !(r.p.labHide||{}).x, shY = tolPos() && dvS(dv,"y") && !(r.p.labHide||{}).y, lab = r.p.lab || {}, labR = r.p.labR || {}, LU = 0.15*MK, MN = repNK(), IDX = repIdx(r.p);   // labR: vị trí kéo trong màn xem trước PDF (mm so với nút); lab: kéo trên màn hình
-      const ox = +X(dv.tx), oy = +Y(dv.ty), tol = +DEVSET.tol || 10, L = 8.6*ARW_L*MK, cloudOn = DEVSET.cloud !== false;
+      const ox = +X(dv.tx), oy = +Y(dv.ty), tol = +DEVSET.tol || 10, L = 2*3.2*MN*MK, cloudOn = DEVSET.cloud !== false;
       const dx = Math.round(dv.dx*1000), dy = Math.round(dv.dy*1000), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
       const MONO = DEVSET.repMono !== false, cA = MONO ? "#d01c1c" : "#1e9e3e";   // mũi tên đỏ
       // Đạt / Vượt phân biệt bằng HÌNH DẠNG (in đen trắng vẫn đọc được): Vượt = chữ đậm + mây đứt nét + đỏ; Đạt = chữ thường, màu trung tính
-      const C_OK = "#1F6E4A", C_BAD = "#C0392B", cX = dv.ox ? C_BAD : C_OK, cY = dv.oy ? C_BAD : C_OK, bwX = dv.ox ? ' font-weight="bold"' : "", bwY = dv.oy ? ' font-weight="bold"' : "";
+      // 1.53.4: vượt dung sai CHỈ thêm mây – số giữ nguyên màu / nét như điểm đạt
+      const C_OK = "#1F6E4A", C_BAD = "#C0392B", cX = C_OK, cY = C_OK, bwX = "", bwY = "";
       const cloudD = (cx, cy, R)=>cloudSVG(cx, cy, R, C_BAD, 0.3).replace("<path ", '<path stroke-dasharray="0.9 0.6" ');
-      const arr = (x2, y2, c)=>{ const a = Math.atan2(y2-oy, x2-ox), h = L*ARW_HEAD, w = ARW_WR;
+      const arr = (x2, y2, c)=>{ const a = Math.atan2(y2-oy, x2-ox), h = Math.min(L*ARW_HEAD, 2.3*MK), w = ARW_WR;
         const tx0 = ox - Math.cos(a)*L*0.2, ty0 = oy - Math.sin(a)*L*0.2;      // đuôi mũi tên vượt qua tâm / trục 20% chiều dài
         const bx = x2 - Math.cos(a)*h*0.85, by = y2 - Math.sin(a)*h*0.85;       // thân dừng trong đầu mũi → không lòi nét mảnh ra trước mũi
         const sw = 0.29*Math.sqrt(MK), hp = `M${(x2+Math.cos(a)*0.15).toFixed(2)} ${(y2+Math.sin(a)*0.15).toFixed(2)}L${(x2-h*Math.cos(a-w)).toFixed(2)} ${(y2-h*Math.sin(a-w)).toFixed(2)}L${(x2-h*Math.cos(a+w)).toFixed(2)} ${(y2-h*Math.sin(a+w)).toFixed(2)}Z`;
@@ -180,8 +181,8 @@ function planSVG(rows, Wmm, Hmm){
       const pX = shX ? (has("x") ? fixT("x", wX, cloudOn && dv.ox) : pickT("x", wX, cloudOn && dv.ox)) : null, pY = shY ? (has("y") ? fixT("y", wY, cloudOn && dv.oy) : pickT("y", wY, cloudOn && dv.oy)) : null;
       const gO = (kk, p, v)=>`<g data-lab="${IDX}:${kk}" data-rel="${(p[0]-ox).toFixed(2)},${(p[1]-oy).toFixed(2)}" data-val="${v}"${LT[kk] != null ? ' data-ed="1"' : ""}>`;   // nhóm kéo được trong màn xem trước
       const nbg = (p, w)=>`<rect x="${(p[0]-0.3).toFixed(2)}" y="${(p[1]-fsN*0.84).toFixed(2)}" width="${(w+0.6).toFixed(2)}" height="${(fsN*1.02).toFixed(2)}" fill="#fff"/>`;   // nền che dưới số độ lệch
-      if(shX) TOP += gO("x", pX, tX) + nbg(pX, wX*(dv.ox ? 1.08 : 1)) + `<text x="${pX[0].toFixed(2)}" y="${pX[1].toFixed(2)}" font-family="Arial" font-size="${fsN.toFixed(2)}" fill="${cX}"${bwX}>${tX}</text>` + (cloudOn && dv.ox ? cloudD(pX[0] + wX/2, pX[1] - fsN*0.35, cr(wX)) : "") + `</g>`;
-      if(shY) TOP += gO("y", pY, tY) + nbg(pY, wY*(dv.oy ? 1.08 : 1)) + `<text x="${pY[0].toFixed(2)}" y="${pY[1].toFixed(2)}" font-family="Arial" font-size="${fsN.toFixed(2)}" fill="${cY}"${bwY}>${tY}</text>` + (cloudOn && dv.oy ? cloudD(pY[0] + wY/2, pY[1] - fsN*0.35, cr(wY)) : "") + `</g>`;
+      if(shX) TOP += gO("x", pX, tX) + nbg(pX, wX) + `<text x="${pX[0].toFixed(2)}" y="${pX[1].toFixed(2)}" font-family="Arial" font-size="${fsN.toFixed(2)}" fill="${cX}"${bwX}>${tX}</text>` + (cloudOn && dv.ox ? cloudD(pX[0] + wX/2, pX[1] - fsN*0.35, cr(wX)) : "") + `</g>`;
+      if(shY) TOP += gO("y", pY, tY) + nbg(pY, wY) + `<text x="${pY[0].toFixed(2)}" y="${pY[1].toFixed(2)}" font-family="Arial" font-size="${fsN.toFixed(2)}" fill="${cY}"${bwY}>${tY}</text>` + (cloudOn && dv.oy ? cloudD(pY[0] + wY/2, pY[1] - fsN*0.35, cr(wY)) : "") + `</g>`;
       if(dv.dh != null && !(r.p.labHide||{}).z && tolZ()){ // vòng ΔZ đồng cỡ = vòng "+3" nới 5%, chữ giữ cỡ căn giữa; tự chọn góc trống
         const dz = Math.round(dv.dh*1000), t = LT.z != null ? esc(String(LT.z)) : (dz > 0 ? "+" : "") + dz, zr = 2.4*1.05*MN, zf = 2.5*MN;
         const zR = (cloudOn && dv.oz) ? zr + 1.1*MN : zr;
@@ -190,8 +191,8 @@ function planSVG(rows, Wmm, Hmm){
         placed.push([zp[0]-zR, zp[1]-zR, 2*zR, 2*zR]);
         const zx = zp[0], zy = zp[1];
         // vòng ΔZ: đạt = viền xanh mảnh, chữ thường; vượt = viền đỏ dày, chữ đậm (cỡ vòng cố định)
-        const zc = dv.oz ? C_BAD : C_OK;
-        TOP += gO("z", zp, t) + `<circle cx="${zx.toFixed(2)}" cy="${zy.toFixed(2)}" r="${zr.toFixed(2)}" fill="#fff" stroke="${zc}" stroke-width="${dv.oz ? 0.5 : 0.18}"/><text x="${zx.toFixed(2)}" y="${(zy+zf*0.36).toFixed(2)}" font-family="Arial" font-size="${zf.toFixed(2)}" fill="${zc}" text-anchor="middle"${dv.oz ? ' font-weight="bold"' : ""}>${t}</text>`;
+        const zc = C_OK;
+        TOP += gO("z", zp, t) + `<circle cx="${zx.toFixed(2)}" cy="${zy.toFixed(2)}" r="${zr.toFixed(2)}" fill="#fff" stroke="${zc}" stroke-width="0.18"/><text x="${zx.toFixed(2)}" y="${(zy+zf*0.36).toFixed(2)}" font-family="Arial" font-size="${zf.toFixed(2)}" fill="${zc}" text-anchor="middle">${t}</text>`;
         if(cloudOn && dv.oz) TOP += cloudD(zx, zy, zr + 1.1*MN);
         TOP += `</g>`; }
     }
@@ -493,7 +494,7 @@ function buildDXF(){
       const MK = repMK(), shX = tolPos() && dvS(r.dv,"x"), shY = tolPos() && dvS(r.dv,"y"), thm = th*MK;
       const dv = r.dv, ox = dv.tx, oy = dv.ty, tol = +DEVSET.tol || 10, L = tm*4.6*ARW_L*MK, cloudOn = DEVSET.cloud !== false;
       const dx = Math.round(dv.dx*1000), dy = Math.round(dv.dy*1000), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
-      const arr = (x2, y2, lay)=>{ const a = Math.atan2(y2-oy, x2-ox), h = L*ARW_HEAD, w = ARW_WR; line(lay, ox - Math.cos(a)*L*0.2, oy - Math.sin(a)*L*0.2, x2 - Math.cos(a)*h*0.85, y2 - Math.sin(a)*h*0.85);
+      const arr = (x2, y2, lay)=>{ const a = Math.atan2(y2-oy, x2-ox), h = Math.min(L*ARW_HEAD, 2.3*MK), w = ARW_WR; line(lay, ox - Math.cos(a)*L*0.2, oy - Math.sin(a)*L*0.2, x2 - Math.cos(a)*h*0.85, y2 - Math.sin(a)*h*0.85);
         g(0,"SOLID"); g(8,lay); g(10,U(x2)); g(20,U(y2)); g(30,0); g(11,U(x2-h*Math.cos(a-w))); g(21,U(y2-h*Math.sin(a-w))); g(31,0);
         g(12,U(x2-h*Math.cos(a+w))); g(22,U(y2-h*Math.sin(a+w))); g(32,0); g(13,U(x2-h*Math.cos(a+w))); g(23,U(y2-h*Math.sin(a+w))); g(33,0); };
       const lx = "LECH_DAT", ly = "LECH_DAT";   // mũi tên luôn xanh; điểm vượt có đám mây ở layer MAY_VUOT
