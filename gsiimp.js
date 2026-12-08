@@ -62,7 +62,18 @@ function gsiReadFiles(files){
 
 function gsiLooksLike(text){ return /(^|\s)\*?(11|21|22|31|32|81|82)[0-9.]{4}[+-]\S+/m.test(text); }
 
+// 1.53.6: tỉ lệ số liệu GSI (hỏi lúc nạp): tự nhận / ×1 / ×0.001 / ×1000
+var GSI_K = 1; GI.gk = "auto"; GI.gkAuto = 1;
+function gsiAutoK(){ const R = GI.recs.filter(r=>r.gsi); if(!R.length) return 1;
+  const E = R.map(r=>r.E), N = R.map(r=>r.N), mx = Math.max(...E.map(Math.abs), ...N.map(Math.abs)), span = Math.max(Math.max(...E) - Math.min(...E), Math.max(...N) - Math.min(...N));
+  if(mx > 1e7) return 0.001;                                 // toạ độ lớn bất thường (> 10 000 km) → số đang lớn gấp 1000
+  return 1; }
 function gsiAnalyze(list){
+  GSI_K = GI.gk === "auto" ? 1 : +GI.gk || 1; gsiAnalyze0(list);
+  if(GI.gk === "auto" && GI.recs.some(r=>r.gsi)){ const f = gsiAutoK(); GI.gkAuto = f; if(f !== 1){ GSI_K = f; gsiAnalyze0(list); } } else GI.gkAuto = 1;
+  GSI_K = 1;
+}
+function gsiAnalyze0(list){
   const have = new Set(pts.map(p=>p.id));
   const seen = new Map();
   GI.recs = []; GI.tab = null; GI.files = list.map(x=>x.name); GI.stations = []; GI.skipped = 0; GI.lines = 0;
@@ -85,13 +96,13 @@ function gsiAnalyze(list){
       }
       let rec = null;
       if(r["81"] !== undefined && r["82"] !== undefined){
-        rec = {E:r["81"], N:r["82"], H:r["83"] ?? null, src:"xyz"};
+        rec = {E:r["81"], N:r["82"], H:r["83"] ?? null, src:"xyz", gsi:true};
       } else if(r["21"] !== undefined && (r["31"] !== undefined || r["32"] !== undefined)){
         const Hz = r["21"], V = r["22"] ?? Math.PI/2, ht = r["87"] ?? st.ht;
         const HD = r["32"] ?? r["31"]*Math.sin(V);
         const dH = r["33"] ?? (r["31"] !== undefined ? r["31"]*Math.cos(V) : 0);
         const cl = v => Math.round(v*1e6)/1e6 + 0;
-        rec = {E:cl(st.E + HD*Math.sin(Hz)), N:cl(st.N + HD*Math.cos(Hz)), H:cl(st.H + st.hi + dH - ht), src:"pol"};
+        rec = {E:cl(st.E + HD*Math.sin(Hz)), N:cl(st.N + HD*Math.cos(Hz)), H:cl(st.H + st.hi + dH - ht), src:"pol", gsi:true};
         if(r["31"] !== undefined) rec.pol = {hz:Hz, v:V, sd:r["31"], ht};
       }
       if(!rec){ GI.skipped++; return; }
@@ -144,6 +155,7 @@ function gsiPreview(){
       </select></label>
     ${lastSt ? `<label class="chk"><input type="checkbox" id="gsiSt"> Lấy trạm cuối trong file làm trạm máy (E ${gf3(lastSt.E)} · N ${gf3(lastSt.N)} · H ${gf3(lastSt.H)})</label>` : ""}
     <label class="chk"><input type="checkbox" id="gsiNext" checked> Đặt số điểm tiếp theo sau điểm cuối của file</label>
+    ${GI.recs.some(r=>r.gsi) ? `<label>Tỉ lệ số liệu GSI <select id="gsiK"><option value="auto"${GI.gk === "auto" ? " selected" : ""}>Tự nhận${GI.gkAuto !== 1 ? ` (đã nhân ×${GI.gkAuto})` : " (×1)"}</option><option value="1"${GI.gk === "1" ? " selected" : ""}>×1 – giữ nguyên</option><option value="0.001"${GI.gk === "0.001" ? " selected" : ""}>×0.001 – số đang lớn gấp 1000</option><option value="1000"${GI.gk === "1000" ? " selected" : ""}>×1000 – số đang nhỏ đi 1000</option></select>${GI.gkAuto !== 1 ? ` <b class="pw">Đã tự đổi tỉ lệ ×${GI.gkAuto} – kiểm tra toạ độ bên dưới</b>` : ""}</label>` : ""}
     ${GI.tab ? `<label>File bảng (CSV / TXT / Excel): cột ${esc(GI.tab.cols)} · đơn vị <select id="gsiUnit"><option value="auto"${GI.unit === "auto" ? " selected" : ""}>Tự nhận (${GI.tab.mm ? "mm" : "m"})</option><option value="m"${GI.unit === "m" ? " selected" : ""}>m</option><option value="mm"${GI.unit === "mm" ? " selected" : ""}>mm</option></select> <select id="gsiOrd"><option value="auto"${GI.ord === "auto" ? " selected" : ""}>Cột tự nhận</option><option value="ENH"${GI.ord === "ENH" ? " selected" : ""}>Tên, E, N, H</option><option value="NEH"${GI.ord === "NEH" ? " selected" : ""}>Tên, N, E, H</option></select></label>` : ""}
   </div>
   ${gsiKHtml()}
@@ -287,7 +299,7 @@ function tabAnalyze(name, text, have, seen){
     GI.recs.push(rec); });
 }
 function tabReanalyze(){ if(!GI.raw) return; GI.tab = null; gsiAnalyze(GI.raw); gsiNear(); if(featOn("gsiNear")) gsiNearApply(); gsiPreview(); }
-document.addEventListener("change", e=>{ if(e.target && e.target.id === "gsiUnit"){ GI.unit = e.target.value; tabReanalyze(); } else if(e.target && e.target.id === "gsiOrd"){ GI.ord = e.target.value; tabReanalyze(); } });
+document.addEventListener("change", e=>{ if(e.target && e.target.id === "gsiUnit"){ GI.unit = e.target.value; tabReanalyze(); } else if(e.target && e.target.id === "gsiK"){ GI.gk = e.target.value; tabReanalyze(); } else if(e.target && e.target.id === "gsiOrd"){ GI.ord = e.target.value; tabReanalyze(); } });
 // Excel .xlsx → CSV (trang tính đầu tiên): đọc zip bằng DecompressionStream, không cần thư viện
 async function xlsxToCsv(buf){
   const u8 = new Uint8Array(buf), dv = new DataView(buf); let eocd = -1;
