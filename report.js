@@ -150,12 +150,12 @@ function planSVG(rows, Wmm, Hmm){
       // 1.53.4: vượt dung sai CHỈ thêm mây – số giữ nguyên màu / nét như điểm đạt
       const C_OK = "#1F6E4A", C_BAD = "#C0392B", cX = C_OK, cY = C_OK, bwX = "", bwY = "";
       const cloudD = (cx, cy, R)=>cloudSVG(cx, cy, R, C_BAD, 0.3).replace("<path ", '<path stroke-dasharray="0.9 0.6" ');
-      const arr = (x2, y2, c)=>{ const a = Math.atan2(y2-oy, x2-ox), h = Math.min(L*ARW_HEAD, 2.3*MK), w = ARW_WR;
+      const arr = (x2, y2, c)=>{ const a = Math.atan2(y2-oy, x2-ox), h = L*ARW_HEAD, w = ARW_WR;
         const tx0 = ox - Math.cos(a)*L*0.2, ty0 = oy - Math.sin(a)*L*0.2;      // đuôi mũi tên vượt qua tâm / trục 20% chiều dài
         const bx = x2 - Math.cos(a)*h*0.85, by = y2 - Math.sin(a)*h*0.85;       // thân dừng trong đầu mũi → không lòi nét mảnh ra trước mũi
-        const sw = 0.29*Math.sqrt(MK), hp = `M${(x2+Math.cos(a)*0.15).toFixed(2)} ${(y2+Math.sin(a)*0.15).toFixed(2)}L${(x2-h*Math.cos(a-w)).toFixed(2)} ${(y2-h*Math.sin(a-w)).toFixed(2)}L${(x2-h*Math.cos(a+w)).toFixed(2)} ${(y2-h*Math.sin(a+w)).toFixed(2)}Z`;
+        const sw = 0.58*Math.sqrt(MK), hp = `M${(x2+Math.cos(a)*0.15).toFixed(2)} ${(y2+Math.sin(a)*0.15).toFixed(2)}L${(x2-h*Math.cos(a-w)).toFixed(2)} ${(y2-h*Math.sin(a-w)).toFixed(2)}L${(x2-h*Math.cos(a+w)).toFixed(2)} ${(y2-h*Math.sin(a+w)).toFixed(2)}Z`;
         const halo = `<line x1="${tx0.toFixed(2)}" y1="${ty0.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="#fff" stroke-width="${(sw + 0.7).toFixed(2)}" stroke-linecap="round"/><path d="${hp}" fill="#fff" stroke="#fff" stroke-width="0.7" stroke-linejoin="round"/>`;
-        return halo + `<line x1="${tx0.toFixed(2)}" y1="${ty0.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="${c}" stroke-width="${(0.29*Math.sqrt(MK)).toFixed(2)}"/><path d="M${(x2+Math.cos(a)*0.15).toFixed(2)} ${(y2+Math.sin(a)*0.15).toFixed(2)}L${(x2-h*Math.cos(a-w)).toFixed(2)} ${(y2-h*Math.sin(a-w)).toFixed(2)}L${(x2-h*Math.cos(a+w)).toFixed(2)} ${(y2-h*Math.sin(a+w)).toFixed(2)}Z" fill="${c}"/>`; };
+        return halo + `<line x1="${tx0.toFixed(2)}" y1="${ty0.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="${c}" stroke-width="${(0.58*Math.sqrt(MK)).toFixed(2)}"/><path d="M${(x2+Math.cos(a)*0.15).toFixed(2)} ${(y2+Math.sin(a)*0.15).toFixed(2)}L${(x2-h*Math.cos(a-w)).toFixed(2)} ${(y2-h*Math.sin(a-w)).toFixed(2)}L${(x2-h*Math.cos(a+w)).toFixed(2)} ${(y2-h*Math.sin(a+w)).toFixed(2)}Z" fill="${c}"/>`; };
       if(shX) ARWL += arr(ox + sx*L, oy, cA);
       if(shY) ARWL += arr(ox, oy - sy*L, cA);
       // thân + đầu mũi tên của chính điểm này: số / mây không được che (trước đây mây đè làm mũi tên chỉ còn "<")
@@ -494,7 +494,7 @@ function buildDXF(){
       const MK = repMK(), shX = tolPos() && dvS(r.dv,"x"), shY = tolPos() && dvS(r.dv,"y"), thm = th*MK;
       const dv = r.dv, ox = dv.tx, oy = dv.ty, tol = +DEVSET.tol || 10, L = tm*4.6*ARW_L*MK, cloudOn = DEVSET.cloud !== false;
       const dx = Math.round(dv.dx*1000), dy = Math.round(dv.dy*1000), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
-      const arr = (x2, y2, lay)=>{ const a = Math.atan2(y2-oy, x2-ox), h = Math.min(L*ARW_HEAD, 2.3*MK), w = ARW_WR; line(lay, ox - Math.cos(a)*L*0.2, oy - Math.sin(a)*L*0.2, x2 - Math.cos(a)*h*0.85, y2 - Math.sin(a)*h*0.85);
+      const arr = (x2, y2, lay)=>{ const a = Math.atan2(y2-oy, x2-ox), h = L*ARW_HEAD, w = ARW_WR; line(lay, ox - Math.cos(a)*L*0.2, oy - Math.sin(a)*L*0.2, x2 - Math.cos(a)*h*0.85, y2 - Math.sin(a)*h*0.85);
         g(0,"SOLID"); g(8,lay); g(10,U(x2)); g(20,U(y2)); g(30,0); g(11,U(x2-h*Math.cos(a-w))); g(21,U(y2-h*Math.sin(a-w))); g(31,0);
         g(12,U(x2-h*Math.cos(a+w))); g(22,U(y2-h*Math.sin(a+w))); g(32,0); g(13,U(x2-h*Math.cos(a+w))); g(23,U(y2-h*Math.sin(a+w))); g(33,0); };
       const lx = "LECH_DAT", ly = "LECH_DAT";   // mũi tên luôn xanh; điểm vượt có đám mây ở layer MAY_VUOT
