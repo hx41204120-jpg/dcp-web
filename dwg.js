@@ -145,14 +145,42 @@ function buildDrawing(dxf, unitF){
   return {polys, verts, texts, cents};
 }
 
-function guessUnit(dxf){
-  const ins = dxf.header && dxf.header.$INSUNITS;
-  if(UNIT_BY_INS[ins]) return UNIT_BY_INS[ins];
-  const g = buildDrawing(dxf, 1);
-  let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;
-  g.polys.forEach(p=>p.forEach(([x,y])=>{a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y);}));
-  return Math.max(b-a, d-c) > 3000 ? 0.001 : 1;       // khung công trình > 3000 đơn vị → đoán là mm
+// 1.53.7: đoán đơn vị bản vẽ chắc hơn – bỏ đối tượng lạc xa (lấy khoảng 2 %–98 %), $INSUNITS chỉ tin khi ra cỡ hợp lý,
+// có điểm đo đã định vị thì chọn đơn vị cho cỡ bản vẽ gần cỡ vùng điểm đo nhất; đơn vị đã chọn cho từng file được nhớ lại
+function dwgRobustExt(polys){
+  const X = [], Y = []; let n = 0; polys.forEach(p=>p.forEach(([x,y])=>{ n++; }));
+  const step = Math.max(1, Math.floor(n/20000)); let i = 0;
+  polys.forEach(p=>p.forEach(([x,y])=>{ if(i++ % step === 0 && isFinite(x) && isFinite(y)){ X.push(x); Y.push(y); } }));
+  if(!X.length) return 0; X.sort((a,b)=>a-b); Y.sort((a,b)=>a-b);
+  const q = (A, t)=>A[Math.min(A.length - 1, Math.max(0, Math.round(t*(A.length - 1))))];
+  return Math.max(q(X, 0.98) - q(X, 0.02), q(Y, 0.98) - q(Y, 0.02));
 }
+function dwgUnitMap(){ try{ return JSON.parse(localStorage.getItem("ts16_unitByFile") || "{}"); }catch(e){ return {}; } }
+function dwgPickUnit(ins, ext){
+  DWG.extRaw = ext; const fi = UNIT_BY_INS[ins], ok = f=>ext*f >= 0.3 && ext*f <= 5000;
+  // điểm đo đã định vị: cỡ vùng điểm (m)
+  if(typeof pts !== "undefined" && CAL.T && pts.length >= 4){ let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity; pts.forEach(p=>{ const q = disp(p); a=Math.min(a,q.x); b=Math.max(b,q.x); c=Math.min(c,q.y); d=Math.max(d,q.y); });
+    const ps = Math.max(b - a, d - c); if(ps > 0.5 && ext > 0){ const C = [0.001, 0.01, 1]; return C.reduce((u, v)=>Math.abs(Math.log(ext*v/ps)) < Math.abs(Math.log(ext*u/ps)) ? v : u); } }
+  // inch / ft ($INSUNITS 1, 2 – mặc định của nhiều mẫu CAD) không tin: bản vẽ mm bị nhân 25,4 (8000 → 203200)
+  if(fi && fi !== 0.0254 && fi !== 0.3048 && ok(fi)) return fi;
+  return ext > 3000 ? 0.001 : 1;                     // khung công trình > 3000 đơn vị → đoán là mm
+}
+function dwgAutoUnit(build){ const m = dwgUnitMap()[DWG.name]; if(m) return +m; return null; }
+function guessUnit(dxf){
+  const m = dwgAutoUnit(); if(m) return m;
+  const ins = dxf.header && dxf.header.$INSUNITS;
+  return dwgPickUnit(ins, dwgRobustExt(buildDrawing(dxf, 1).polys));
+}
+// hỏi đơn vị khi mở bản vẽ mới (chế độ Tự nhận)
+function dwgUnitAsk(){
+  if(DWG.unitMode !== "auto" || dwgUnitMap()[DWG.name] || !DWG.extRaw) return;
+  const e = DWG.extRaw, f0 = DWG.unitF, sz = f=>{ const v = e*f; return v >= 1 ? v.toFixed(v < 100 ? 2 : 0) + " m" : (v*1000).toFixed(0) + " mm"; };
+  const B = [["0.001", "mm"], ["0.01", "cm"], ["1", "m"]].map(([f, n])=>`<button type="button" data-uf="${f}" class="${+f === f0 ? "pri" : ""}">${n} → bản vẽ rộng ${sz(+f)}</button>`).join("");
+  ctrDlg("Đơn vị bản vẽ", `<div class="plset"><p class="plinf" style="font-size:16px">${esc(DWG.name)}: app đang hiểu là <b>${UNIT_NAME[String(f0)] || f0}</b> (bản vẽ rộng khoảng <b>${sz(f0)}</b>). Chọn đúng đơn vị vẽ của file:</p><div class="plbt" style="flex-direction:column">${B}</div><div class="plinf">Lựa chọn được nhớ cho file này. Đổi sau ở Cài đặt › Đơn vị bản vẽ.</div></div>`, ()=>dwgUnitSet(f0), "Đúng rồi");
+  document.querySelectorAll("[data-uf]").forEach(b=>b.onclick = ()=>{ $("ctrDlg").hidden = true; dwgUnitSet(+b.dataset.uf); });
+}
+function dwgUnitSet(f){ const m = dwgUnitMap(); m[DWG.name] = f; try{ localStorage.setItem("ts16_unitByFile", JSON.stringify(m)); }catch(e){}
+  if(f !== DWG.unitF){ rebuildDrawing(); fit(); log(`Đơn vị bản vẽ ${DWG.name}: ${DWG.unitName}`); } }
 
 function applyCadResult(res, keepView){
   if(!res) return false;
@@ -162,7 +190,7 @@ function applyCadResult(res, keepView){
     rebuildDrawing();
     const nb = Object.keys(res.model.blocks).length;
     log(`Đã mở ${res.kind === "dwg" ? "DWG" : "DXF"} ${res.name}: ${res.model.entities.length} đối tượng, ${nb} block, ${Object.keys(res.model.layers).length} layer, đơn vị ${DWG.unitName}.`);
-    if(!keepView) fit();
+    if(!keepView){ fit(); setTimeout(dwgUnitAsk, 300); }
     return true;
   }
   if(res.text != null) return legacyLoad(res.name, res.text, keepView);
@@ -175,7 +203,7 @@ function legacyLoad(name, text, keepView){
   DWG.model = null; DWG.raw = dxf; DWG.name = name;
   rebuildDrawing();
   log(`Đã mở bản vẽ ${name}: ${DWG.segs.length/4|0} đoạn, ${DWG.verts.length/2|0} đỉnh, đơn vị ${DWG.unitName}.`);
-  if(!keepView) fit();
+  if(!keepView){ fit(); setTimeout(dwgUnitAsk, 300); }
   return true;
 }
 async function loadDrawingText(name, text, keepView, persist=true){
@@ -186,10 +214,8 @@ async function loadDrawingText(name, text, keepView, persist=true){
   return legacyLoad(name, text, keepView);
 }
 function guessUnitModel(model){
-  if(UNIT_BY_INS[model.ins]) return UNIT_BY_INS[model.ins];
-  const g = buildCad(model, 1); let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;
-  g.polys.forEach(p=>p.forEach(([x,y])=>{a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y);}));
-  return Math.max(b-a, d-c) > 3000 ? 0.001 : 1;
+  const m = dwgAutoUnit(); if(m) return m;
+  return dwgPickUnit(model.ins, dwgRobustExt(buildCad(model, 1).polys));
 }
 function rebuildFromModel(){
   const model = DWG.model;
@@ -735,7 +761,8 @@ function gridInit(){
     const {sx, sy} = gridInfo();
     if(!sx.length || !sy.length){ log("Nhập khoảng cách trục X và Y (mm), ví dụ 3x6000 hoặc 6000,7500,6000."); return; }
     const k3d = DEVSET.kmode === "k3d", name = `Khung ${k3d?"K3D":"K2D"} ${axisName(GRID.lx,0)}-${axisName(GRID.lx,sx.length)} x ${axisName(GRID.ly,0)}-${axisName(GRID.ly,sy.length)}`;
-    DWG.unitMode = "0.001"; $("dwgUnit").value = "0.001"; devSave();
+    // khung lưới app tạo luôn là mm – chỉ nhớ cho file này (trước đây đặt cố định mm cho mọi bản vẽ → DXF vẽ theo m mở sau bị lệch ×1000)
+    { const m = dwgUnitMap(); m[name] = 0.001; try{ localStorage.setItem("ts16_unitByFile", JSON.stringify(m)); }catch(e){} }
     await loadDrawingText(name, buildGridDXF(k3d), false);
     log(`Đã tạo ${name}: ${gridInfoText()}`); renderTable(); if(pts.length) showLast(pts[pts.length-1]);
     // tạo xong → vào thẳng màn hình đo
@@ -1258,7 +1285,7 @@ function closeMenu(){ $("menu").hidden = true; }
 function updateMenu(){
   if(!$("menu")) return;
   $("dwgName").textContent = DWG.loaded ? `${DWG.name} · ${DWG.unitName}` : "Chưa có bản vẽ";
-  $("dwgUnit").value = DWG.unitMode;
+  { const m = DWG.name ? dwgUnitMap()[DWG.name] : null; $("dwgUnit").value = m ? String(m) : DWG.unitMode; }
   $("calState").textContent = CAL.T ? `Đã định vị ${calModeName(CAL.pairs.filter(p=>p.X!=null&&p.E!=null).length)} · RMS ${(CAL.T.rms*1000).toFixed(1)} mm · k=${CAL.T.k.toFixed(6)}` : "Chưa định vị (dùng toạ độ máy)";
   $("btnCalClear").disabled = !CAL.T && !CAL.pairs.length;
   if(typeof refreshChips === "function") refreshChips();
@@ -1313,7 +1340,8 @@ function dwgInit(){
   try{ Object.assign(DEVSET, JSON.parse(localStorage.getItem("ts16_dev")||"{}")); }catch(e){}
   // 1.50.0: thêm lại cấu kiện "Ống" (OD + offset gương → dời về tâm)
   if(DEVSET.tolV !== 2){ DEVSET.tolV = 2; DEVSET.tol = 13; if(DEVSET.strOn == null) DEVSET.strOn = true; DEVSET.strRate = DEVSET.strRate || 3; DEVSET.strMax = DEVSET.strMax || 10; }
-  try{ DWG.unitMode = localStorage.getItem("ts16_unitMode") || "auto"; }catch(e){}
+  try{ DWG.unitMode = localStorage.getItem("ts16_unitMode") || "auto";
+    if(!localStorage.getItem("ts16_unitFix1537")){ localStorage.setItem("ts16_unitFix1537", "1"); if(DWG.unitMode === "0.001"){ DWG.unitMode = "auto"; localStorage.setItem("ts16_unitMode", "auto"); } } }catch(e){}   // gỡ "mm cố định" do bản cũ đặt khi tạo khung lưới
   try{ const c = JSON.parse(localStorage.getItem("ts16_cal")||"null"); if(c){ CAL.n=c.n||2; CAL.mode=c.mode||"k"; CAL.flip=!!c.flip; CAL.rot=+c.rot||0; CAL.pairs=c.pairs||[]; CAL.keepScale=c.keepScale!==false; CAL.anchor=c.anchor||"k1"; CAL.zFix=+c.zFix||0; CAL.T=c.T||null; CAL.capturing=!!c.capturing; if(c.open && CAL.pairs.length){ $("calPanel").hidden=false; } } }catch(e){}
   try{ calRearm(); }catch(e){}
 
@@ -1387,7 +1415,10 @@ function dwgInit(){
     if(text.includes("�")){ try{ text = new TextDecoder("windows-1258").decode(buf); }catch(e){} }
     loadDrawingText(f.name, text, false); $("dwgFile").value = ""; closeMenu();
   };
-  $("dwgUnit").onchange = ()=>{ DWG.unitMode = $("dwgUnit").value; devSave(); if(DWG.raw || DWG.model){ rebuildDrawing(); log(`Đơn vị bản vẽ: ${DWG.unitName}`); fit(); } };
+  // đơn vị chọn tay áp cho bản vẽ đang mở (nhớ theo tên file); "Tự nhận" = bỏ nhớ, đoán lại
+  $("dwgUnit").onchange = ()=>{ const v = $("dwgUnit").value, m = dwgUnitMap(); DWG.unitMode = "auto"; devSave();
+    if(DWG.name){ if(v === "auto") delete m[DWG.name]; else m[DWG.name] = +v; try{ localStorage.setItem("ts16_unitByFile", JSON.stringify(m)); }catch(e){} }
+    if(DWG.raw || DWG.model){ rebuildDrawing(); log(`Đơn vị bản vẽ ${DWG.name}: ${DWG.unitName}`); fit(); } };
   $("cadLw").checked = DEVSET.cadLw !== false; $("cadMono").checked = !!DEVSET.cadMono;
   $("cadLw").onchange = ()=>{ DEVSET.cadLw = $("cadLw").checked; devSave(); draw(); };
   $("cadMono").onchange = ()=>{ DEVSET.cadMono = $("cadMono").checked; devSave(); draw(); };
