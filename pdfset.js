@@ -148,7 +148,9 @@ function pdsInit(){
   $("pvmUndo").onclick = ()=>$("pvUndo").click();
   $("pvmAuto").onclick = ()=>$("pvAuto").click();
   $("pvmEdit").onclick = ()=>{ pvmTx(false); pvmEdit(!!PV.lock); };
-  $("pvmTx").onclick = ()=>pvmK($("pvmK").hidden);
+  $("pvmTx").onclick = ()=>{ pvmTl(false); pvmK($("pvmK").hidden); };
+  $("pvmTol").onclick = ()=>{ pvmK(false); pvmTl($("pvmTl").hidden); };
+  $("pvmTl").addEventListener("change", e=>{ const c = e.target.closest("input[data-tk]"); if(!c) return; tolSet(c.dataset.tk, c.checked); try{ pvRender(true); }catch(err){} pvmTl(true); });
   $("pvmK").addEventListener("click", e=>{ const i = e.target.closest("i[data-k]"); if(!i) return; const k = i.dataset.k, up = +i.dataset.d > 0;
     $(k === "mk" ? (up ? "pvMkP" : "pvMkM") : (up ? "pvNkP" : "pvNkM")).click(); pvmK(true); });
   new MutationObserver(()=>{ $("pvmUndo").disabled = $("pvUndo").disabled; }).observe($("pvUndo"), {attributes:true, attributeFilter:["disabled"]}); $("pvmUndo").disabled = $("pvUndo").disabled;
@@ -157,7 +159,7 @@ function pdsInit(){
   bp.onclick = e=>{ if(pdsOn()){ try{ closeMenu(); }catch(x){} pdsOpen(); } else if(old) old.call(bp, e); };
   // các bảng con (chọn điểm, ảnh, thông tin báo cáo) đóng lại → cập nhật số liệu trên danh sách
   ["fsv", "fpan"].forEach(id=>{ const el = $(id); if(el) new MutationObserver(()=>{ if(el.hidden && !$("pds").hidden) pdsRender(); }).observe(el, {attributes:true, attributeFilter:["hidden"]}); });
-  new MutationObserver(()=>{ if($("pv").hidden){ if(!$("pds").hidden) pdsRender(); } else { pvmTx(false); pvmK(false); pvmEdit(false); } pvmStat(); }).observe($("pv"), {attributes:true, attributeFilter:["hidden"]});
+  new MutationObserver(()=>{ if($("pv").hidden){ if(!$("pds").hidden) pdsRender(); } else { pvmTx(false); pvmK(false); pvmTl(false); pvmEdit(false); } pvmStat(); }).observe($("pv"), {attributes:true, attributeFilter:["hidden"]});
 }
 // ✋ Chỉnh nhãn: tắt = chạm chỉ để cuộn / phóng (không chọn nhầm); bật = chạm chọn, kéo nhãn, bảng nổi ◀▲▼▶
 function pvmEdit(on){
@@ -169,6 +171,10 @@ function pvmEdit(on){
   $("pv").classList.toggle("pvm-edit", !!on);
   pvmStat();
 }
+// nút bật / tắt dung sai (dưới AA… cột phải xem trước PDF): cùng các mục của menu dung sai, áp ngay lên trang
+function pvmTl(on){ const p = $("pvmTl"), b = $("pvmTol"); if(!p) return; p.hidden = !on; if(b) b.setAttribute("aria-pressed", String(!!on)); if(!on) return;
+  p.innerHTML = `<b>Hiện trên báo cáo</b>` + TOL_ITEMS.map(([k, n, sub])=>`<label><input type="checkbox" data-tk="${k}"${tolGet(k) ? " checked" : ""}><span>${n}<small>${esc(sub())}</small></span></label>`).join("");
+  const r = b.getBoundingClientRect(), q = $("pv").getBoundingClientRect(); p.style.top = Math.max(8, Math.min(r.top - q.top, q.height - p.offsetHeight - 8)) + "px"; }
 // nút cỡ chữ số & mũi tên độ lệch (dưới ✋): bảng nổi Mũi tên −/+ · Cỡ chữ số −/+ (như mục Bản vẽ trên giấy), xem ngay trên trang
 function pvmK(on){ const p = $("pvmK"), b = $("pvmTx"); if(!p) return; p.hidden = !on; if(b) b.setAttribute("aria-pressed", String(!!on));
   if(on){ $("pvmKmk").textContent = repMK().toFixed(1); $("pvmKnk").textContent = repNK().toFixed(1); const r = b.getBoundingClientRect(), q = $("pv").getBoundingClientRect(); p.style.top = Math.max(8, r.top - q.top) + "px"; } }
