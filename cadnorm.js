@@ -152,15 +152,17 @@ function normEntity(e, src){
 /* ---------- Toàn bộ bản vẽ ---------- */
 function normalize(db, src){
   const dxf = src === "dxf";
+  // 1 đối tượng lỗi không được làm hỏng cả bản vẽ (trước đây ném lỗi → rơi về bộ đọc cũ: mất màu, tên trục "\L3")
+  let bad = 0; const NE = x => { try{ return normEntity(x, src); }catch(e){ bad++; return null; } };
   const H = db.header || {}, hv = k => H[k] ?? H["$" + k];
   const T = db.tables || {}, entries = k => (T[k] && T[k].entries) || [];
   const model = { src, ins: hv("INSUNITS") ?? 0, ltscale: hv("LTSCALE") || 1, layers:{}, ltypes:{}, styles:{}, blocks:{}, entities:[] };
-  entries("LAYER").forEach(L => {
+  entries("LAYER").forEach(L => { if(!L || !L.name) return;
     model.layers[L.name] = { ci: Math.abs(L.colorIndex ?? 7) || 7, tc: (dxf && typeof L.color === "number" && L.trueColor) ? L.color : null,
       lt: L.lineType || L.lineTypeName || "Continuous", lw: dxf ? (L.lineweight ?? -3) : lwDwg(L.lineweight),
       off: !!L.off || (L.colorIndex != null && L.colorIndex < 0) || !!L.frozen || !!((L.standardFlag || 0) & 1) };
   });
-  entries("LTYPE").forEach(L => { const pat = (L.pattern || []).map(p => +p.elementLength || 0); if(pat.length) model.ltypes[L.name.toUpperCase()] = pat; });
+  entries("LTYPE").forEach(L => { if(!L || !L.name) return; const pat = (L.pattern || []).map(p => +p.elementLength || 0); if(pat.length) model.ltypes[L.name.toUpperCase()] = pat; });
   entries("STYLE").forEach(S => { if(S.name) model.styles[S.name.toUpperCase()] = { font: S.font || S.primaryFontFile || "", big: S.bigFont || "", wf: S.widthFactor || 1, obl:(S.obliqueAngle || 0)*(dxf?D2R:1), fh: S.fixedTextHeight || 0 }; });
   // blocks
   const brs = entries("BLOCK_RECORD");
@@ -169,24 +171,25 @@ function normalize(db, src){
   if(dxf){
     Object.entries(db.blocks || {}).forEach(([name, b]) => {
       if(/^\*(model|paper)_space/i.test(name)) return;
-      model.blocks[name] = { b: P(b.position || b.basePoint) || [0,0], e: (b.entities || []).map(x => normEntity(x, src)).filter(Boolean) };
+      model.blocks[name] = { b: P(b.position || b.basePoint) || [0,0], e: (b.entities || []).map(NE).filter(Boolean) };
     });
     brs.forEach(b => { brByHandle[b.handle] = b.name; });
   } else {
     brs.forEach(b => {
       brByHandle[b.handle] = b.name;
       if(/^\*(model|paper)_space/i.test(b.name)) return;
-      model.blocks[b.name] = { b: P(b.basePoint) || [0,0], e: (b.entities || []).map(x => normEntity(x, src)).filter(Boolean) };
+      model.blocks[b.name] = { b: P(b.basePoint) || [0,0], e: (b.entities || []).map(NE).filter(Boolean) };
     });
   }
   (db.entities || []).forEach(x => {
     if(msHandle && x.ownerBlockRecordSoftId && x.ownerBlockRecordSoftId !== msHandle) return;   // bỏ paper space
     if(x.inPaperSpace || x.paperSpace) return;
-    const n = normEntity(x, src); if(!n) return;
+    const n = NE(x); if(!n) return;
     if(n.k === "I" && !n.name && n.brh) n.name = brByHandle[n.brh];
     model.entities.push(n);
   });
   Object.values(model.blocks).forEach(b => b.e.forEach(n => { if(n.k === "I" && !n.name && n.brh) n.name = brByHandle[n.brh]; }));
+  model.badEnts = bad;
   return model;
 }
 

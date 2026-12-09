@@ -2051,10 +2051,20 @@ ${a10.cause.stack}`), super(t10), oy(this, "line", void 0), this.line = r10;
       }
       function normalize2(db, src) {
         const dxf = src === "dxf";
+        let bad = 0;
+        const NE = (x) => {
+          try {
+            return normEntity(x, src);
+          } catch (e) {
+            bad++;
+            return null;
+          }
+        };
         const H = db.header || {}, hv = (k) => H[k] ?? H["$" + k];
         const T = db.tables || {}, entries = (k) => T[k] && T[k].entries || [];
         const model = { src, ins: hv("INSUNITS") ?? 0, ltscale: hv("LTSCALE") || 1, layers: {}, ltypes: {}, styles: {}, blocks: {}, entities: [] };
         entries("LAYER").forEach((L) => {
+          if (!L || !L.name) return;
           model.layers[L.name] = {
             ci: Math.abs(L.colorIndex ?? 7) || 7,
             tc: dxf && typeof L.color === "number" && L.trueColor ? L.color : null,
@@ -2064,6 +2074,7 @@ ${a10.cause.stack}`), super(t10), oy(this, "line", void 0), this.line = r10;
           };
         });
         entries("LTYPE").forEach((L) => {
+          if (!L || !L.name) return;
           const pat = (L.pattern || []).map((p) => +p.elementLength || 0);
           if (pat.length) model.ltypes[L.name.toUpperCase()] = pat;
         });
@@ -2076,7 +2087,7 @@ ${a10.cause.stack}`), super(t10), oy(this, "line", void 0), this.line = r10;
         if (dxf) {
           Object.entries(db.blocks || {}).forEach(([name, b]) => {
             if (/^\*(model|paper)_space/i.test(name)) return;
-            model.blocks[name] = { b: P(b.position || b.basePoint) || [0, 0], e: (b.entities || []).map((x) => normEntity(x, src)).filter(Boolean) };
+            model.blocks[name] = { b: P(b.position || b.basePoint) || [0, 0], e: (b.entities || []).map(NE).filter(Boolean) };
           });
           brs.forEach((b) => {
             brByHandle[b.handle] = b.name;
@@ -2085,13 +2096,13 @@ ${a10.cause.stack}`), super(t10), oy(this, "line", void 0), this.line = r10;
           brs.forEach((b) => {
             brByHandle[b.handle] = b.name;
             if (/^\*(model|paper)_space/i.test(b.name)) return;
-            model.blocks[b.name] = { b: P(b.basePoint) || [0, 0], e: (b.entities || []).map((x) => normEntity(x, src)).filter(Boolean) };
+            model.blocks[b.name] = { b: P(b.basePoint) || [0, 0], e: (b.entities || []).map(NE).filter(Boolean) };
           });
         }
         (db.entities || []).forEach((x) => {
           if (msHandle && x.ownerBlockRecordSoftId && x.ownerBlockRecordSoftId !== msHandle) return;
           if (x.inPaperSpace || x.paperSpace) return;
-          const n = normEntity(x, src);
+          const n = NE(x);
           if (!n) return;
           if (n.k === "I" && !n.name && n.brh) n.name = brByHandle[n.brh];
           model.entities.push(n);
@@ -2099,6 +2110,7 @@ ${a10.cause.stack}`), super(t10), oy(this, "line", void 0), this.line = r10;
         Object.values(model.blocks).forEach((b) => b.e.forEach((n) => {
           if (n.k === "I" && !n.name && n.brh) n.name = brByHandle[n.brh];
         }));
+        model.badEnts = bad;
         return model;
       }
       async function parseDWG2(buf, libDir) {

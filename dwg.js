@@ -129,7 +129,8 @@ function buildDrawing(dxf, unitF){
           case "TEXT": case "MTEXT": {
             const pos = e.startPoint || e.position; if(!pos) break;
             let s = String(e.text||"");
-            if(e.type==="MTEXT") s = s.replace(/\\P/g," ").replace(/\\[A-Za-z][^;\\{}]*;/g,"").replace(/[{}]/g,"").replace(/\\~/g," ");
+            if(e.type==="MTEXT") s = typeof mtextLines === "function" ? mtextLines(s).join(" ") : s.replace(/\\P/g," ").replace(/\\[ACcFfHhQqTtWwpi][^;\\{}]*;/g,"").replace(/\\[LlOoKkNX]/g,"").replace(/[{}]/g,"").replace(/\\~/g," ");
+            else if(typeof cadSym === "function") s = cadSym(s);
             s = s.replace(/%%[cC]/g,"Ø").replace(/%%[dD]/g,"°").replace(/%%[pP]/g,"±").trim();
             if(!s || /^LEVELS:/.test(s)) break;
             const [x,y] = ap(m, pos.x, pos.y);
@@ -193,7 +194,7 @@ function applyCadResult(res, keepView){
     if(!keepView){ fit(); setTimeout(dwgUnitAsk, 300); }
     return true;
   }
-  if(res.text != null) return legacyLoad(res.name, res.text, keepView);
+  if(res.text != null){ if(res.fallback) log(`⚠ Bộ đọc bản vẽ đầy đủ không đọc được ${res.name}${res.why ? " (" + res.why + ")" : ""} – dùng bộ đọc đơn giản: bản vẽ một màu, chữ / khối có thể thiếu. Gửi file này để kiểm tra.`); return legacyLoad(res.name, res.text, keepView); }
   return false;
 }
 function legacyLoad(name, text, keepView){
