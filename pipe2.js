@@ -33,7 +33,7 @@ function ppTol(l){ const t = l.tol || {}; return {abs: +t.abs > 0 ? +t.abs : 3, 
 const PP_NAME = {top: "ĐỈNH", side: "HÔNG"};
 function ppPts(l, k){ const M = ppMembers(l); return M[k] ? M[k].map(o=>o.p) : []; }
 // gắn điểm vừa đo vào lần đo đang bật (gọi trước khi thêm điểm vào danh sách)
-function plTagPt(p){ if(!PP.on || !ppPipe(PP.uid)){ if(typeof PLN !== "undefined" && PLN.list.some(l=>l.kind === "pipe")) DEVVER++; return; } p.pp = {u: PP.uid, k: PP.uid === "free" && PP.k === "auto" ? "top" : PP.k}; if(+PP.kt > 0) p.ktd = +PP.kt; DEVVER++; setTimeout(()=>{ try{ ppOffCheck(p); }catch(e){} }, 350); setTimeout(ppBarUi, 0); }
+function plTagPt(p){ if(typeof colTag === "function" && colTag(p)) return; if(!PP.on || !ppPipe(PP.uid)){ if(typeof PLN !== "undefined" && PLN.list.some(l=>l.kind === "pipe")) DEVVER++; return; } p.pp = {u: PP.uid, k: PP.uid === "free" && PP.k === "auto" ? "top" : PP.k}; if(+PP.kt > 0) p.ktd = +PP.kt; DEVVER++; setTimeout(()=>{ try{ ppOffCheck(p); }catch(e){} }, 350); setTimeout(ppBarUi, 0); }
 function ppRadius(l, ch){ const s = plSegAt(l, Math.max(0, Math.min(plLen(l) - 1e-9, ch))); return s ? s.d/2000 : plMaxR(l); }
 
 // 1.52.0: TỰ NHẬN DIỆN điểm ĐỈNH / HÔNG cho mọi điểm bắn sát ống (không cần bật lần đo):

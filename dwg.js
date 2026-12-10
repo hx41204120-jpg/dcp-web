@@ -396,7 +396,7 @@ const LV_COL = ["#1d6fd1", "#d97706", "#7b3fb5", "#0f9d8a", "#c2185b", "#6d4c41"
 function levelName(i, L){ const nm = typeof REP !== "undefined" && REP.edt && REP.edt["fl:" + i]; if(nm) return nm; L = L || frameLevels() || [0]; const z = L[i] || 0; return `Sàn ${i + 1} (Z ${z >= 0 ? "+" : ""}${z.toFixed(3)})`; }
 // có bản vẽ DXF hoặc có hình thang / ống đã vẽ (để chọn mốc K, bắt điểm)
 function dwgOrPl(){ return !!(DWG.loaded || (typeof plSnapPts === "function" && plSnapPts().length > 0) || (typeof CLN !== "undefined" && CLN.list.length > 0)); }
-function devOn(){ return !!DEVSET.show && (DWG.loaded || (typeof PLN !== "undefined" && PLN.list.length > 0) || (typeof CLN !== "undefined" && CLN.list.length > 0) || (typeof DPT !== "undefined" && DPT.list.length > 0) || pts.some(p=>p.pp && p.pp.u === "free")); }
+function devOn(){ return !!DEVSET.show && (DWG.loaded || (typeof PLN !== "undefined" && PLN.list.length > 0) || (typeof CLN !== "undefined" && CLN.list.length > 0) || (typeof DPT !== "undefined" && DPT.list.length > 0) || pts.some(p=>(p.pp && p.pp.u === "free") || p.col)); }
 function zU(p){ return p.H == null ? null : p.H - zBase(); }
 function stationDisp(){ return disp({E:+$("stE").value||0, N:+$("stN").value||0}); }
 
@@ -409,6 +409,7 @@ function deviation(p){
   if(!DEVSET.show) return null;
   if(p.ctrOf || p._ctrIn) return null;
   if(typeof DPT !== "undefined" && DPT.list.length){ if(p._dv === DEVVER) return p._dev; const dd = dpDev(p, disp(p)); if(dd){ p._dv = DEVVER; p._dev = dd; return dd; } }   // 1.51: điểm thiết kế trong vùng quét – ưu tiên trước
+  if(p.col && typeof colDev === "function"){ if(p._dv === DEVVER) return p._dev; const cd = colDev(p); if(cd){ p._dv = DEVVER; p._dev = cd; return cd; } }   // 1.54: độ thẳng cột
   if(p.pp && p.pp.u === "free" && typeof ppDev === "function"){ if(p._dv === DEVVER) return p._dev; const fd = ppDev(p); if(fd){ p._dv = DEVVER; p._dev = fd; return fd; } }   // 1.53: ống không vẽ
   if(typeof PLN !== "undefined" && PLN.list.length){ if(p._dv === DEVVER) return p._dev; const pd = plDev(p); if(pd){ p._dv = DEVVER; p._dev = pd; return pd; } }   // điểm thuộc đường / ống
   if(typeof CLN !== "undefined" && CLN.list.length){ if(p._dv === DEVVER) return p._dev; const cd = clDev(p, disp(p)); if(cd){ p._dv = DEVVER; p._dev = cd; return cd; } }   // đường tâm vẽ thêm (Công cụ vẽ) đã vẽ: lệch về đường tâm

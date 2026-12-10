@@ -66,7 +66,7 @@ img.shot{width:100%;border:1px solid var(--line);border-radius:4px}
     <div><b>11</b>Báo cáo, Job, Hoàn tác, điện thoại</div>
     <div><b>12</b>Quy trình hiện trường và lỗi thường gặp</div>
   </div>
-  <div class="meta">Áp dụng cho Dimensional Control Pro 1.53.9 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
+  <div class="meta">Áp dụng cho Dimensional Control Pro 1.54.0 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
 </section>
 
 <!-- ============ 1. TỔNG QUAN ============ -->
@@ -515,6 +515,7 @@ Một dòng điển hình: <code>*110001+0000000000P-0147 81..00+000000051241825
 <section>
 <h2>Mới ở bản 1.37</h2>
 <ul>
+<li><b>1.54.0:</b> <b>Độ thẳng cột</b> (Bản vẽ › Độ thẳng cột) – kiểu máy kinh vĩ: bắn tâm hông cột từ chân lên đỉnh, app tính lệch ngang trái / phải của từng điểm so chân cột theo hướng nhìn từ máy; không cần Ø nên cột nhiều cỡ ống vẫn đúng; bắn thêm từ trạm thứ 2 (~90°) cùng tên cột để có phương còn lại. Dung sai H/1000, tối đa 10 mm (chỉnh được). Báo cáo: mỗi cột × trạm 1 trang (biểu đồ lệch theo chiều cao + bảng, vượt → mây).</li>
 <li><b>1.53.9:</b> Mở DXF: tên trục dạng MTEXT (ví dụ <code>\L3</code> – chữ gạch chân) không còn hiện ký tự điều khiển; một đối tượng lỗi trong file không còn làm cả bản vẽ rơi về bộ đọc đơn giản (mất màu, mất khối); nếu vẫn phải dùng bộ đọc đơn giản thì nhật ký báo rõ lý do.</li>
 <li><b>1.53.8:</b> Xem trước PDF: nút mới dưới nút AA ở cột phải – <b>bật / tắt ngay trên báo cáo</b> các mục Vị trí, Độ thẳng, Cao độ ΔZ, Kích thước nhịp, Đường chéo, Mây vượt, Chỉ điểm vượt, Tên điểm. Kích thước nhịp vượt dung sai cũng chỉ thêm mây (không tô đỏ đậm).</li>
 <li><b>1.53.7:</b> Mở DXF / DWG: sửa bản vẽ bị lệch tỉ lệ ×25,4 (file khai đơn vị inch $INSUNITS = 1 theo mẫu CAD nhưng vẽ theo mm: 8000 thành 203200) – không tin đơn vị inch / ft; mở bản vẽ mới app hỏi đơn vị (mm / cm / m kèm cỡ bản vẽ) và nhớ theo từng file; tạo khung lưới không còn khoá cố định mm cho mọi bản vẽ sau. <b>Cài đặt hiển thị › Nền</b> thêm: Đơn vị bản vẽ, Màu gốc của bản vẽ (tắt = một màu), Độ dày nét theo file.</li>

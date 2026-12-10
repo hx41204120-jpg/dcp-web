@@ -16,6 +16,8 @@ const ICONS = {
   pline: IC(`<path d="M16 72L76 20" stroke="${VK}" stroke-width="3.4"/><path d="M26 80L86 28" stroke="${O}" stroke-width="2.4" stroke-dasharray="6 4"/><circle cx="16" cy="72" r="7" fill="${O}"/><circle cx="76" cy="20" r="7" fill="${O}"/>`),
   // Vẽ ống: 3 đoạn khác Ø nối lại trên đường tâm
   // Bắn ống không vẽ: đường tâm đỏ + điểm đỉnh / hông
+  // Độ thẳng cột: cột đứng + dây dọi
+  colv: IC(`<rect x="30" y="14" width="22" height="70" rx="3" fill="${F}" stroke="${O}" stroke-width="3"/><path d="M41 8V90" stroke="${R}" stroke-width="2.5" stroke-dasharray="10 3 2 3"/><path d="M66 12V70" stroke="${VK}" stroke-width="2"/><path d="M60 70h12l-6 12z" fill="${VK}"/><path d="M14 84h66" stroke="${VK}" stroke-width="3"/>`),
   pfree: IC(`<path d="M6 48H90" stroke="${R}" stroke-width="3" stroke-dasharray="14 4 3 4"/><circle cx="26" cy="48" r="6" fill="${VK}"/><circle cx="54" cy="48" r="6" fill="${VK}"/><circle cx="76" cy="48" r="6" fill="${VK}"/><path d="M54 44V18M48 28l6-12 6 12z" fill="${VK}" stroke="${VK}" stroke-width="2"/><circle cx="26" cy="68" r="9" fill="#fff" stroke="${O}" stroke-width="3"/>`),
   pdraw: IC(`<path d="M8 32h26v28H8z" fill="#dbe8f7" stroke="${VK}" stroke-width="2.6"/><path d="M34 37h28v18H34z" fill="${F}" stroke="${VK}" stroke-width="2.6"/><path d="M62 40h24v12H62z" fill="#eadff5" stroke="${VK}" stroke-width="2.6"/><path d="M3 46h86" stroke="${O}" stroke-width="2" stroke-dasharray="8 3 2 3"/><path d="M34 66v8M62 66v8" stroke="${VK}" stroke-width="2"/>`),
   // Hình thang đều: đáy lớn, các cạnh ngang tuỳ chỉnh, trục đối xứng, kích thước khoảng cách
@@ -94,7 +96,7 @@ const HOME_TABS = [
     ["lastCard","Điểm mới nhất", ()=>mobLastOpen(), false, "phone"], ["chipsBar","Hàng thông tin trên", ()=>mobToggle("chipsOff"), false, "phone"], ["shotBar","Thanh bắn điểm", ()=>mobToggle("barOff"), false, "phone"],
     H_("Từ file & bản vẽ"),
     ["dwg","Bản vẽ DXF / DWG", click("btnDwgOpen")], ["gsi","Nhập dữ liệu", ()=>gsiImportOpen()],
-    ["grid","Khung lưới trục", ()=>fpGrid()], ["pfree","Bắn ống không vẽ", ()=>ppStart("free","top")], ["pdraw","Vẽ ống", ()=>plNew("pipe")], ["ptrap","Vẽ hình thang", ()=>plNew("trap")], ["pdel","Chọn đối tượng", ()=>pickDelete()], ["ctool","Công cụ vẽ", ()=>ctOpen()], ["dpt","Điểm thiết kế", ()=>dpPage()], ["mlin","Đo thẳng", ()=>meNew("lin")], ["mali","Đo xiên", ()=>meNew("ali")], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
+    ["grid","Khung lưới trục", ()=>fpGrid()], ["pfree","Bắn ống không vẽ", ()=>ppStart("free","top")], ["colv","Độ thẳng cột", ()=>colStart()], ["pdraw","Vẽ ống", ()=>plNew("pipe")], ["ptrap","Vẽ hình thang", ()=>plNew("trap")], ["pdel","Chọn đối tượng", ()=>pickDelete()], ["ctool","Công cụ vẽ", ()=>ctOpen()], ["dpt","Điểm thiết kế", ()=>dpPage()], ["mlin","Đo thẳng", ()=>meNew("lin")], ["mali","Đo xiên", ()=>meNew("ali")], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
   {id:"cal", name:"② Chọn chế độ", icon:"refline", tiles:[
     ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["ctr","Nội suy tâm", ()=>ctrPage()], ["pipeAx","Nội suy tâm ống", ()=>pipeOpen()], ["resect","Giao hội nghịch", click("btnResPanel")],
     ["member","Cấu kiện hộp", click("btnMemPanel")]]},

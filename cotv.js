@@ -1,0 +1,89 @@
+/* ---------- Độ thẳng cột – kiểu máy kinh vĩ (1.54.0) ----------
+   Bắn tâm hông cột ở nhiều cao độ (chân → đỉnh). Mỗi trạm máy cho 1 phương: lệch NGANG (trái / phải) so mặt phẳng đứng
+   qua máy và điểm chân cột – như chiếu đứng bằng máy kinh vĩ. Không cần Ø: đổi cỡ ống chỉ dời điểm theo hướng ngắm.
+   Muốn đủ 2 phương: bắn thêm từ trạm thứ 2 lệch ~90°. Dung sai: H/1000 (mm/m) và tối đa (mm). */
+const COLV = {on: false, name: "C1", tol: {rate: 1, max: 10}};
+try{ const o = JSON.parse(localStorage.getItem("ts16_colv") || "null"); if(o){ Object.assign(COLV, o); COLV.tol = Object.assign({rate: 1, max: 10}, o.tol || {}); } }catch(e){}
+function colSave(){ try{ localStorage.setItem("ts16_colv", JSON.stringify(COLV)); }catch(e){} }
+// gán điểm vừa bắn vào cột đang đo (gọi trước khi điểm vào danh sách)
+function colTag(p){ if(!COLV.on) return false; p.col = {n: COLV.name, s: [+$("stE").value || 0, +$("stN").value || 0]}; if(typeof DEVVER !== "undefined") DEVVER++; setTimeout(colBarUi, 0); return true; }
+// toạ độ trạm máy (hệ máy) lúc bắn điểm: có số đo cực thì suy ngược, không thì lấy trạm đang đặt
+function colStation(p){
+  if(p.pol && p.pol.sd != null && p.pol.hz != null){ const hd = p.pol.sd*Math.sin(p.pol.v != null ? p.pol.v : Math.PI/2); return [p.E - hd*Math.sin(p.pol.hz), p.N - hd*Math.cos(p.pol.hz)]; }
+  return p.col && p.col.s ? p.col.s : [0, 0];
+}
+const COLC = {ver: -1, n: -1, g: null};
+// nhóm theo cột + trạm (mỗi trạm 1 phương); chân cột = điểm thấp nhất của nhóm
+function colGroups(){
+  if(COLC.ver === DEVVER && COLC.n === pts.length && COLC.g) return COLC.g;
+  const G = new Map(), st = [];
+  pts.forEach(p=>{ if(!p.col || p.E == null || p.H == null) return; const S = colStation(p);
+    let si = st.findIndex(s=>Math.hypot(s[0] - S[0], s[1] - S[1]) < 0.05); if(si < 0){ st.push(S); si = st.length - 1; }
+    const key = p.col.n + "|" + si; if(!G.has(key)) G.set(key, {n: p.col.n, si, S: st[si], P: []}); G.get(key).P.push(p); });
+  const out = [];
+  G.forEach(g=>{
+    const B = g.P.reduce((a, b)=>b.H < a.H ? b : a), ux0 = B.E - g.S[0], uy0 = B.N - g.S[1], L = Math.hypot(ux0, uy0) || 1, ux = ux0/L, uy = uy0/L, rx = uy, ry = -ux;   // phải = quay -90°
+    const eB = (B.E - g.S[0])*rx + (B.N - g.S[1])*ry, t = COLV.tol;
+    g.B = B; g.dist = L; g.rx = rx; g.ry = ry;
+    g.rows = g.P.slice().sort((a, b)=>a.H - b.H).map(p=>{ const e = (p.E - g.S[0])*rx + (p.N - g.S[1])*ry - eB, h = p.H - B.H, allow = Math.min(t.max, t.rate*Math.max(0, h));
+      return {p, h, e, allow, base: p === B, bad: p !== B && Math.abs(e)*1000 > allow + 1e-6}; });
+    g.no = out.filter(o=>o.n === g.n).length + 1;          // trạm thứ mấy của cột này
+    out.push(g); });
+  COLC.ver = DEVVER; COLC.n = pts.length; COLC.g = out; return out;
+}
+function colDev(p){
+  if(!p.col) return null; const g = colGroups().find(o=>o.P.includes(p)); if(!g) return null; const r = g.rows.find(o=>o.p === p); if(!r) return null;
+  // vectơ "phải" sang hệ bản vẽ
+  const q = disp(p), q2 = disp({E: p.E + g.rx, N: p.N + g.ry, H: p.H}); let dx = q2.x - q.x, dy = q2.y - q.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+  // như máy kinh vĩ: chỉ 1 số lệch ngang (trái / phải) – không tách ΔX / ΔY; hướng ngắm trùng trục bản vẽ thì hiện mũi tên theo trục đó
+  const na = Math.abs(dx) > 0.985 ? "y" : Math.abs(dy) > 0.985 ? "x" : "xy";
+  const dev = {type: `cột ${g.n} · trạm ${g.no} · ${r.base ? "chân cột (mốc)" : `h ${r.h.toFixed(3)} m · lệch ${r.e >= 0 ? "phải" : "trái"} ${(Math.abs(r.e)*1000).toFixed(1)} mm (cho phép ±${r.allow.toFixed(1)})`}`, tx: q.x - dx*r.e, ty: q.y - dy*r.e, cx: q.x, cy: q.y, qx: q.x, qy: q.y, shift: 0, mem: null,
+    dx: dx*r.e, dy: dy*r.e, d: Math.abs(r.e), dh: null, na, col: {h: r.h, e: r.e, allow: r.allow}};
+  dev.ox = r.bad && !/x/.test(na); dev.oy = r.bad && !/y/.test(na); dev.ok = !r.bad; return dev;
+}
+// ---- thanh chế độ ----
+function colStart(){
+  if(typeof PP !== "undefined" && PP.on && typeof ppStop === "function") ppStop();
+  const used = [...new Set(pts.filter(p=>p.col).map(p=>p.col.n))]; let k = used.length + 1; while(used.includes("C" + k)) k++;
+  ctrDlg("Độ thẳng cột", `<div class="plset"><div class="plrow"><label>Tên cột<input id="cvN" type="text" maxlength="16" value="${esc(COLV.on ? COLV.name : "C" + k)}"></label><label>Dung sai (mm/m)<input id="cvR" type="number" step="0.1" value="${COLV.tol.rate}"></label><label>Tối đa (mm)<input id="cvM" type="number" step="0.5" value="${COLV.tol.max}"></label></div>
+    <div class="plinf">Như máy kinh vĩ: bắn <b>tâm hông cột</b> từ chân lên đỉnh. App tính lệch <b>ngang (trái / phải)</b> của từng điểm so với điểm thấp nhất (chân cột) theo hướng nhìn từ máy – không cần Ø, cột đổi cỡ ống vẫn đúng. Muốn đủ 2 phương: chuyển máy sang trạm lệch ~90° rồi bắn tiếp cùng tên cột. Dung sai mặc định H/1000 (1 mm/m), tối đa 10 mm.</div>${used.length ? `<div class="plinf">Cột đã đo: ${used.map(esc).join(", ")}</div>` : ""}</div>`,
+    ()=>{ COLV.name = $("cvN").value.trim() || "C" + k; COLV.tol = {rate: +$("cvR").value || 1, max: +$("cvM").value || 10}; COLV.on = true; colSave(); DEVVER++;
+      if(typeof goMeas === "function") try{ goMeas(); }catch(e){} colBarUi(); draw(); toast(`Độ thẳng cột ${COLV.name}: bắn tâm hông từ chân lên đỉnh`, 3000); }, "Bắt đầu đo");
+}
+function colStop(){ COLV.on = false; colSave(); colBarUi(); }
+function colBarUi(){
+  let B = $("colBar");
+  if(!COLV.on){ if(B) B.hidden = true; return; }
+  if(!B){ B = document.createElement("div"); B.id = "colBar"; B.className = "flbar ctrbar ppbar"; document.body.appendChild(B); }
+  const G = colGroups().filter(g=>g.n === COLV.name), n = G.reduce((a, g)=>a + g.P.length, 0), bad = G.reduce((a, g)=>a + g.rows.filter(r=>r.bad).length, 0);
+  B.innerHTML = `<b>Cột ${esc(COLV.name)}</b><span>${n} điểm${G.length > 1 ? ` · ${G.length} trạm` : ""}${bad ? ` · <i class="pw">${bad} vượt</i>` : ""}</span><span>H/${Math.round(1000/COLV.tol.rate)} · ≤${COLV.tol.max} mm</span><button type="button" id="colNew">Cột khác</button><button type="button" id="colEnd">Dừng</button>`;
+  B.hidden = false; $("colNew").onclick = colStart; $("colEnd").onclick = colStop;
+}
+setTimeout(colBarUi, 600);
+// ---- báo cáo: mỗi cột × trạm 1 trang (biểu đồ + bảng) ----
+function colReportPageCount(){ return colGroups().filter(g=>g.rows.length >= 2).length; }
+function colChartSVG(g){
+  const W = 120, H = 150, hm = Math.max(1, ...g.rows.map(r=>r.h)), em = Math.max(COLV.tol.max, 5, ...g.rows.map(r=>Math.abs(r.e)*1000))*1.15;
+  const X = e=>W/2 + e/em*(W/2 - 8), Y = h=>H - 10 - h/hm*(H - 22);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm" font-family="Arial">`;
+  s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(0)}" y2="${Y(hm)}" stroke="#888" stroke-width="0.3"/>`;
+  const cone = sg=>{ const k = Math.min(hm, COLV.tol.max/COLV.tol.rate); return `<polyline points="${X(0)},${Y(0)} ${X(sg*COLV.tol.rate*k)},${Y(k)} ${X(sg*COLV.tol.max)},${Y(hm)}" fill="none" stroke="#c0392b" stroke-width="0.3" stroke-dasharray="1.5 1"/>`; };
+  s += cone(1) + cone(-1);
+  s += `<polyline points="${g.rows.map(r=>`${X(r.e*1000).toFixed(2)},${Y(r.h).toFixed(2)}`).join(" ")}" fill="none" stroke="#1f5fbf" stroke-width="0.6"/>`;
+  g.rows.forEach(r=>{ const x = X(r.e*1000), y = Y(r.h); s += `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.9" fill="#1f5fbf"/><text x="${(x + 2).toFixed(2)}" y="${(y + 1).toFixed(2)}" font-size="3" fill="#1F6E4A">${r.base ? "0" : (r.e >= 0 ? "+" : "") + (r.e*1000).toFixed(1)}</text>`;
+    if(r.bad && typeof cloudSVG === "function") s += cloudSVG(x + 5, y, 4.2, "#C0392B", 0.25).replace("<path ", '<path stroke-dasharray="0.9 0.6" '); });
+  s += `<text x="${X(-em*0.95)}" y="${H - 2}" font-size="3.2">← trái</text><text x="${X(em*0.95)}" y="${H - 2}" font-size="3.2" text-anchor="end">phải →</text><text x="${X(0) + 1}" y="${Y(hm) - 2}" font-size="3.2">h ${hm.toFixed(2)} m</text>`;
+  return s + `</svg>`;
+}
+function colReportPages(head, start, total){
+  let html = "", pg = start;
+  colGroups().filter(g=>g.rows.length >= 2).forEach(g=>{
+    const f = v=>(v*1000 >= 0 ? "+" : "") + (v*1000).toFixed(1), bad = g.rows.filter(r=>r.bad).length;
+    const trs = g.rows.map(r=>`<tr${r.bad ? ' class="bad"' : ""}><td class="l">${esc(r.p.id)}${r.base ? " (chân)" : ""}</td><td>${r.p.H.toFixed(3)}</td><td>${r.h.toFixed(3)}</td><td><b>${r.base ? "0.0" : f(r.e)}</b></td><td>${r.base ? "" : r.e >= 0 ? "phải" : "trái"}</td><td>${r.base ? "" : "±" + r.allow.toFixed(1)}</td><td class="${r.bad ? "bad" : "ok"}">${r.base ? "Mốc" : r.bad ? "Vượt" : "Đạt"}</td></tr>`).join("");
+    html += `<section class="page">${head(pg, total)}<h2>Cột ${esc(g.n)} – Độ thẳng đứng · trạm ${g.no}</h2>
+      <div style="font-size:9pt;margin:0 0 2mm">Bắn tâm hông cột, so với chân cột ${esc(g.B.id)} (H ${g.B.H.toFixed(3)}) theo hướng nhìn từ trạm máy (cách ${g.dist.toFixed(2)} m) – lệch ngang: + phải / − trái. Dung sai H/${Math.round(1000/COLV.tol.rate)}, tối đa ${COLV.tol.max} mm · ${g.rows.length} điểm · ${bad ? bad + " vượt" : "tất cả đạt"}.</div>
+      <div style="display:flex;gap:6mm;align-items:flex-start">${colChartSVG(g)}<table style="flex:1"><thead><tr><th>Điểm</th><th>Cao độ H (m)</th><th>Chiều cao h (m)</th><th>Lệch ngang (mm)</th><th>Phía</th><th>Cho phép (mm)</th><th>KQ</th></tr></thead><tbody>${trs}</tbody></table></div></section>`;
+    pg++;
+  });
+  return html;
+}
