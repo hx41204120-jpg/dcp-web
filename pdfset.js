@@ -150,7 +150,8 @@ function pdsInit(){
   $("pvmEdit").onclick = ()=>{ pvmTx(false); pvmEdit(!!PV.lock); };
   $("pvmTx").onclick = ()=>{ pvmTl(false); pvmK($("pvmK").hidden); };
   $("pvmTol").onclick = ()=>{ pvmK(false); pvmTl($("pvmTl").hidden); };
-  $("pvmTl").addEventListener("change", e=>{ const c = e.target.closest("input[data-tk]"); if(!c) return; tolSet(c.dataset.tk, c.checked); try{ pvRender(true); }catch(err){} pvmTl(true); });
+  $("pvmTl").addEventListener("change", e=>{ const rk = e.target.closest("input[data-rk]"); if(rk){ REP[rk.dataset.rk] = rk.checked; try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(err){} try{ pvRender(true); }catch(err){} pvmTl(true); return; }
+    const c = e.target.closest("input[data-tk]"); if(!c) return; tolSet(c.dataset.tk, c.checked); try{ pvRender(true); }catch(err){} pvmTl(true); });
   $("pvmK").addEventListener("click", e=>{ const i = e.target.closest("i[data-k]"); if(!i) return; const k = i.dataset.k, up = +i.dataset.d > 0;
     $(k === "mk" ? (up ? "pvMkP" : "pvMkM") : (up ? "pvNkP" : "pvNkM")).click(); pvmK(true); });
   new MutationObserver(()=>{ $("pvmUndo").disabled = $("pvUndo").disabled; }).observe($("pvUndo"), {attributes:true, attributeFilter:["disabled"]}); $("pvmUndo").disabled = $("pvUndo").disabled;
@@ -173,7 +174,8 @@ function pvmEdit(on){
 }
 // nút bật / tắt dung sai (dưới AA… cột phải xem trước PDF): cùng các mục của menu dung sai, áp ngay lên trang
 function pvmTl(on){ const p = $("pvmTl"), b = $("pvmTol"); if(!p) return; p.hidden = !on; if(b) b.setAttribute("aria-pressed", String(!!on)); if(!on) return;
-  p.innerHTML = `<b>Hiện trên báo cáo</b>` + TOL_ITEMS.map(([k, n, sub])=>`<label><input type="checkbox" data-tk="${k}"${tolGet(k) ? " checked" : ""}><span>${n}<small>${esc(sub())}</small></span></label>`).join("");
+  p.innerHTML = `<b>Hiện trên báo cáo</b>` + TOL_ITEMS.map(([k, n, sub])=>`<label><input type="checkbox" data-tk="${k}"${tolGet(k) ? " checked" : ""}><span>${n}<small>${esc(sub())}</small></span></label>`).join("")
+    + `<label><input type="checkbox" data-rk="showRaw"${REP.showRaw !== false ? " checked" : ""}><span>Toạ độ máy bắn<small>cột E, N, H của máy trong bảng · trạm máy ở trang cột</small></span></label>`;
   const r = b.getBoundingClientRect(), q = $("pv").getBoundingClientRect(); p.style.top = Math.max(8, Math.min(r.top - q.top, q.height - p.offsetHeight - 8)) + "px"; }
 // nút cỡ chữ số & mũi tên độ lệch (dưới ✋): bảng nổi Mũi tên −/+ · Cỡ chữ số −/+ (như mục Bản vẽ trên giấy), xem ngay trên trang
 function pvmK(on){ const p = $("pvmK"), b = $("pvmTx"); if(!p) return; p.hidden = !on; if(b) b.setAttribute("aria-pressed", String(!!on));

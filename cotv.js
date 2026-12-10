@@ -62,8 +62,44 @@ function colBarUi(){
 setTimeout(colBarUi, 600);
 // ---- báo cáo: mỗi cột × trạm 1 trang (biểu đồ + bảng) ----
 function colReportPageCount(){ return colGroups().filter(g=>g.rows.length >= 2).length; }
+// 1.54.1: hình 3D (trục đo) – trạm máy, tia ngắm, trục cột lý tưởng (đỏ) và tâm hông đo được (xanh, lệch phóng đại)
+function colIsoSVG(g){
+  const W = 165, H = 200, hm = Math.max(1, ...g.rows.map(r=>r.h)), L = g.dist, em = Math.max(...g.rows.map(r=>Math.abs(r.e)), 0.001);
+  const K = Math.round(Math.max(20, Math.min(500, (hm*0.18)/em))/10)*10;          // phóng đại lệch cho dễ nhìn
+  // hệ cục bộ: phải (r), tới (u, từ máy tới chân cột), lên (z); máy ở (0, −L, hS)
+  const P = (rt, fw, up)=>[rt*0.9 + fw*0.55, -up + fw*0.32];
+  const hS = 1.5, S = P(0, -L, hS - 1.5), pts3 = g.rows.map(r=>P(r.e*K, 0, r.h));
+  const all = [S, P(0, 0, 0), P(0, 0, hm), P(-1.5, -L, 0), P(1.5, 0.8, 0), ...pts3];
+  const x0 = Math.min(...all.map(a=>a[0])), x1 = Math.max(...all.map(a=>a[0])), y0 = Math.min(...all.map(a=>a[1])), y1 = Math.max(...all.map(a=>a[1]));
+  const sc = Math.min((W - 24)/(x1 - x0 || 1), (H - 22)/(y1 - y0 || 1)), T = a=>[(12 + (a[0] - x0)*sc).toFixed(2), (12 + (a[1] - y0)*sc).toFixed(2)];
+  const ln = (a, b, st)=>{ const [ax, ay] = T(a), [bx, by] = T(b); return `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" ${st}/>`; };
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm" font-family="Arial">`;
+  // mặt đất (lưới nhạt)
+  for(let k = -1; k <= 1; k++){ s += ln(P(k*1.5, -L, 0), P(k*1.5, 0.8, 0), 'stroke="#d5dbe1" stroke-width="0.2"'); }
+  [-L, -L/2, 0, 0.8].forEach(f=>s += ln(P(-1.5, f, 0), P(1.5, f, 0), 'stroke="#d5dbe1" stroke-width="0.2"'));
+  // cột (bóng mờ) + trục lý tưởng
+  [[-0.35, "#c9d6e6"], [0.35, "#c9d6e6"]].forEach(([o, c])=>s += ln(P(o, 0, 0), P(o, 0, hm), `stroke="${c}" stroke-width="0.35"`));
+  s += ln(P(0, 0, -0.3), P(0, 0, hm + 0.4), 'stroke="#d81b1b" stroke-width="0.35" stroke-dasharray="4 0.8 0.8 0.8"');
+  // tia ngắm máy → chân, máy → đỉnh
+  const top = g.rows[g.rows.length - 1];
+  s += ln(S, P(0, 0, 0), 'stroke="#d97706" stroke-width="0.3" stroke-dasharray="1.5 1"') + ln(S, P(top.e*K, 0, top.h), 'stroke="#d97706" stroke-width="0.3" stroke-dasharray="1.5 1"');
+  // trạm máy: chân ba càng + máy
+  { const [sx, sy] = T(S).map(Number), tr = P(0, -L, 0), [gx, gy] = T(tr).map(Number);
+    s += `<path d="M${sx} ${sy}L${gx - 3} ${gy}M${sx} ${sy}L${gx + 3} ${gy}M${sx} ${sy}L${gx} ${gy + 1.5}" stroke="#444" stroke-width="0.4"/><rect x="${sx - 1.6}" y="${sy - 3.2}" width="3.2" height="3.2" rx="0.6" fill="#f2b632" stroke="#444" stroke-width="0.3"/>`;
+    const raw = REP.showRaw !== false;
+    s += `<text x="${sx - 2}" y="${gy + 5}" font-size="3.2" font-weight="bold">Trạm máy ${g.no}</text>` + (raw ? `<text x="${sx - 2}" y="${gy + 9}" font-size="2.8">E ${g.S[0].toFixed(3)} · N ${g.S[1].toFixed(3)}</text>` : "") + `<text x="${sx - 2}" y="${gy + (raw ? 13 : 9)}" font-size="2.8">cách cột ${L.toFixed(2)} m</text>`; }
+  // tâm hông đo được: đường xanh + mũi tên lệch ngang + số
+  s += `<polyline points="${pts3.map(a=>T(a).join(",")).join(" ")}" fill="none" stroke="#1f5fbf" stroke-width="0.5"/>`;
+  g.rows.forEach((r, i)=>{ const [ax, ay] = T(P(0, 0, r.h)).map(Number), [px, py] = T(pts3[i]).map(Number);
+    s += `<line x1="${ax}" y1="${ay}" x2="${px}" y2="${py}" stroke="#1F6E4A" stroke-width="0.35"/><circle cx="${px}" cy="${py}" r="0.8" fill="#1f5fbf"/>`;
+    const tx = px + (r.e >= 0 ? 2 : -2), t = r.base ? "0" : (r.e >= 0 ? "+" : "") + (r.e*1000).toFixed(1);
+    s += `<text x="${tx}" y="${py + 1}" font-size="2.8" fill="#1F6E4A" text-anchor="${r.e >= 0 ? "start" : "end"}">${t}</text><text x="${ax - 1.5}" y="${ay + 1}" font-size="2.2" fill="#666" text-anchor="end">${r.h.toFixed(1)}</text>`;
+    if(r.bad && typeof cloudSVG === "function") s += cloudSVG(tx + (r.e >= 0 ? 3.5 : -3.5), py, 3.8, "#C0392B", 0.25).replace("<path ", '<path stroke-dasharray="0.9 0.6" '); });
+  s += `<text x="4" y="${H - 3}" font-size="2.8" fill="#555">Đỏ: trục lý tưởng · xanh: tâm hông đo · lệch phóng đại ×${K} · mm, + phải / − trái</text>`;
+  return s + `</svg>`;
+}
 function colChartSVG(g){
-  const W = 120, H = 150, hm = Math.max(1, ...g.rows.map(r=>r.h)), em = Math.max(COLV.tol.max, 5, ...g.rows.map(r=>Math.abs(r.e)*1000))*1.15;
+  const W = 95, H = 200, hm = Math.max(1, ...g.rows.map(r=>r.h)), em = Math.max(COLV.tol.max, 5, ...g.rows.map(r=>Math.abs(r.e)*1000))*1.15;
   const X = e=>W/2 + e/em*(W/2 - 8), Y = h=>H - 10 - h/hm*(H - 22);
   let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm" font-family="Arial">`;
   s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(0)}" y2="${Y(hm)}" stroke="#888" stroke-width="0.3"/>`;
@@ -79,10 +115,10 @@ function colReportPages(head, start, total){
   let html = "", pg = start;
   colGroups().filter(g=>g.rows.length >= 2).forEach(g=>{
     const f = v=>(v*1000 >= 0 ? "+" : "") + (v*1000).toFixed(1), bad = g.rows.filter(r=>r.bad).length;
-    const trs = g.rows.map(r=>`<tr${r.bad ? ' class="bad"' : ""}><td class="l">${esc(r.p.id)}${r.base ? " (chân)" : ""}</td><td>${r.p.H.toFixed(3)}</td><td>${r.h.toFixed(3)}</td><td><b>${r.base ? "0.0" : f(r.e)}</b></td><td>${r.base ? "" : r.e >= 0 ? "phải" : "trái"}</td><td>${r.base ? "" : "±" + r.allow.toFixed(1)}</td><td class="${r.bad ? "bad" : "ok"}">${r.base ? "Mốc" : r.bad ? "Vượt" : "Đạt"}</td></tr>`).join("");
+    const trs = g.rows.map(r=>`<tr${r.bad ? ' class="bad"' : ""}><td class="l">${esc(r.p.id)}${r.base ? " (chân)" : ""}</td>${REP.showRaw !== false ? `<td>${r.p.E.toFixed(3)}</td><td>${r.p.N.toFixed(3)}</td>` : ""}<td>${r.p.H.toFixed(3)}</td><td>${r.h.toFixed(3)}</td><td><b>${r.base ? "0.0" : f(r.e)}</b></td><td>${r.base ? "" : r.e >= 0 ? "phải" : "trái"}</td><td>${r.base ? "" : "±" + r.allow.toFixed(1)}</td><td class="${r.bad ? "bad" : "ok"}">${r.base ? "Mốc" : r.bad ? "Vượt" : "Đạt"}</td></tr>`).join("");
     html += `<section class="page">${head(pg, total)}<h2>Cột ${esc(g.n)} – Độ thẳng đứng · trạm ${g.no}</h2>
       <div style="font-size:9pt;margin:0 0 2mm">Bắn tâm hông cột, so với chân cột ${esc(g.B.id)} (H ${g.B.H.toFixed(3)}) theo hướng nhìn từ trạm máy (cách ${g.dist.toFixed(2)} m) – lệch ngang: + phải / − trái. Dung sai H/${Math.round(1000/COLV.tol.rate)}, tối đa ${COLV.tol.max} mm · ${g.rows.length} điểm · ${bad ? bad + " vượt" : "tất cả đạt"}.</div>
-      <div style="display:flex;gap:6mm;align-items:flex-start">${colChartSVG(g)}<table style="flex:1"><thead><tr><th>Điểm</th><th>Cao độ H (m)</th><th>Chiều cao h (m)</th><th>Lệch ngang (mm)</th><th>Phía</th><th>Cho phép (mm)</th><th>KQ</th></tr></thead><tbody>${trs}</tbody></table></div></section>`;
+      <div style="display:flex;gap:4mm;align-items:flex-start">${colIsoSVG(g)}${colChartSVG(g)}<table style="flex:1"><thead><tr><th>Điểm</th>${REP.showRaw !== false ? "<th>E máy (m)</th><th>N máy (m)</th>" : ""}<th>Cao độ H (m)</th><th>Chiều cao h (m)</th><th>Lệch ngang (mm)</th><th>Phía</th><th>Cho phép (mm)</th><th>KQ</th></tr></thead><tbody>${trs}</tbody></table></div></section>`;
     pg++;
   });
   return html;

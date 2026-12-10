@@ -288,7 +288,8 @@ function buildReportHTML1(){
   let tRows = REP.onlyBadRows ? rows.filter(r=>r.dv && !r.dv.ok) : rows.slice();
   const grpKey = r=>r.dv && /trục|tâm|đỉnh/.test(r.dv.type) && !/y/.test(r.dv.na||"") ? Math.round(r.dv.ty*1000) : null;
   if(REP.groupAxis) tRows.sort((a,b)=>{ const ga = grpKey(a), gb = grpKey(b); if(ga == null || gb == null) return (ga == null) - (gb == null) || a.i - b.i; return gb - ga || (a.dv.tx - b.dv.tx); });
-  const nCols = 2 + (hasDev ? 2 : 0) + (CAL.T ? 3 : 0) + 3 + (hasDev ? 6 : 0);
+  const RAW = CAL.T && REP.showRaw !== false;          // 1.54.1: bật / tắt cột "Máy bắn" (nút dung sai ở cột phải xem trước)
+  const nCols = 2 + (hasDev ? 2 : 0) + (RAW ? 3 : 0) + 3 + (hasDev ? 6 : 0);
   const trs = tRows.map((r, ri)=>{
     let gh = "";
     if(REP.groupAxis){ const g = grpKey(r), gp = ri ? grpKey(tRows[ri-1]) : undefined;
@@ -305,13 +306,13 @@ function buildReportHTML1(){
           if(!dv.na) return isAxisInt(dv) || /tâm|đỉnh/.test(dv.type) ? repTd(CK+"tx", fm3(fx(dv.tx))) + repTd(CK+"ty", fm3(fy(dv.ty))) : "<td></td><td></td>";       // giao 2 đường tâm: ghi cả X, Y
           if(!/trục/.test(dv.type)) return "<td></td><td></td>";                                                          // vuông góc với cạnh (không phải đường tâm): trống
           return /x/.test(dv.na||"") ? "<td></td>" + repTd(CK+"ty", fm3(fy(dv.ty))) : repTd(CK+"tx", fm3(fx(dv.tx))) + "<td></td>"; })() : "")       // vuông góc với 1 đường tâm: chỉ toạ độ của trục đó
-      + (CAL.T ? repTd(CK+"E", fm3(r.p.E)) + repTd(CK+"N", fm3(r.p.N)) + repTd(CK+"H", fm3(r.p.H)) : "")
+      + (RAW ? repTd(CK+"E", fm3(r.p.E)) + repTd(CK+"N", fm3(r.p.N)) + repTd(CK+"H", fm3(r.p.H)) : "")
       + repTd(CK+"x", fm3(CAL.T ? fx(r.q.x) : r.q.x)) + repTd(CK+"y", fm3(CAL.T ? fy(r.q.y) : r.q.y)) + repTd(CK+"z", fm3(CAL.T ? zU(r.p) : r.p.H))
       + (hasDev ? repTd(CK+"dx", dv&&!/x/.test(dv.na||"")?f1(dv.dx*1000):"") + repTd(CK+"dy", dv&&!/y/.test(dv.na||"")?f1(dv.dy*1000):"") + repTd(CK+"dh", dv&&dv.dh!=null?f1(dv.dh*1000):"") + `<td><b>${dv?(dv.d*1000).toFixed(1):""}</b></td><td class="l">${dv?dv.type + (dv.mem ? " · " + esc(memLabel(dv.mem)) : ""):""}</td>${res}` : "")
       + `</tr>`;
   }).join("");
-  const thead = `<tr><th rowspan="2">STT</th><th rowspan="2">Tên điểm</th>${hasDev?'<th colspan="2">Thiết kế (m)</th>':""}${CAL.T?'<th colspan="3">Máy bắn (m)</th>':""}<th colspan="3">${CAL.T?"Sau set trục (m)":"Tâm đo thực tế (m)"}</th>${hasDev?'<th colspan="4">Độ lệch (mm)</th><th rowspan="2">So với</th><th rowspan="2">Kết quả</th>':""}</tr>
-    <tr>${hasDev?"<th>X</th><th>Y</th>":""}${CAL.T?"<th>E</th><th>N</th><th>H</th>":""}<th>${CAL.T?"X":"E"}</th><th>${CAL.T?"Y":"N"}</th><th>${CAL.T&&CAL.T.z0?"Z":"H"}</th>${hasDev?"<th>ΔX</th><th>ΔY</th><th>ΔH</th><th>Tổng</th>":""}</tr>`;
+  const thead = `<tr><th rowspan="2">STT</th><th rowspan="2">Tên điểm</th>${hasDev?'<th colspan="2">Thiết kế (m)</th>':""}${RAW?'<th colspan="3">Máy bắn (m)</th>':""}<th colspan="3">${CAL.T?"Sau set trục (m)":"Tâm đo thực tế (m)"}</th>${hasDev?'<th colspan="4">Độ lệch (mm)</th><th rowspan="2">So với</th><th rowspan="2">Kết quả</th>':""}</tr>
+    <tr>${hasDev?"<th>X</th><th>Y</th>":""}${RAW?"<th>E</th><th>N</th><th>H</th>":""}<th>${CAL.T?"X":"E"}</th><th>${CAL.T?"Y":"N"}</th><th>${CAL.T&&CAL.T.z0?"Z":"H"}</th>${hasDev?"<th>ΔX</th><th>ΔY</th><th>ΔH</th><th>Tổng</th>":""}</tr>`;
   const strT = "";      // 1.38.0: các trang bảng chỉ còn bảng toạ độ + độ lệch (bỏ bảng độ thẳng)
   // trang 2 mở đầu bằng ô tổng hợp + chú thích (dời từ trang 1) → trang 2 chứa ít dòng bảng hơn
   const rowArr = trs.split("</tr>").filter(Boolean).map(x=>x+"</tr>");
