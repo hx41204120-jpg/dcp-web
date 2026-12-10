@@ -123,3 +123,37 @@ function colReportPages(head, start, total){
   });
   return html;
 }
+// ---- trang 1 (mặt bằng): vị trí cột, trạm máy, tia ngắm + tóm tắt kết quả từng cột / trạm ----
+// (các điểm hông xếp chồng tại 1 chỗ trên mặt bằng nên không vẽ từng điểm – thay bằng ô tóm tắt)
+function colPlanPts(){ const o = []; colGroups().forEach(g=>{ const s = disp({E: g.S[0], N: g.S[1], H: g.B.H}), b = disp(g.B); o.push([s.x, s.y], [b.x, b.y]); }); return o; }
+function colPlanSVG(X, Y){
+  const G = colGroups(); if(!G.length) return "";
+  const NK = typeof repNK === "function" ? repNK() : 1, fs = 3.2*NK, f2 = v=>(+v).toFixed(2); let s = "", done = new Set();
+  G.forEach(g=>{
+    const sd = disp({E: g.S[0], N: g.S[1], H: g.B.H}), bd = disp(g.B), sx = +X(sd.x), sy = +Y(sd.y), bx = +X(bd.x), by = +Y(bd.y);
+    s += `<line x1="${f2(sx)}" y1="${f2(sy)}" x2="${f2(bx)}" y2="${f2(by)}" stroke="#d97706" stroke-width="0.3" stroke-dasharray="2 1"/>`;
+    // trạm máy
+    const sk = f2(sx) + "," + f2(sy);
+    if(!done.has(sk)){ done.add(sk);
+      s += `<path d="M${f2(sx - 2.4)} ${f2(sy + 2)}L${f2(sx + 2.4)} ${f2(sy + 2)}L${f2(sx)} ${f2(sy - 2.2)}Z" fill="#d97706" stroke="#7a4a00" stroke-width="0.2"/>`
+        + `<text x="${f2(sx + 3.5)}" y="${f2(sy + 1)}" font-family="Arial" font-size="${f2(fs)}" font-weight="bold" fill="#7a4a00">Trạm máy ${g.no > 1 ? g.no : ""}</text>`
+        + `<text x="${f2(sx + 3.5)}" y="${f2(sy + 1 + fs*1.2)}" font-family="Arial" font-size="${f2(fs*0.85)}" fill="#555">E ${g.S[0].toFixed(3)} · N ${g.S[1].toFixed(3)}</text>`; }
+    // cột
+    const ck = g.n + "@" + f2(bx) + "," + f2(by);
+    if(!done.has(ck)){ done.add(ck); s += `<circle cx="${f2(bx)}" cy="${f2(by)}" r="2.6" fill="#eef3f9" stroke="#1f5fbf" stroke-width="0.35"/><circle cx="${f2(bx)}" cy="${f2(by)}" r="0.5" fill="#111"/>`; }
+    // ô tóm tắt kết quả (đặt lệch khỏi tia ngắm)
+    const R = g.rows.filter(r=>!r.base), mx = R.reduce((a, r)=>Math.abs(r.e) > Math.abs(a ? a.e : 0) ? r : a, null), nb = R.filter(r=>r.bad).length;
+    const ux = bx - sx, uy = by - sy, L = Math.hypot(ux, uy) || 1, nx = -uy/L, ny = ux/L, off = 8 + (g.no - 1)*16, tx = bx + nx*off, ty = by + ny*off;
+    const l1 = `Cột ${g.n} · trạm ${g.no} · ${g.rows.length} điểm · cao ${Math.max(...g.rows.map(r=>r.h)).toFixed(2)} m`;
+    const l2 = mx ? `Lệch lớn nhất ${(mx.e >= 0 ? "+" : "") + (mx.e*1000).toFixed(1)} mm (${mx.e >= 0 ? "phải" : "trái"}) tại h ${mx.h.toFixed(2)} m` : "Chưa có điểm trên chân cột";
+    const l3 = nb ? `${nb} điểm vượt dung sai (H/${Math.round(1000/COLV.tol.rate)}, ≤${COLV.tol.max} mm)` : `Tất cả đạt (H/${Math.round(1000/COLV.tol.rate)}, ≤${COLV.tol.max} mm)`;
+    const w = Math.max(l1.length, l2.length, l3.length)*fs*0.5 + 4, h = fs*4.4;
+    s += `<line x1="${f2(bx)}" y1="${f2(by)}" x2="${f2(tx)}" y2="${f2(ty)}" stroke="#1f5fbf" stroke-width="0.2"/>`
+      + `<rect x="${f2(tx)}" y="${f2(ty - fs*1.3)}" width="${f2(w)}" height="${f2(h)}" rx="1" fill="#fff" stroke="#1f5fbf" stroke-width="0.3"/>`
+      + `<text x="${f2(tx + 2)}" y="${f2(ty)}" font-family="Arial" font-size="${f2(fs)}" font-weight="bold" fill="#1f5fbf">${esc(l1)}</text>`
+      + `<text x="${f2(tx + 2)}" y="${f2(ty + fs*1.3)}" font-family="Arial" font-size="${f2(fs)}" fill="#1F6E4A">${esc(l2)}</text>`
+      + `<text x="${f2(tx + 2)}" y="${f2(ty + fs*2.6)}" font-family="Arial" font-size="${f2(fs)}" fill="${nb ? "#C0392B" : "#1F6E4A"}">${esc(l3)}</text>`;
+    if(nb) s += `<rect x="${f2(tx - 1.2)}" y="${f2(ty - fs*1.3 - 1.2)}" width="${f2(w + 2.4)}" height="${f2(h + 2.4)}" rx="2.5" fill="none" stroke="#C0392B" stroke-width="0.3" stroke-dasharray="0.9 0.6"/>`;   // vượt: viền mây đứt
+  });
+  return s;
+}
