@@ -66,7 +66,8 @@
       <p class="wbhint">iPad: bấm <b>In / Lưu PDF</b> → trong hộp In chọn khổ A3 ngang (nếu có) → chụm 2 ngón trên ảnh xem trước hoặc bấm Chia sẻ để <b>Lưu vào Tệp</b> dạng PDF.</p><iframe title="Báo cáo"></iframe>`;
     const fr = o.querySelector("iframe"); fr.src = url;
     o.onclick = e=>{ const a = e.target.dataset && e.target.dataset.a; if(!a) return;
-      if(a === "print"){ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(err){ window.open(url, "_blank"); } }
+      // trình duyệt lấy tên file PDF theo tiêu đề trang → đặt tạm tên ASCII an toàn (không "–", không dấu) rồi trả lại
+      if(a === "print"){ const t0 = document.title, sn = name.replace(/\.pdf$/i, ""); try{ document.title = sn; try{ fr.contentDocument.title = sn; }catch(e2){} fr.contentWindow.focus(); fr.contentWindow.print(); }catch(err){ window.open(url, "_blank"); } setTimeout(()=>{ document.title = t0; }, 1500); }
       else if(a === "tab"){ const w = window.open(url, "_blank"); if(!w) log("Trình duyệt chặn mở tab mới."); }
       else if(a === "html") saveAndShare(utf8(html), name.replace(/\.pdf$/i, "") + ".html");
       else if(a === "x"){ o.remove(); setTimeout(()=>URL.revokeObjectURL(url), 1000); } };
@@ -113,7 +114,7 @@
     jobBackup: async (json, opt)=>{
       try{ const auto = !!(opt && opt.auto), d = new Date(), z = n=>String(n).padStart(2, "0"), job = JSON.parse(json);
         let base = `Job_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
-        const nm = job.rep && [job.rep.proj, job.rep.item].filter(Boolean).join("_").replace(/[\\/:*?"<>|\r\n]+/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+        const nm = job.rep && [job.rep.proj, job.rep.item].filter(Boolean).join("_").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, c=>c === "đ" ? "d" : "D").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[^\x20-\x7E]/g, "").replace(/[\\/:*?"<>|\r\n]+/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
         if(nm) base += "_" + nm; if(auto) base = "Auto_" + base;
         const c = await curCad(); if(c){ job.drawingName = c.name; job.drawingB64 = b64(c.u8); }
         const key = `Job/${auto ? "TuDong/" : ""}${base}.json`, txt = JSON.stringify(job); await put(key, utf8(txt));

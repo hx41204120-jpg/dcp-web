@@ -358,7 +358,7 @@ function buildReportHTML1(){
       ${pts.some(p=>p.mem) ? `<div><span style="display:inline-block;width:6mm;border-top:0.3mm dashed #d81b1b;vertical-align:middle;margin-right:1.5mm"></span>Khung ${DEVSET.kmode==="k3d"?"K3D":"K2D"} tại tâm thực tế</div>` : ""}${+DEVSET.off ? `<div>Offset gương ${DEVSET.off} mm</div>` : ""}
       <div style="grid-column:1/3;color:#6b7782">Ghi chú tại điểm: X/Y/H = độ lệch tâm đo − thiết kế (mm)</div></div>
   </div>`);
-  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo</title><style>
+  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${esc(baseName())}_BaoCao</title><style>
 @page{size:A3 landscape;margin:0}
 *{box-sizing:border-box}body{margin:0;font-family:Arial,"Segoe UI",sans-serif;color:#17201c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{width:420mm;height:297mm;padding:10mm;position:relative;page-break-after:always;overflow:hidden}
@@ -548,7 +548,12 @@ function buildGSI(sys){
 
 /* ---------- Nút xuất ---------- */
 function stamp(){ const d = new Date(), p = n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
-function baseName(){ return ((REP.proj||"DimensionalControl").replace(/[\\/:*?"<>|]/g,"").trim() || "DimensionalControl") + "_" + stamp(); }
+// 1.54.3: tên file chỉ dùng ký tự ASCII an toàn – bỏ dấu tiếng Việt, "–" "—" → "-", bỏ ký tự lạ
+// (Zalo / Messenger… chặn file có ký tự Unicode trong tên để chống giả đuôi file)
+function safeFileName(s){
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, c=>c === "đ" ? "d" : "D")
+    .replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[^\x20-\x7E]/g, "").replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, " ").trim(); }
+function baseName(){ return (safeFileName(REP.proj) || "DimensionalControl") + "_" + stamp(); }
 async function exportPDF(){
   if(!pts.length){ log("Chưa có điểm để xuất báo cáo."); return; }
   if(!bridge || !bridge.exportPdf){ log("Xuất PDF chỉ có trong bản .exe."); return; }
