@@ -1010,7 +1010,7 @@ function calWaitHint(){
 // chạm lần lượt K1, K2… trên bản vẽ (bắt giao điểm trục / tâm)
 // vị trí mốc K chọn trên bản vẽ: luôn lấy đúng giao điểm đường tâm gần nhất (toạ độ thiết kế chẵn), trong phạm vi 25 px
 function snapK(x, y){
-  const I0 = DWG.dvInts || [], E = (typeof plSnapPts === "function" ? plSnapPts() : []).concat(typeof clSnapPts === "function" ? clSnapPts() : [], typeof dpSnapPts === "function" ? dpSnapPts() : []), I = E.length ? I0.concat(E) : I0;
+  const I0 = DWG.dvInts || [], E = (typeof plSnapPts === "function" ? plSnapPts() : []).concat(typeof clSnapPts === "function" ? clSnapPts() : [], typeof dpSnapPts === "function" ? dpSnapPts() : []), I = E.length ? Array.from(I0).concat(E) : I0;   // 1.59.2: dvInts có thể là Float64Array (bộ đọc CAD) – concat lỗi khi có điểm TK / ống
   const lim = Math.max(0.05, 25/(view.s || 1)); let bx = x, by = y, bd = lim;
   for(let i=0;i<I.length;i+=2){ const dd = Math.hypot(I[i]-x, I[i+1]-y); if(dd < bd){ bd = dd; bx = I[i]; by = I[i+1]; } }
   if(bx === x && by === y && typeof plAxisSnap === "function"){ const h = plAxisSnap(x, y, lim); if(h) return [h.x, h.y]; }
