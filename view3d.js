@@ -79,7 +79,7 @@ function v3Draw(){
   //   có Z0 (Khung lưới trục) → tầng dưới cùng = Z0; không có → coi điểm đo nằm ở tầng trên cùng
   const LV = v3Levels(z0), GA = v3GridAx();
   // khung lưới trục: chỉ vẽ ĐƯỜNG TÂM TRỤC đúng số liệu (trục đầu → trục cuối), nét center line đỏ như CAD; nhiều sàn: mỗi sàn 1 màu
-  if(GA) LV.forEach((lz, li)=>{ v3AxLines(c, (x, y)=>pr(x, y, lz), GA, LV.length > 1 ? LV_COL[li % LV_COL.length] : "#d32f2f", li === LV.length - 1 ? 1.4 : 1.1); });
+  if(GA) LV.forEach((lz, li)=>{ v3AxLines(c, (x, y)=>pr(x, y, lz), GA, LV.length > 1 && !DEVSET.clCol ? LV_COL[li % LV_COL.length] : (DEVSET.clCol || "#d32f2f"), li === LV.length - 1 ? 1.4 : 1.1); });
   else LV.forEach((lz, li)=>{ const top = li === LV.length - 1;
     c.lineWidth = top ? 1.2 : 0.8; c.strokeStyle = top ? (dark ? "#6b8fb8" : "#3567a3") : (dark ? "#3d5066" : "#9db3cc"); c.beginPath();
     for(let i = 0; i < S.length && i < 400000; i += 4){ const a = pr(S[i], S[i+1], lz), b = pr(S[i+2], S[i+3], lz); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
@@ -97,7 +97,7 @@ function v3Draw(){
     const zt = LV[0], off = 2.0;   // 1.37.5: tên trục ở tầng dưới cùng
     c.font = "bold 13px " + css("--sans"); c.textAlign = "center"; c.textBaseline = "middle";
     // đường dẫn mảnh từ đầu trục tới bóng tên (chỉ ở tầng dưới cùng)
-    c.strokeStyle = LV.length > 1 ? LV_COL[0] : "#d32f2f"; c.lineWidth = 0.9; c.setLineDash([]); c.beginPath();
+    c.strokeStyle = LV.length > 1 && !DEVSET.clCol ? LV_COL[0] : (DEVSET.clCol || "#d32f2f"); c.lineWidth = 0.9; c.setLineDash([]); c.beginPath();
     xs.forEach(x=>{ const a = pr(x, ys[0], zt), b = pr(x, ys[0] - off + 0.45, zt); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); });
     ys.forEach(y=>{ const a = pr(xs[0], y, zt), b = pr(xs[0] - off + 0.45, y, zt); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }); c.stroke();
     const tag = (x, y, t)=>{ const q = pr(x, y, zt); c.fillStyle = dark ? "#11161b" : "#fff"; c.beginPath(); c.arc(q[0], q[1], 10, 0, Math.PI*2); c.fill(); c.strokeStyle = dark ? "#7f9cc0" : "#2c5a91"; c.lineWidth = 1.5; c.stroke(); c.fillStyle = dark ? "#e6edf3" : "#1d2125"; c.fillText(t, q[0], q[1] + 0.5); };

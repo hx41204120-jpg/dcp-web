@@ -48,7 +48,7 @@ function rxfBar(){
 function rxfPage(){
   if(typeof closeMenu === "function") try{ closeMenu(); }catch(e){}
   const L = rxfList().slice().reverse(), dt = t=>{ const d = new Date(t), z = n=>String(n).padStart(2, "0"); return `${z(d.getDate())}/${z(d.getMonth() + 1)} ${z(d.getHours())}:${z(d.getMinutes())}`; };
-  const rows = L.map(f=>`<tr><td class="l"><b>${esc(f.name)}</b><br><small>${dt(f.t)} · ${f.n} dòng</small></td><td><button type="button" class="pri" data-rxo="${esc(f.name)}">Mở</button></td><td><button type="button" data-rxs="${esc(f.name)}">Lưu ra</button></td><td><button type="button" class="bad" data-rxd="${esc(f.name)}" aria-label="Xoá ${esc(f.name)}">✕</button></td></tr>`).join("");
+  const rows = L.map(f=>`<tr><td class="l"><b>${esc(f.name)}</b><br><small>${dt(f.t)} · ${f.n} dòng</small></td><td><button type="button" class="pri" data-rxo="${esc(f.name)}">Mở</button></td><td><button type="button" data-rxr="${esc(f.name)}" aria-label="Đổi tên ${esc(f.name)}">✎</button></td><td><button type="button" data-rxs="${esc(f.name)}">Lưu ra</button></td><td><button type="button" class="bad" data-rxd="${esc(f.name)}" aria-label="Xoá ${esc(f.name)}">✕</button></td></tr>`).join("");
   ctrDlg("File đã nhận từ máy", `<div class="plset"><div class="plbt"><button type="button" id="rxNew" class="pri">＋ Nhận file mới</button></div>
     ${L.length ? `<table class="plt rxt"><tbody>${rows}</tbody></table>` : `<p class="plinf">Chưa có file nào. Bấm <b>Nhận file mới</b>, rồi xuất dữ liệu từ máy toàn đạc qua Bluetooth / cáp.</p>`}
     <div class="plinf">Mở = đưa file vào <b>Nhập dữ liệu</b> (xem trước, chọn tỉ lệ / đơn vị, rồi nạp). Muốn gộp nhiều file: Mở lần lượt từng file và nạp.</div></div>`, ()=>{}, "Đóng");
@@ -58,5 +58,9 @@ function rxfPage(){
   document.querySelectorAll("[data-rxs]").forEach(b=>b.onclick = async ()=>{ const f = rxfList().find(x=>x.name === b.dataset.rxs); if(!f) return;
     if(bridge && bridge.saveFile){ const r = await bridge.saveFile(f.text, f.name, [{name: "GSI", extensions: ["gsi", "txt"]}]); if(r) log("Đã lưu " + r); }
     else { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([f.text], {type: "text/plain"})); a.download = f.name; a.click(); } });
+  // đổi tên (dữ liệu GSI xuất qua Bluetooth không kèm tên job của máy → đặt tên tay sau khi nhận)
+  document.querySelectorAll("[data-rxr]").forEach(b=>b.onclick = ()=>{ const old = b.dataset.rxr; let nm = prompt("Tên file mới:", old.replace(/\.gsi$/i, "")); if(!nm) return;
+    nm = (typeof safeFileName === "function" ? safeFileName(nm) : nm.replace(/[\\/:*?"<>|]/g, "")) || old; if(!/\.\w{2,4}$/.test(nm)) nm += ".gsi";
+    const L = rxfList(); if(L.some(x=>x.name === nm && x.name !== old)){ alertBox("Đã có file tên " + nm); return; } const f = L.find(x=>x.name === old); if(f){ f.name = nm; rxfPut(L); } rxfPage(); });
   document.querySelectorAll("[data-rxd]").forEach(b=>b.onclick = ()=>{ const n = b.dataset.rxd; if(!confirm(`Xoá file ${n} khỏi app? (không khôi phục được)`)) return; rxfPut(rxfList().filter(x=>x.name !== n)); rxfPage(); });
 }

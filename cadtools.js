@@ -43,7 +43,7 @@ function clDev(p, q){
 // ---- vẽ ----
 function clDraw2D(){
   if(!CLN.list.length) return;
-  ctx.save(); ctx.strokeStyle = "#d32f2f"; ctx.lineWidth = 1.6; ctx.setLineDash([16, 4, 3, 4]);
+  ctx.save(); ctx.strokeStyle = DEVSET.clCol || "#d32f2f"; ctx.lineWidth = 1.6; ctx.setLineDash([16, 4, 3, 4]);
   CLN.list.forEach((l, i)=>{ const a = toPx(l.a.x, l.a.y), b = toPx(l.b.x, l.b.y); ctx.lineWidth = CLN.sel === i ? 4 : 1.6; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); });
   ctx.setLineDash([]);
   if(!(typeof plNoNames === "function" && plNoNames())){ ctx.fillStyle = "#d32f2f"; ctx.font = "bold 12px " + css("--sans");
@@ -55,7 +55,7 @@ function clDraw3D(c, pr, z0){ if(!CLN.list.length) return; c.strokeStyle = "#d32
 // báo cáo: đường tâm vẽ thêm (đỏ, center) + kích thước đo khoảng cách
 function clReportSVG(X, Y){
   let s = "";
-  if(CLN.list.length){ let d = ""; CLN.list.forEach(l=>{ d += `M${X(l.a.x)} ${Y(l.a.y)}L${X(l.b.x)} ${Y(l.b.y)}`; }); s += `<path d="${d}" fill="none" stroke="#d81b1b" stroke-width="0.25" stroke-dasharray="3 0.8 0.8 0.8"/>`; }
+  if(CLN.list.length){ let d = ""; CLN.list.forEach(l=>{ d += `M${X(l.a.x)} ${Y(l.a.y)}L${X(l.b.x)} ${Y(l.b.y)}`; }); s += `<path d="${d}" fill="none" stroke="${DEVSET.clColRep && DEVSET.clCol ? DEVSET.clCol : "#d81b1b"}" stroke-width="0.25" stroke-dasharray="3 0.8 0.8 0.8"/>`; }
   if(typeof MEAS !== "undefined") MEAS.list.forEach(m=>{ const x1 = X(m.a.x), y1 = Y(m.a.y), x2 = X(m.b.x), y2 = Y(m.b.y), t = meText(m);
     let p1, p2; if(m.mode === "lin"){ if(m.ax === "x"){ const y = Math.min(y1, y2) - 4; p1 = [x1, y]; p2 = [x2, y]; } else { const x = Math.max(x1, x2) + 4; p1 = [x, y1]; p2 = [x, y2]; } }
     else { const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = dy/L*3.5, ny = -dx/L*3.5; p1 = [x1 + nx, y1 + ny]; p2 = [x2 + nx, y2 + ny]; }

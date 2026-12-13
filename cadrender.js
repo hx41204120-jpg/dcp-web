@@ -176,9 +176,10 @@ function batchCad(model, g, ox, oy){
   for(const p of g.prims){
     const pat = !p.fill && model.ltypes[String(p.lt || "").toUpperCase()];
     const dash = pat ? pat.map(v => Math.abs(v) < 1e-12 ? 0.0001 : Math.abs(v) * u * g.ltscale * (p.lts || 1) * (p.k / u)) : null;
-    const key = (p.fill ? "F" : "S") + p.col + "|" + p.lw + "|" + (dash ? dash.map(v=>v.toPrecision(5)).join(",") : "") + "|" + (p.ww ? p.ww.toPrecision(4) : "");
+    const ax = !p.fill && typeof AXIS_LT !== "undefined" && (AXIS_LT.test(p.lt || "") || AXIS_LAYER.test(p.layer || ""));      // đường tâm (center line)
+    const key = (p.fill ? "F" : "S") + p.col + "|" + p.lw + "|" + (dash ? dash.map(v=>v.toPrecision(5)).join(",") : "") + "|" + (p.ww ? p.ww.toPrecision(4) : "") + (ax ? "|A" : "");
     let b = map.get(key);
-    if(!b){ b = {col:p.col, lw:p.lw, fill:p.fill, ww:p.ww, dash: dash && dash[0] < 0 ? [0, ...dash] : dash, path:new Path2D(), total: dash ? dash.reduce((a,c)=>a+c,0) : 0}; map.set(key, b); }
+    if(!b){ b = {ax, col:p.col, lw:p.lw, fill:p.fill, ww:p.ww, dash: dash && dash[0] < 0 ? [0, ...dash] : dash, path:new Path2D(), total: dash ? dash.reduce((a,c)=>a+c,0) : 0}; map.set(key, b); }
     const P = p.pts; b.path.moveTo(P[0][0]-ox, P[0][1]-oy); for(let i=1;i<P.length;i++) b.path.lineTo(P[i][0]-ox, P[i][1]-oy);
     if(p.fill) b.path.closePath();
   }
@@ -214,8 +215,9 @@ function drawCad(){
     else if(h.sp){ ctx.save(); ctx.clip(h.lp, "evenodd"); ctx.strokeStyle = c; ctx.lineWidth = 1/s; ctx.setLineDash([]); ctx.stroke(h.sp); ctx.restore(); }
     else if(h.tint){ ctx.fillStyle = c; ctx.globalAlpha = 0.18; ctx.fill(h.lp, "evenodd"); ctx.globalAlpha = 1; }
   }
+  const clc = DEVSET.clCol || "";            // 1.55.1: màu đường tâm chọn trong Cài đặt hiển thị
   for(const b of B.batches){
-    const c = cadColor(b.col, fg, lightBg);
+    const c = b.ax && clc ? clc : cadColor(b.col, fg, lightBg);
     if(b.fill){ ctx.fillStyle = c; ctx.fill(b.path); continue; }
     const px = showLw ? (b.lw <= 25 ? 1 : Math.min(5, b.lw/25)) : 1;
     ctx.strokeStyle = c;

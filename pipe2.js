@@ -330,7 +330,7 @@ function ppPlanSVG(X, Y, k){
     // đường tâm CL: đỏ nét gạch chấm như CAD
     const e0 = Math.min(D.base, D.base + D.pos[0]/1000), e1 = Math.max(D.base + D.end/1000, D.base + D.pos[D.N]/1000);
     const L0 = W(e0 - 3/k), L1 = W(e1 + 3/k);
-    s += `<line x1="${f2(L0[0])}" y1="${f2(L0[1])}" x2="${f2(L1[0])}" y2="${f2(L1[1])}" stroke="#d81b1b" stroke-width="0.25" stroke-dasharray="7 1.2 1.2 1.2"/>`;
+    s += `<line x1="${f2(L0[0])}" y1="${f2(L0[1])}" x2="${f2(L1[0])}" y2="${f2(L1[1])}" stroke="${DEVSET.clColRep && DEVSET.clCol ? DEVSET.clCol : "#d81b1b"}" stroke-width="0.25" stroke-dasharray="7 1.2 1.2 1.2"/>`;
     const lt = W(e1 + 4/k); s += `<text x="${f2(lt[0])}" y="${f2(lt[1] + 0.7)}" font-family="Arial" font-size="${f2(fs)}" fill="#d81b1b">CL</text>`;
     // kích thước
     const base = R*k + 7, rowY = [base, base + 6.5*NK, base + 13*NK], tolA = D.tol.abs;

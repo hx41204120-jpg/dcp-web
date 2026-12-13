@@ -764,7 +764,7 @@ function gridInit(){
     if(!sx.length || !sy.length){ log("Nhập khoảng cách trục X và Y (mm), ví dụ 3x6000 hoặc 6000,7500,6000."); return; }
     const k3d = DEVSET.kmode === "k3d", name = `Khung ${k3d?"K3D":"K2D"} ${axisName(GRID.lx,0)}-${axisName(GRID.lx,sx.length)} x ${axisName(GRID.ly,0)}-${axisName(GRID.ly,sy.length)}`;
     // khung lưới app tạo luôn là mm – chỉ nhớ cho file này (trước đây đặt cố định mm cho mọi bản vẽ → DXF vẽ theo m mở sau bị lệch ×1000)
-    { const m = dwgUnitMap(); m[name] = 0.001; try{ localStorage.setItem("ts16_unitByFile", JSON.stringify(m)); }catch(e){} }
+    { const m = dwgUnitMap(); m[name] = 0.001; m[name + ".dxf"] = 0.001; try{ localStorage.setItem("ts16_unitByFile", JSON.stringify(m)); }catch(e){} }
     await loadDrawingText(name, buildGridDXF(k3d), false);
     log(`Đã tạo ${name}: ${gridInfoText()}`); renderTable(); if(pts.length) showLast(pts[pts.length-1]);
     // tạo xong → vào thẳng màn hình đo

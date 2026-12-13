@@ -94,6 +94,8 @@ function zThemeIcon(){ const b = $("zMap"); if(!b) return; const t = themeNow();
   b.title = b.ariaLabel = `Giao diện: ${nm} – chạm để đổi Ngoài trời / Sáng / Tối`; b.setAttribute("aria-label", b.title); }
 function themePick(){ mpick({title:"Giao diện", value: themeNow(), items: THEMES.map(([v, l])=>({val:v, label:l})), onPick: themeSet}); }
 const LABELS = [["id", "Tên điểm"], ["idh", "Tên + cao độ"], ["none", "Ẩn (ẩn luôn mốc K)"]];
+// màu đường tâm (center line): "" = theo file (đỏ)
+const CL_COLS = [["", "Theo file (đỏ)"], ["#ff3b30", "Đỏ tươi"], ["#f5c400", "Vàng"], ["#22c55e", "Xanh lá"], ["#06b6d4", "Xanh ngọc"], ["#3b82f6", "Xanh dương"], ["#a855f7", "Tím"], ["#f97316", "Cam"], ["#ec4899", "Hồng"], ["#ffffff", "Trắng"]];
 function dwgUnitVal(){ const m = DWG.name && typeof dwgUnitMap === "function" ? dwgUnitMap()[DWG.name] : null; return m ? String(m) : (DWG.unitMode || "auto"); }
 function mapSetPage(){
   lpOpen({ title: "Cài đặt hiển thị", sub: "Màn hình đo", html: ()=>{
@@ -102,6 +104,8 @@ function mapSetPage(){
         lpRow("dwgOpen", "Bản vẽ", LP_CH, DWG.loaded ? esc(DWG.name) : "chưa mở – chạm để mở DXF / DWG"),
         lpRow("dwgShow", "Hiện bản vẽ", LP_CB(chkOn("dwgShowToggle"))),
         lpRow("dwgUnit", "Đơn vị bản vẽ", LP_V(({auto: "Tự nhận", "0.001": "mm", "0.01": "cm", "1": "m"})[dwgUnitVal()] || "Tự nhận"), DWG.loaded ? "đang hiểu là " + esc(DWG.unitName || "") : ""),
+        lpRow("clCol", "Màu đường tâm (center line)", `<span class="pdv"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid #888;background:${DEVSET.clCol || "#d32f2f"}"></span>${esc((CL_COLS.find(c=>c[0] === (DEVSET.clCol || "")) || ["", "Theo file"])[1])} ▸</span>`),
+        lpRow("clColRep", "Dùng màu đường tâm cho báo cáo", LP_CB(!!DEVSET.clColRep), "tắt = báo cáo giữ đỏ"),
         lpRow("cadCol", "Màu gốc của bản vẽ", LP_CB(!chkOn("cadMono")), "tắt = vẽ một màu"),
         lpRow("cadLw", "Độ dày nét theo file", LP_CB(chkOn("cadLw"))),
         lpRow("theme", "Giao diện", LP_V(th)),
@@ -126,7 +130,9 @@ function mapSetPage(){
   }, act: k=>{
     if(k.startsWith("tol:")){ const t = k.slice(4); tolSet(t, !tolGet(t)); lpRefresh(); return; }
     ({ dwgOpen: ()=>{ lpClose(); $("btnDwgOpen").click(); }, dwgShow: ()=>{ chkToggle("dwgShowToggle"); lpRefresh(); },
-       cadCol: ()=>{ chkToggle("cadMono"); lpRefresh(); }, cadLw: ()=>{ chkToggle("cadLw"); lpRefresh(); },
+       cadCol: ()=>{ chkToggle("cadMono"); lpRefresh(); },
+       clCol: ()=>mpick({title: "Màu đường tâm", value: DEVSET.clCol || "", items: CL_COLS.map(([v, n])=>({val: v, label: n, ic: `<span style="display:inline-block;width:22px;height:22px;border-radius:5px;border:1px solid #888;background:${v || "#d32f2f"}"></span>`})), onPick: v=>{ DEVSET.clCol = v; devSave(); draw(); try{ if(typeof v3Draw === "function") v3Draw(); }catch(e){} lpRefresh(); }}),
+       clColRep: ()=>{ DEVSET.clColRep = !DEVSET.clColRep; devSave(); lpRefresh(); }, cadLw: ()=>{ chkToggle("cadLw"); lpRefresh(); },
        dwgUnit: ()=>{ const sel = $("dwgUnit"); sel.value = dwgUnitVal(); mpick({title: "Đơn vị bản vẽ" + (DWG.loaded ? " – " + DWG.name : ""), value: sel.value, items: [...sel.options].map(o=>({val: o.value, label: o.textContent})), onPick: v=>{ sel.value = v; sel.dispatchEvent(new Event("change")); lpRefresh(); }}); }, flnm: ()=>{ flNmSet(!flNmOn()); lpRefresh(); }, plfill: ()=>{ plFillSet(!plFillOn()); lpRefresh(); }, theme: themePick, outk: ()=>fpOutdoor(),
        labels: ()=>mpick({title:"Tên điểm trên bản vẽ", value: $("labels").value, items: LABELS.map(([v, l])=>({val:v, label:l})),
          onPick: v=>{ const el = $("labels"); if(v === "none" && el.value !== "none") el.dataset.prev = el.value; el.value = v; try{ localStorage.setItem("ts16_labels", v); }catch(e){} draw(); if(typeof namesUi === "function") namesUi(); if(typeof tolRender === "function") tolRender(); lpRefresh(); } }),
