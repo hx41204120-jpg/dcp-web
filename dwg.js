@@ -919,14 +919,16 @@ function dwgExtents(){ return DWG.loaded ? DWG.ext : null; }
 /* ---------- Chọn điểm trên bản vẽ ---------- */
 let pickNoPts = false;
 const SNAP = { on:true, end:true, cen:true, mid:true, int:true, pts:true, R:14, axes:true };
-const SNAP_NAME = {axis:"Giao trục", end:"Đỉnh", cen:"Tâm", mid:"Trung điểm", int:"Giao điểm", pts:"Điểm đo"};
+const SNAP_NAME = {axis:"Giao trục", end:"Đỉnh", cen:"Tâm", mid:"Trung điểm", int:"Giao điểm", pts:"Điểm đo", tk:"Điểm TK offset"};
 function snapAt(px,py,touch){
   const [x,y] = toWorld(px,py);
   if(!SNAP.on) return {x, y, snap:false};
   // 1.56.1: điểm đo nằm sát giao trục / node vẫn bắt được (Dim, đo khoảng cách…): điểm đo GẦN chỗ chạm hơn giao trục thì lấy điểm đo
   let PT = null;
   if(SNAP.pts && !pickNoPts){ const Rp = touch ? 40 : 22; let b = Rp*Rp;
-    pts.forEach(p=>{ if(typeof flVisible === "function" && !flVisible(p)) return; const q = disp(p), [sx, sy] = toPx(q.x, q.y), d = (sx-px)*(sx-px)+(sy-py)*(sy-py); if(d < b){ b = d; PT = {x:q.x, y:q.y, snap:true, kind:"pts", d2:d}; } }); }
+    pts.forEach(p=>{ if(typeof flVisible === "function" && !flVisible(p)) return; const q = disp(p), [sx, sy] = toPx(q.x, q.y), d = (sx-px)*(sx-px)+(sy-py)*(sy-py); if(d < b){ b = d; PT = {x:q.x, y:q.y, snap:true, kind:"pts", d2:d}; }
+      // 1.56.2: điểm thiết kế đã offset (chấm trắng – chân vuông góc) cũng bắt được để Dim kích thước thực tế
+      if(p.doff && (p.doff.x || p.doff.y)){ const dv = deviation(p); if(dv && isFinite(dv.tx)){ const [tx, ty] = toPx(dv.tx, dv.ty), e = (tx-px)*(tx-px)+(ty-py)*(ty-py); if(e < b){ b = e; PT = {x:dv.tx, y:dv.ty, snap:true, kind:"tk", d2:e}; } } } }); }
   const better = h=>{ if(!PT || !h) return h; const [sx, sy] = toPx(h.x, h.y), d = (sx-px)*(sx-px)+(sy-py)*(sy-py); return PT.d2 <= d ? PT : h; };
   // 0) node hình thang / đầu & mối nối ống đã vẽ (Bản vẽ › Vẽ hình thang / Vẽ ống)
   if(typeof plSnapPts === "function"){ const c = plSnapPts().concat(typeof clSnapPts === "function" ? clSnapPts() : [], typeof dpSnapPts === "function" ? dpSnapPts() : []); if(c.length){ const Ra = touch ? 50 : 26; let b = Ra*Ra, h = null;
@@ -967,7 +969,7 @@ function snapAt(px,py,touch){
       }
     }
   }
-  return hit || {x, y, snap:false};
+  return better(hit) || PT || {x, y, snap:false};
 }
 function startPick(cb, msg, noPts){
   pickNoPts = !!noPts; pickCb = cb; cv.style.cursor = "crosshair"; document.body.classList.add("picking");
