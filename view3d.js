@@ -48,7 +48,7 @@ function v3Draw(){
   const dpr = window.devicePixelRatio || 1, w = W0.clientWidth, h = W0.clientHeight;
   if(cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){ cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; }
   const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const dark = /^(dark|gold)$/.test(themeNow());
+  const dark = themeNow() === "dark";
   c.fillStyle = dark ? "#11161b" : "#f7f9fb"; c.fillRect(0, 0, w, h);
   const {P, z0} = v3Data(), S = DWG.loaded ? (DWG.segs || []) : [];
   // khung bao để canh giữa

@@ -177,10 +177,10 @@ function pvmTl(on){ const p = $("pvmTl"), b = $("pvmTol"); if(!p) return; p.hidd
   p.innerHTML = `<b>Hiện trên báo cáo</b>` + TOL_ITEMS.map(([k, n, sub])=>`<label><input type="checkbox" data-tk="${k}"${tolGet(k) ? " checked" : ""}><span>${n}<small>${esc(sub())}</small></span></label>`).join("")
     + `<label><input type="checkbox" data-rk="showRaw"${REP.showRaw !== false ? " checked" : ""}><span>Toạ độ máy bắn<small>cột E, N, H của máy trong bảng · trạm máy ở trang cột</small></span></label>`
     + `<label><input type="checkbox" data-rk="fullDwg"${REP.fullDwg ? " checked" : ""}><span>Toàn bộ bản vẽ<small>tắt = khung ôm vùng kết quả bắn (+ tên trục gần đó)</small></span></label>`;
-  const r = b.getBoundingClientRect(), q = $("pv").getBoundingClientRect(); p.style.top = Math.max(8, Math.min(r.top - q.top, q.height - p.offsetHeight - 8)) + "px"; }
+  const r = b.getBoundingClientRect(), q = (p.offsetParent || $("pv")).getBoundingClientRect(); p.style.top = Math.max(8, Math.min(r.top - q.top, q.height - p.offsetHeight - 8)) + "px"; }
 // nút cỡ chữ số & mũi tên độ lệch (dưới ✋): bảng nổi Mũi tên −/+ · Cỡ chữ số −/+ (như mục Bản vẽ trên giấy), xem ngay trên trang
 function pvmK(on){ const p = $("pvmK"), b = $("pvmTx"); if(!p) return; p.hidden = !on; if(b) b.setAttribute("aria-pressed", String(!!on));
-  if(on){ $("pvmKmk").textContent = repMK().toFixed(1); $("pvmKnk").textContent = repNK().toFixed(1); const r = b.getBoundingClientRect(), q = $("pv").getBoundingClientRect(); p.style.top = Math.max(8, r.top - q.top) + "px"; } }
+  if(on){ $("pvmKmk").textContent = repMK().toFixed(1); $("pvmKnk").textContent = repNK().toFixed(1); const r = b.getBoundingClientRect(), q = (p.offsetParent || $("pv")).getBoundingClientRect(); p.style.top = Math.max(8, r.top - q.top) + "px"; } }
 // (1.51.0 – không dùng nút nữa) Chỉnh chữ: bật = chạm vào ô form / chữ / số là mở hộp sửa (tắt ✋ kéo nhãn)
 function pvmTx(on){ if(typeof PV === "undefined") return; PV.txMode = !!on; if(on){ pvmEdit(false); if(PV.sel && typeof pvSelect === "function") pvSelect(null); }
   const b = $("pvmTx"); if(b) b.setAttribute("aria-pressed", String(!!on)); $("pv").classList.toggle("pvm-tx", !!on); pvmStat(); if(on) toast("Chỉnh chữ: chạm vào ô / chữ / số cần sửa – kéo để cuộn trang", 2500); }
