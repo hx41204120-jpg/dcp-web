@@ -27,11 +27,16 @@ function dpDev(p, q){
 }
 
 // ---- vẽ ----
+// 1.57.6: điểm TK đã có điểm đo khớp → không vẽ tên / vòng bán kính (đỡ rối, độ lệch đã hiện ở điểm đo)
+function dpUsed(){ const S = new Set(); if(!DPT.list.length) return S;
+  pts.forEach(p=>{ try{ const dv = deviation(p), m = dv && /điểm TK (\S+)/.exec(dv.type || ""); if(m) S.add(m[1]); }catch(e){} }); return S; }
 function dpDraw2D(){
   if(!DPT.list.length) return;
   const nn = typeof plNoNames === "function" && plNoNames(), R = (+DPT.R || 150)/1000*view.s;
   ctx.save(); ctx.strokeStyle = "#0e7490"; ctx.fillStyle = "#0e7490"; ctx.lineWidth = 1.6; ctx.font = "bold 12px " + css("--sans");
+  const used = dpUsed();
   DPT.list.forEach(d=>{ const [x, y] = toPx(d.x, d.y);
+    if(used.has(String(d.id))){ ctx.globalAlpha = 0.5; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 5, y - 5); ctx.lineTo(x + 5, y + 5); ctx.moveTo(x - 5, y + 5); ctx.lineTo(x + 5, y - 5); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 1.6; return; }
     ctx.setLineDash([3, 3]); ctx.globalAlpha = 0.45; if(R > 6){ ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI*2); ctx.stroke(); } ctx.globalAlpha = 1; ctx.setLineDash([]);
     ctx.beginPath(); ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x - 7, y + 7); ctx.lineTo(x + 7, y - 7); ctx.stroke();
     ctx.beginPath(); ctx.rect(x - 3, y - 3, 6, 6); ctx.stroke();
@@ -40,8 +45,8 @@ function dpDraw2D(){
 }
 function dpDraw3D(c, pr, z0){ if(!DPT.list.length) return; c.strokeStyle = "#0e7490"; c.lineWidth = 1.6; c.setLineDash([]);
   DPT.list.forEach(d=>{ const z = d.z != null && d.z !== "" && isFinite(+d.z) ? +d.z : z0, [x, y] = pr(d.x, d.y, z); c.beginPath(); c.moveTo(x - 6, y - 6); c.lineTo(x + 6, y + 6); c.moveTo(x - 6, y + 6); c.lineTo(x + 6, y - 6); c.stroke(); }); }
-function dpReportSVG(X, Y){ if(!DPT.list.length) return ""; let s = "";
-  DPT.list.forEach(d=>{ const x = +X(d.x), y = +Y(d.y); s += `<path d="M${x - 1.2} ${y - 1.2}L${x + 1.2} ${y + 1.2}M${x - 1.2} ${y + 1.2}L${x + 1.2} ${y - 1.2}" fill="none" stroke="#0e7490" stroke-width="0.3"/><text x="${x + 1.6}" y="${y - 1.2}" font-size="2.4" fill="#0e7490" font-family="Arial">${esc(d.id)}</text>`; });
+function dpReportSVG(X, Y){ if(!DPT.list.length) return ""; let s = ""; const used = dpUsed();
+  DPT.list.forEach(d=>{ if(used.has(String(d.id))) return; const x = +X(d.x), y = +Y(d.y); s += `<path d="M${x - 1.2} ${y - 1.2}L${x + 1.2} ${y + 1.2}M${x - 1.2} ${y + 1.2}L${x + 1.2} ${y - 1.2}" fill="none" stroke="#0e7490" stroke-width="0.3"/><text x="${x + 1.6}" y="${y - 1.2}" font-size="2.4" fill="#0e7490" font-family="Arial">${esc(d.id)}</text>`; });
   return s; }
 
 // ---- trang quản lý ----

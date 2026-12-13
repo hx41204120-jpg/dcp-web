@@ -66,8 +66,18 @@ function asBuiltCalc(){
   // chỉ có 1 hàng / 1 cột đủ điểm: đặt chuỗi về phía mép gần nó (cột bên phải → chuỗi bên phải)
   if(rT >= 0) hChain(rT, rT === rB && rT < (rows.length-1)/2 ? "bottom" : "top");
   if(rB >= 0 && rB !== rT) hChain(rB, "bottom");
-  if(cL >= 0) vChain(cL, cL === cR && cL > (cols.length-1)/2 ? "right" : "left");
-  if(cR >= 0 && cR !== cL) vChain(cR, "right");
+  // 1.57.6: chuỗi dọc 2 bên lấy ĐIỂM NGOÀI CÙNG CỦA TỪNG HÀNG (đầu thanh biên trên / giữa / dưới có thể khác cột – vd mối nối so le)
+  //   → đủ từng khoang Y + tổng như mẫu BestFit; lưới đều thì trùng với cột biên như cũ
+  const vEnd = side=>{ const list = rows.map((_,r)=>{ const cs = cols.map((_,c)=>gy(c,r)); if(side === "right") cs.reverse(); return cs.find(Boolean) || null; }).filter(Boolean);
+    if(list.length < 2) return false;
+    const spans = []; for(let i=1;i<list.length;i++) spans.push(seg(list[i-1], list[i], "y"));
+    out.chains.push({side, dir:"v", spans, total: list.length > 2 ? seg(list[0], list[list.length-1], "y") : null}); return true; };
+  const cnt = c => nIn(r=>gy(c,r), rows.length), ends = side=>rows.filter((_,r)=>cols.some((_,c)=>gy(c,r))).length;
+  if(cL >= 0 && cR !== cL){
+    if(ends() > cnt(cL)) vEnd("left"); else vChain(cL, "left");
+    if(ends() > cnt(cR)) vEnd("right"); else vChain(cR, "right");
+  } else if(cL >= 0) vChain(cL, cL > (cols.length-1)/2 ? "right" : "left");
+  else if(cols.length >= 2) { vEnd("left"); vEnd("right"); }
   // đường chéo: mặc định nối 4 mốc K (định vị 4 Point, sắp theo vòng quanh tâm → chéo 1-3, 2-4); chưa đủ 4 K → 4 góc lưới
   //   DEVSET.diagMode: "k" (4 mốc K) | "grid" (4 góc lưới) | "none"; DEVSET.diagX: đường chéo tuỳ chọn [[tên A, tên B], …]
   if(DEVSET.diagOn !== false){

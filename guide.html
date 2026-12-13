@@ -66,7 +66,7 @@ img.shot{width:100%;border:1px solid var(--line);border-radius:4px}
     <div><b>11</b>Báo cáo, Job, Hoàn tác, điện thoại</div>
     <div><b>12</b>Quy trình hiện trường và lỗi thường gặp</div>
   </div>
-  <div class="meta">Áp dụng cho Dimensional Control Pro 1.57.5 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
+  <div class="meta">Áp dụng cho Dimensional Control Pro 1.57.6 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
 </section>
 
 <!-- ============ 1. TỔNG QUAN ============ -->
@@ -515,6 +515,7 @@ Một dòng điển hình: <code>*110001+0000000000P-0147 81..00+000000051241825
 <section>
 <h2>Mới ở bản 1.37</h2>
 <ul>
+<li><b>1.57.6:</b> Kích thước theo trục Y (chuỗi dọc 2 bên): lấy điểm ngoài cùng của từng hàng (thanh trên / giữa / dưới) → đủ từng khoang + tổng (vd 2005/+20 [1985] · 1471/−4 [1475] · 3476/+16 [3460]) kể cả khi đầu thanh giữa so le với thanh trên/dưới. Điểm thiết kế đã có điểm đo khớp: chỉ còn dấu × nhỏ, không hiện tên / vòng tròn (màn đo và báo cáo đỡ rối).</li>
 <li><b>1.57.5:</b> Báo cáo PDF: sửa lỗi có Điểm thiết kế thì trang mặt bằng hiện mảng đen lớn và tên điểm thiết kế lệch ra mép trang.</li>
 <li><b>1.57.4:</b> Offset điểm (đổi cách tính): offset nay <b>dời điểm đo</b> – gương bắn lùi vào trong 100 thì chọn <i>Ra ngoài 100</i>, app đưa điểm về đúng vị trí cấu kiện rồi tính ΔX, ΔY và chuỗi kích thước (trước đây offset dời vị trí thiết kế nên ra ngược chiều). Điểm kiểm tra không nằm trên giao trục (mối nối, đầu dầm…): nạp <b>Điểm thiết kế</b> (CSV tên,X,Y mm) để có đủ ΔX, ΔY và kích thước.</li>
 <li><b>1.57.3:</b> Offset thiết kế: điểm bắn cách giao trục đúng bằng khoảng offset (vd đầu dầm lùi 300) nay nhận đúng giao trục → có đủ ΔX, ΔY và vào chuỗi kích thước (trước đây điểm xa giao trục &gt; 100 mm bị tính kiểu vuông góc 1 trục, chỉ có ΔY, không dim được).</li>
