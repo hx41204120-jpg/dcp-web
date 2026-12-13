@@ -16,6 +16,34 @@
 :root[data-theme=outdoor]{--bg:#ffffff; --panel:#ffffff; --fg:#000000; --muted:#30373e; --line:#6f7a85; --grid:#ffffff; --grid-major:#c9d0d7; --accent:#0033a0; --on-accent:#ffffff; --pt:#0033a0; --ok:#006b1b; --bad:#b00000; --dwg:#1c3d6b; --k2d:#b00000; --warn:#6e3b00; --warnbg:#ffecb8; --plot:#ffffff; --rail:#f0f0f0; --chip:#e6e6e6; --dpg:#006b1b; --dpb:#0033a0; --dpp:#6a00a8; color-scheme:light;}
 :root[data-theme=dark]{--bg:#0f1419; --panel:#171e26; --fg:#e6edf3; --muted:#9aa7b4; --line:#2c3845; --grid:#18212a; --grid-major:#253140; --accent:#f5c542; --on-accent:#14120a; --pt:#4fa3f7; --ok:#4fd17e; --bad:#ff6b5e; --dwg:#7fa9dc; --k2d:#ff5c5c; --warn:#ffb340; --warnbg:#3a2c12; --plot:#0b1015; --rail:#131a21; --chip:#1f2832; --dpg:#3fcf6e; --dpb:#7dbbf8; --dpp:#c77dff; color-scheme:dark;}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1419; --panel:#171e26; --fg:#e6edf3; --muted:#9aa7b4; --line:#2c3845; --grid:#18212a; --grid-major:#253140; --accent:#f5c542; --on-accent:#14120a; --pt:#4fa3f7; --ok:#4fd17e; --bad:#ff6b5e; --dwg:#7fa9dc; --k2d:#ff5c5c; --warn:#ffb340; --warnbg:#3a2c12; --plot:#0b1015; --rail:#131a21; --chip:#1f2832; --dpg:#3fcf6e; --dpb:#7dbbf8; --dpp:#c77dff; color-scheme:dark;}}
+/* 1.59.0 – thử giao diện mới cho máy tính: "site" = Công trường sáng (kiểu 4), "gold" = Graphite Gold (kiểu 5) */
+:root[data-theme=site]{--bg:#e4ebf3; --panel:#ffffff; --fg:#0d1b2a; --muted:#46566a; --line:#c3cfdc; --grid:#f4f7fb; --grid-major:#d5dfea; --accent:#0b4ea2; --on-accent:#ffffff; --pt:#0b4ea2; --ok:#12823f; --bad:#d11a2a; --dwg:#1c3d6b; --k2d:#d11a2a; --warn:#8a5a00; --warnbg:#fff1c2; --plot:#ffffff; --rail:#f6f9fc; --chip:#eaf0f7; --dpg:#12823f; --dpb:#0b4ea2; --dpp:#6a00a8; --hl:#f5b800; color-scheme:light;}
+:root[data-theme=gold]{--bg:#0f1114; --panel:#1b1e23; --fg:#f5f1e6; --muted:#b5ab92; --line:#3a3629; --grid:#16181c; --grid-major:#25231c; --accent:#d4af37; --on-accent:#1c1606; --pt:#e8c766; --ok:#4fd17e; --bad:#ff5c5c; --dwg:#c9b37a; --k2d:#ff5c5c; --warn:#e8c766; --warnbg:#3a2f10; --plot:#121417; --rail:#15171b; --chip:#25282e; --dpg:#4fd17e; --dpb:#e8c766; --dpp:#c77dff; --hl:#d4af37; color-scheme:dark;}
+/* trang trí chỉ cho máy tính (điện thoại giữ giao diện cũ) */
+:root[data-theme=site] body:not(.mob-ui) header{background:linear-gradient(180deg,#ffffff,#eef3f9);border-bottom:2px solid #0b4ea2;box-shadow:0 2px 10px rgba(11,78,162,.12)}
+:root[data-theme=site] body:not(.mob-ui) header h1{color:#0b4ea2;font-weight:800;letter-spacing:.04em}
+:root[data-theme=site] body:not(.mob-ui) .rail{background:linear-gradient(180deg,#ffffff,#eef3f9);border-right:1px solid #c3cfdc}
+:root[data-theme=site] body:not(.mob-ui) .tile{color:#22344a;border-radius:12px}
+:root[data-theme=site] body:not(.mob-ui) .tile svg{stroke:#0b4ea2}
+:root[data-theme=site] body:not(.mob-ui) .tile:hover{background:#e3edf9}
+:root[data-theme=site] body:not(.mob-ui) .chip{border-radius:14px;border:1px solid #c3cfdc;background:#fff;font-weight:600}
+:root[data-theme=site] body:not(.mob-ui) .chip.on{border-color:#12823f;background:#e3f5ea}
+:root[data-theme=site] body:not(.mob-ui) aside{background:#f4f7fb}
+:root[data-theme=site] body:not(.mob-ui) .last{border-radius:14px;border:1px solid #c3cfdc;border-left:5px solid #0b4ea2;box-shadow:0 6px 18px rgba(13,27,42,.12)}
+:root[data-theme=site] body:not(.mob-ui) #btnMeas{background:linear-gradient(180deg,#ffcc00,#f59e0b);border:0;color:#1a1200;font-weight:800;border-radius:14px;box-shadow:0 6px 16px rgba(245,158,11,.4)}
+:root[data-theme=site] body:not(.mob-ui) button.primary:not(#btnMeas){border-radius:10px}
+:root[data-theme=gold] body:not(.mob-ui) header{background:linear-gradient(180deg,#22252b,#17191d);border-bottom:1px solid #d4af3766;box-shadow:0 2px 14px rgba(0,0,0,.5)}
+:root[data-theme=gold] body:not(.mob-ui) header h1{font-family:Georgia,"Times New Roman",serif;color:#d4af37;letter-spacing:.08em;font-weight:700}
+:root[data-theme=gold] body:not(.mob-ui) .rail{background:linear-gradient(180deg,#1b1e23,#121417);border-right:1px solid #d4af3740}
+:root[data-theme=gold] body:not(.mob-ui) .tile{color:#cfc5ab;border-radius:10px}
+:root[data-theme=gold] body:not(.mob-ui) .tile svg{stroke:#d4af37}
+:root[data-theme=gold] body:not(.mob-ui) .tile:hover{background:#d4af3718}
+:root[data-theme=gold] body:not(.mob-ui) .chip{border:1px solid #d4af3755;background:#1f2227;border-radius:10px}
+:root[data-theme=gold] body:not(.mob-ui) .chip.on{border-color:#4fd17e;background:#173022}
+:root[data-theme=gold] body:not(.mob-ui) aside{background:linear-gradient(180deg,#1b1e23,#141619);border-left:1px solid #d4af3740}
+:root[data-theme=gold] body:not(.mob-ui) .last{border-radius:12px;border:1px solid #d4af3766;border-left:4px solid #d4af37;background:linear-gradient(160deg,#23262c,#181a1e);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+:root[data-theme=gold] body:not(.mob-ui) #btnMeas{background:radial-gradient(circle at 35% 30%,#fbe7a1,#d4af37 55%,#8a6d1d);border:0;color:#1c1606;font-weight:800;border-radius:12px;box-shadow:0 0 18px rgba(212,175,55,.35)}
+:root[data-theme=gold] body:not(.mob-ui) button,:root[data-theme=gold] body:not(.mob-ui) select,:root[data-theme=gold] body:not(.mob-ui) input{border-color:#3a3629}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
@@ -761,7 +789,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.58.1</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.59.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -1236,7 +1264,7 @@ const OUTK = {lw:1.8, fs:1.2}; try{ Object.assign(OUTK, JSON.parse(localStorage.
 function outkSave(){ try{ localStorage.setItem("ts16_outk", JSON.stringify(OUTK)); }catch(e){} }
 function applyTheme(){ if(CSSC) CSSC.clear(); const o = themeNow() === "outdoor"; UIK.lw = o ? (+OUTK.lw || 1.8) : 1; UIK.fs = o ? (+OUTK.fs || 1.2) : 1;
   document.documentElement.style.setProperty("--olw", String((+OUTK.lw || 1.8)/1.8));
-  const b = $("railTheme"); if(b){ const n = {light:"Sáng", outdoor:"Ngoài trời", dark:"Tối"}[themeNow()]; b.querySelector("span").textContent = n; b.title = "Giao diện: " + n + " — bấm để đổi (Sáng → Ngoài trời → Tối)"; } }
+  const b = $("railTheme"); if(b){ const n = {light:"Sáng", outdoor:"Ngoài trời", dark:"Tối", site:"Công trường", gold:"Graphite"}[themeNow()] || "Sáng"; b.querySelector("span").textContent = n; b.title = "Giao diện: " + n + " — bấm để đổi (Sáng → Ngoài trời → Tối → Công trường sáng → Graphite Gold)"; } }
 applyTheme();
 let pts = [];                 // {id,E,N,H,t}
 let view = {cx:0, cy:0, s:50}; // tâm (E,N) và tỉ lệ px/m
@@ -2106,7 +2134,7 @@ $("chipOff").onclick = ()=>{ $("btnMemPanel").click(); setTimeout(()=>{ const el
 $("chipTol").onclick = e=>{ e.stopPropagation(); openMenu(); setTimeout(()=>{ const el = $("devTol"); if(el){ el.scrollIntoView({block:"center"}); el.focus(); } }, 0); };
 $("railPick").onclick = ()=>{ if(typeof pickDelete === "function") pickDelete(); };
 $("railTheme").onclick = ()=>{
-  const t = {light:"outdoor", outdoor:"dark", dark:"light"}[themeNow()]; document.documentElement.dataset.theme = t; applyTheme();
+  const t = (typeof isPhoneUI === "function" && isPhoneUI()) ? ({light:"outdoor", outdoor:"dark", dark:"light"}[themeNow()] || "light") : ({light:"outdoor", outdoor:"dark", dark:"site", site:"gold", gold:"light"}[themeNow()] || "light"); document.documentElement.dataset.theme = t; applyTheme();
   try{ localStorage.setItem("ts16_theme", t); }catch(e){}
   draw(); if(pts.length) showLast(pts[pts.length-1]);
 };
