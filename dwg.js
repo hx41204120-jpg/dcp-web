@@ -827,18 +827,18 @@ function lbxHit(b){ for(const o of LBX.near(b)) if(b.x < o.x + o.w && b.x + b.w 
    Thử lần lượt: cạnh đầu mũi (2 bên) → giữa thân → gốc mũi → lùi ra xa thêm một nấc; vị trí nào không đè nhãn khác thì lấy, không thì lấy chỗ đè ít nhất.
    Toạ độ kiểu màn hình (y hướng xuống); s = hướng mũi tên (+1 phải / lên), w = rộng chữ, fh = cao chữ, u = đơn vị khe hở, pad = phần mây lồi ra */
 function devNumCands(axis, x, y, s, L, w, fh, u, pad, near){
-  // 1.57.7: số độ lệch đặt ở ĐẦU MŨI TÊN (giống mẫu BestFit): cạnh đầu mũi → vượt qua đầu mũi → lùi ra 1 nấc; chỉ khi vướng hết mới về giữa thân
-  const c = [];
+  // 1.57.8: số độ lệch SÁT ĐẦU MŨI TÊN (mẫu BestFit): canh giữa theo đầu mũi, cách mép đầu mũi 1 khe nhỏ; vướng → vượt qua đầu mũi → lùi 1 nấc → giữa thân
+  const c = [], h = L*ARW_HEAD, hw = h*Math.tan(ARW_WR) + 1.2*u;       // nửa bề rộng đầu mũi + khe
   if(axis === "x"){
-    const tipL = s > 0 ? x + L - w : x - L, up = k=>y - fh*0.24 - 5*u - pad - k*(fh + 3*u), dn = k=>y + fh*0.8 + 5*u + pad + k*(fh + 3*u);
-    c.push([tipL, up(0)], [tipL, dn(0)], [s > 0 ? x + L + 3*u + pad : x - L - 3*u - pad - w, y + fh*0.35]);
-    c.push([tipL, up(1)], [tipL, dn(1)]);
-    const mid = s > 0 ? x + L*0.55 - w : x - L*0.55; c.push([mid, up(0)], [mid, dn(0)]);
+    const tipC = s > 0 ? x + L - h*0.5 - w/2 : x - L + h*0.5 - w/2, up = k=>y - hw - fh*0.12 - pad - k*(fh + 2*u), dn = k=>y + hw + fh*0.78 + pad + k*(fh + 2*u);
+    c.push([tipC, up(0)], [tipC, dn(0)], [s > 0 ? x + L + 1.5*u + pad : x - L - 1.5*u - pad - w, y + fh*0.35]);
+    c.push([tipC, up(1)], [tipC, dn(1)]);
+    const mid = s > 0 ? x + L*0.45 - w/2 : x - L*0.45 - w/2; c.push([mid, up(0)], [mid, dn(0)]);
   } else {
-    const byT = s > 0 ? y - L + fh*0.8 : y + L, rt = k=>x + 6.5*u + pad + k*(w + 4*u), lf = k=>x - 6.5*u - pad - w - k*(w + 4*u);
-    c.push([rt(0), byT], [lf(0), byT], [x - w/2, s > 0 ? y - L - 3*u - pad : y + L + fh*0.9 + 3*u + pad]);
+    const byT = s > 0 ? y - L + h*0.5 + fh*0.35 : y + L - h*0.5 + fh*0.35, rt = k=>x + hw + pad + k*(w + 3*u), lf = k=>x - hw - pad - w - k*(w + 3*u);
+    c.push([rt(0), byT], [lf(0), byT], [x - w/2, s > 0 ? y - L - 1.5*u - pad : y + L + fh*0.8 + 1.5*u + pad]);
     c.push([rt(1), byT], [lf(1), byT]);
-    const bm = y - s*L*0.55 + fh*0.35; c.push([rt(0), bm], [lf(0), bm]);
+    const bm = y - s*L*0.45 + fh*0.35; c.push([rt(0), bm], [lf(0), bm]);
   }
   return c;
 }
