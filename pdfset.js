@@ -175,7 +175,8 @@ function pvmEdit(on){
 // nút bật / tắt dung sai (dưới AA… cột phải xem trước PDF): cùng các mục của menu dung sai, áp ngay lên trang
 function pvmTl(on){ const p = $("pvmTl"), b = $("pvmTol"); if(!p) return; p.hidden = !on; if(b) b.setAttribute("aria-pressed", String(!!on)); if(!on) return;
   p.innerHTML = `<b>Hiện trên báo cáo</b>` + TOL_ITEMS.map(([k, n, sub])=>`<label><input type="checkbox" data-tk="${k}"${tolGet(k) ? " checked" : ""}><span>${n}<small>${esc(sub())}</small></span></label>`).join("")
-    + `<label><input type="checkbox" data-rk="showRaw"${REP.showRaw !== false ? " checked" : ""}><span>Toạ độ máy bắn<small>cột E, N, H của máy trong bảng · trạm máy ở trang cột</small></span></label>`;
+    + `<label><input type="checkbox" data-rk="showRaw"${REP.showRaw !== false ? " checked" : ""}><span>Toạ độ máy bắn<small>cột E, N, H của máy trong bảng · trạm máy ở trang cột</small></span></label>`
+    + `<label><input type="checkbox" data-rk="fullDwg"${REP.fullDwg ? " checked" : ""}><span>Toàn bộ bản vẽ<small>tắt = khung ôm vùng kết quả bắn (+ tên trục gần đó)</small></span></label>`;
   const r = b.getBoundingClientRect(), q = $("pv").getBoundingClientRect(); p.style.top = Math.max(8, Math.min(r.top - q.top, q.height - p.offsetHeight - 8)) + "px"; }
 // nút cỡ chữ số & mũi tên độ lệch (dưới ✋): bảng nổi Mũi tên −/+ · Cỡ chữ số −/+ (như mục Bản vẽ trên giấy), xem ngay trên trang
 function pvmK(on){ const p = $("pvmK"), b = $("pvmTx"); if(!p) return; p.hidden = !on; if(b) b.setAttribute("aria-pressed", String(!!on));

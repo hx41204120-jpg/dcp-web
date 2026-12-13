@@ -44,11 +44,34 @@ const f1 = v => v==null ? "" : (v>=0?"+":"") + v.toFixed(1);
 const today = () => new Date().toLocaleDateString("vi-VN");
 
 /* ---------- Bản vẽ SVG cho trang 1 ---------- */
+// vùng kết quả bắn (điểm đo + gốc thiết kế + ống + cột + chuỗi kích thước) + lề, mở thêm tới tên trục ngay sát ngoài; null = không có / đã gần bằng cả bản vẽ
+function repContentBox(rows){
+  const ex = dwgExtents(); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  const add = (x, y)=>{ if(!isFinite(x) || !isFinite(y)) return; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+  rows.forEach(r=>{ add(r.q.x, r.q.y); if(r.dv && isFinite(r.dv.tx)) add(r.dv.tx, r.dv.ty); });
+  if(typeof ppExtents === "function"){ const e = ppExtents(); if(e){ add(e.x0, e.y0); add(e.x1, e.y1); } }
+  if(typeof colPlanPts === "function") colPlanPts().forEach(([x, y])=>add(x, y));
+  if(typeof asBuiltExtents === "function"){ const e = asBuiltExtents(); if(e){ add(e.x0, e.y0); add(e.x1, e.y1); } }
+  if(!isFinite(x0) || !ex) return null;
+  const m = Math.max(1.5, 0.08*Math.max(x1 - x0, y1 - y0));
+  x0 -= m; x1 += m; y0 -= m; y1 += m;
+  // tên trục (≤3 ký tự, vd A, 12, B') ngay ngoài khung, thẳng hàng với vùng → kéo khung tới để còn đọc được trục
+  (DWG.texts || []).forEach(t=>{ const s = String(t.s || "").trim(); if(!s || s.length > 3 || !/^[A-Z0-9]+'?$/i.test(s)) return;
+    const inX = t.x >= x0 && t.x <= x1, inY = t.y >= y0 && t.y <= y1, G = 4;
+    if(inX && t.y < y0 && t.y > y0 - G) y0 = t.y - 0.8; if(inX && t.y > y1 && t.y < y1 + G) y1 = t.y + 0.8;
+    if(inY && t.x < x0 && t.x > x0 - G) x0 = t.x - 0.8; if(inY && t.x > x1 && t.x < x1 + G) x1 = t.x + 0.8; });
+  x0 = Math.max(x0, ex.x0); x1 = Math.min(x1, ex.x1); y0 = Math.max(y0, ex.y0); y1 = Math.min(y1, ex.y1);
+  if(x1 <= x0 || y1 <= y0) return null;
+  if((x1 - x0)*(y1 - y0) > 0.8*(ex.x1 - ex.x0)*(ex.y1 - ex.y0)) return null;          // gần như cả bản vẽ → giữ nguyên
+  return {x0, x1, y0, y1};
+}
 function planSVG(rows, Wmm, Hmm){
   rows = rows.filter(r=>!(r.dv && r.dv.ppMerged) && !r.p.col)          // điểm độ thẳng cột: thay bằng ô tóm tắt (colPlanSVG)          // điểm hông đã ghép vào điểm đỉnh cùng mặt cắt → vòng ΔZ đặt tại gốc mũi tên của điểm đỉnh
     .map(r=>r.dv && r.dv.ppZdh != null ? Object.assign({}, r, {dv: Object.assign({}, r.dv, {dh: r.dv.ppZdh, oz: r.dv.ppZoz, ok: r.dv.ok && !r.dv.ppZoz})}) : r);
   let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;
-  const ex = dwgExtents(); if(ex){ a=ex.x0; b=ex.x1; c=ex.y0; d=ex.y1; }
+  let ex = dwgExtents();
+  if(ex && !REP.fullDwg){ const cb = repContentBox(rows); if(cb) ex = cb; }      // 1.56.3: bản vẽ dài → khung ôm vùng kết quả bắn, không lấy cả bản vẽ
+  if(ex){ a=ex.x0; b=ex.x1; c=ex.y0; d=ex.y1; }
   rows.forEach(r=>{ a=Math.min(a,r.q.x); b=Math.max(b,r.q.x); c=Math.min(c,r.q.y); d=Math.max(d,r.q.y); });
   if(typeof colPlanPts === "function") colPlanPts().forEach(([x,y])=>{ a=Math.min(a,x); b=Math.max(b,x); c=Math.min(c,y); d=Math.max(d,y); });
   if(!isFinite(a)) return {svg:"", scale:0};
@@ -64,7 +87,7 @@ function planSVG(rows, Wmm, Hmm){
   rows.forEach(r=>{ px0=Math.min(px0,r.q.x); px1=Math.max(px1,r.q.x); py0=Math.min(py0,r.q.y); py1=Math.max(py1,r.q.y); });
   const box = k=>{ let L = Infinity, R = -Infinity, T = Infinity, B = -Infinity;      // T/B theo trục Y giấy (xuống dưới)
     const put = (x0, x1, y0, y1, ml, mr, mt, mb)=>{ L = Math.min(L, x0*k - ml); R = Math.max(R, x1*k + mr); T = Math.min(T, -y1*k - mt); B = Math.max(B, -y0*k + mb); };
-    if(ex) put(ex.x0, ex.x1, ex.y0, ex.y1, 2, 2, 2, 2);
+    if(ex) put(ex.x0, ex.x1, ex.y0, ex.y1, 2, 2, 2, 2);   // ex: cả bản vẽ hoặc vùng kết quả (repContentBox)
     if(isFinite(px0)) put(px0, px1, py0, py1, 9, 9, 9, 9);
     { const pe = typeof ppExtents === "function" ? ppExtents() : null; if(pe) put(pe.x0, pe.x1, pe.y0, pe.y1, 8, 8, 10, 30*repNK()); }
     { const cp = typeof colPlanPts === "function" ? colPlanPts() : []; if(cp.length){ const xs = cp.map(q=>q[0]), ys = cp.map(q=>q[1]); put(Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys), 15, 90, 25, 25); } }   // cột + trạm máy + ô tóm tắt     // ống: CL + 3 hàng kích thước
