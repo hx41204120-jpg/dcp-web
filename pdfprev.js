@@ -13,7 +13,7 @@ function pvUndo(){
   try{ $("pvScale").value = REP.scale || "auto"; $("repScale").value = REP.scale || "auto"; $("pvNames").checked = !!REP.names; }catch(e){}
   pvSaveRep(); save(); pvMk(); draw(); pvUndoUi(); pvRender(true);
 }
-function pvSaveRep(){ try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(e){} }
+function pvSaveRep(){ try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(e){} try{ if(typeof formRemember === "function") formRemember(); }catch(e){} }
 function pvHTML(){
   const css = `<style id="pvcss">html{background:#6b7480}body{margin:0;padding:0}#pvs{margin:0 auto;position:relative;overflow:hidden}#pvz{position:absolute;left:0;top:0;transform-origin:0 0;padding:18px;width:max-content}
     .page{margin:0 auto 18px;box-shadow:0 4px 18px rgba(0,0,0,.35);background:#fff}
@@ -129,8 +129,8 @@ function pvTxEdit(key, cur, onSave){
   if(!onSave && /^pp(kt|oa|ob|L):/.test(key) && typeof ppTxEdit === "function" && ppTxEdit(key)) return;     // kích thước ống
   // ô Sign: mở khung ký điện tử / nạp ảnh chữ ký
   if(/^form:(iss|app|rv1|rv2)Sign$/.test(key) && typeof signDlg === "function"){ signDlg(key.slice(5, 8)); return; }
-  if(key.startsWith("form:")){ const k = key.slice(5), F = (REP.form || {}); cur = F[k] != null ? F[k] : (typeof FORM_DEF !== "undefined" && FORM_DEF[k] != null ? FORM_DEF[k] : "");
-    if(!onSave) onSave = v=>{ pvSnap(); REP.form = REP.form || {}; if(v == null || v === "") delete REP.form[k]; else REP.form[k] = v.slice(0, 120); pvSaveRep(); pvRender(true); toast(v ? "Đã sửa " + (PV_FORM[k] || k) : "Đã trả về mặc định", 1800); }; }
+  if(key.startsWith("form:")){ const k = key.slice(5), F = (REP.form || {}); cur = typeof formMerged === "function" ? (formMerged()[k] ?? "") : (F[k] != null ? F[k] : (FORM_DEF[k] ?? ""));
+    if(!onSave) onSave = v=>{ pvSnap(); REP.form = REP.form || {}; REP.form[k] = v == null ? "" : v.slice(0, 120); pvSaveRep(); pvRender(true); toast(v ? "Đã sửa " + (PV_FORM[k] || k) : "Đã trả về mặc định", 1800); }; }
   let box = $("pvTx");
   if(!box){ box = document.createElement("div"); box.id = "pvTx"; box.className = "pvtx"; box.hidden = true;
     box.innerHTML = `<div class="pvtxc" role="dialog" aria-label="Sửa chữ"><b id="pvTxT"></b><input id="pvTxV" autocomplete="off"><div class="pvtxb"><button id="pvTxOk" class="pri">Lưu</button><button id="pvTxRs">Mặc định</button><button id="pvTxNo">Huỷ</button></div><small>Chỉ đổi chữ in trên báo cáo, không đổi số đo gốc.</small></div>`;
@@ -292,7 +292,7 @@ function pvInit(){
   let fmT = 0;
   $("pvFormBody").addEventListener("input", e=>{ const k = e.target.dataset.fk; if(!k) return; REP.form = REP.form || {}; REP.form[k] = e.target.value; pvSaveRep(); clearTimeout(fmT); fmT = setTimeout(()=>pvRender(true), 350); });
   $("pvFormBody").addEventListener("change", e=>{ if(e.target.dataset.fk === "result") $("pvAcc").value = e.target.value; if(e.target.dataset.fk){ clearTimeout(fmT); pvRender(true); } });
-  $("pvFormBody").addEventListener("click", e=>{ if(e.target.id === "fmReset"){ REP.form = {}; pvSaveRep(); $("pvFormBody").innerHTML = formPanelHTML(); pvRender(true); } });
+  $("pvFormBody").addEventListener("click", e=>{ if(e.target.id === "fmReset"){ REP.form = {}; try{ localStorage.removeItem("ts16_formLast"); }catch(e){} pvSaveRep(); $("pvFormBody").innerHTML = formPanelHTML(); pvRender(true); } });
   $("pvFormBody").addEventListener("keydown", e=>e.stopPropagation());
   if($("pvPad")){
     const rpt = (id, dx, dy)=>{ const b = $(id); let t = 0, iv = 0; const go = ()=>{ const s = pvStep(); pvNudge(dx*s, dy*s); };

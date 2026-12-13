@@ -136,7 +136,7 @@ function pdsInit(){
   let fmT = 0;
   $("pdsSubBody").addEventListener("input", e=>{ const k = e.target.dataset.fk; if(!k) return; REP.form = REP.form || {}; REP.form[k] = e.target.value; clearTimeout(fmT); fmT = setTimeout(pdsSave, 300); });
   $("pdsSubBody").addEventListener("change", e=>{ const k = e.target.dataset.fk; if(!k) return; REP.form = REP.form || {}; REP.form[k] = e.target.value; pdsSave(); });
-  $("pdsSubBody").addEventListener("click", e=>{ if(e.target.id === "fmReset"){ REP.form = {}; pdsSave(); $("pdsSubBody").querySelector(".pdform").innerHTML = formPanelHTML(); } });
+  $("pdsSubBody").addEventListener("click", e=>{ if(e.target.id === "fmReset"){ REP.form = {}; try{ localStorage.removeItem("ts16_formLast"); }catch(e){} pdsSave(); $("pdsSubBody").querySelector(".pdform").innerHTML = formPanelHTML(); } });
   $("pdsPrev").onclick = ()=>{ if(typeof pvOpen === "function") pvOpen(); };
   $("pdsSave").onclick = pdsSavePdf;
   // xem trước: thanh trên + cột nút phải (điện thoại)

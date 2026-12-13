@@ -7,8 +7,17 @@ const FORM_DEF = {title1:"PETROLEUM TECHNICAL SERVICE CORPORATION", title2:"MECH
 const FORM_K = 420/1561, FORM_TOP = 3.2;                          // mm / px, lề trên
 // vùng vẽ mặt bằng bên trong khung (mm trên trang)
 const FORM_PLOT = {x: 30*FORM_K, y: FORM_TOP + 232*FORM_K, w: (1528-30)*FORM_K, h: (860-232)*FORM_K};
+/* 1.58.1: form PTSC tự nhớ LẦN NHẬP GẦN NHẤT (lưu trên máy, dùng cho mọi job): ô nào job chưa nhập → lấy giá trị nhập gần nhất.
+   Không nhớ: kết quả ACC/REJ (theo từng báo cáo), ngày đo (tự lấy theo giờ bắn), ảnh chữ ký (đã có "chữ ký đã lưu"). */
+const FORM_NOLAST = /^(result|date)$|SignImg$/;
+function formLast(){ try{ return JSON.parse(localStorage.getItem("ts16_formLast") || "{}") || {}; }catch(e){ return {}; } }
+function formRemember(){ if(!REP.form) return; const L = formLast();
+  Object.keys(REP.form).forEach(k=>{ if(FORM_NOLAST.test(k)) return; const v = REP.form[k]; if(typeof v === "string" || typeof v === "number") L[k] = v; });
+  try{ localStorage.setItem("ts16_formLast", JSON.stringify(L)); }catch(e){} }
+function formMerged(){ const L = formLast(), F = REP.form || {}, v = {...FORM_DEF};
+  Object.keys(L).forEach(k=>{ if(!FORM_NOLAST.test(k)) v[k] = L[k]; }); Object.keys(F).forEach(k=>v[k] = F[k]); return v; }
 function formVals(nBad){
-  const v = {...FORM_DEF, ...(REP.form || {})};
+  const v = formMerged();
   const d = s=>{ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? `${m[3]}/${m[2]}/${m[1]}` : s; };
   // tự điền những gì app đã biết (người dùng nhập thì ưu tiên)
   // SURVEY DATE: để trống → ngày + giờ bắn điểm đầu tiên (không có giờ bắn thì lấy hôm nay)
@@ -90,7 +99,7 @@ const FORM_FIELDS = [["① Tiêu đề", [["title1","Dòng 1"],["title2","Dòng 
     ["rv1Company","Reviewed/Approved (1) – Company"],["rv1Name","Reviewed/Approved (1) – Name"],["rv1Sign","Reviewed/Approved (1) – Sign"],["rv1Date","Reviewed/Approved (1) – Date","date"],
     ["rv2Company","Reviewed/Approved (2) – Company"],["rv2Name","Reviewed/Approved (2) – Name"],["rv2Sign","Reviewed/Approved (2) – Sign"],["rv2Date","Reviewed/Approved (2) – Date","date"]]]];
 function formPanelHTML(){
-  const v = {...FORM_DEF, ...(REP.form || {})}, e = s=>String(s ?? "").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const v = formMerged(), e = s=>String(s ?? "").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   return FORM_FIELDS.map(([t, fs], gi)=>`<details ${gi < 2 ? "open" : ""}><summary>${t}</summary>` + fs.map(([k, l, ty])=>{
     if(ty && ty.startsWith("sel:")) return `<label>${l}<select data-fk="${k}">${ty.slice(4).split("|").map(o=>{ const [a, b] = o.split("="); return `<option value="${a}" ${v[k] === a ? "selected" : ""}>${b}</option>`; }).join("")}</select></label>`;
     if(ty && ty.startsWith("list:")) return `<label>${l}<input data-fk="${k}" list="fl_${k}" value="${e(v[k])}"><datalist id="fl_${k}">${ty.slice(5).split("|").map(o=>`<option>${o}`).join("")}</datalist></label>`;
