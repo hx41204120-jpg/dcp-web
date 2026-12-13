@@ -159,7 +159,7 @@ function planSVG(rows, Wmm, Hmm){
   if(typeof abDiagObst === "function") abDiagObst(X, Y).forEach(b=>placed.push([b[0], b[1], b[2], b[3], 2]));   // [.., trọng số] nét dẫn mảnh: né nhưng không đẩy vòng ΔZ đi xa      // số độ lệch né mũi dẫn đường chéo
   // lượt 1: thân mũi tên của mọi điểm vào danh sách vật cản (số / tên của điểm khác sẽ né)
   if(DEVSET.style !== "line" && tolPos()) rows.forEach(r=>{ const dv = r.dv; if(!dv || !(!r.k || showK()) || dvHidden(dv)) return;
-    const MK = repMK(), L = 8.6*ARW_L*MK, ox = +X(dv.tx), oy = +Y(dv.ty), sx = dv.dx < 0 ? -1 : 1, sy = dv.dy < 0 ? -1 : 1;
+    const MK = repMK(), L = 2*3.2*repNK()*MK, ox = +X(dv.tx), oy = +Y(dv.ty), sx = dv.dx < 0 ? -1 : 1, sy = dv.dy < 0 ? -1 : 1;
     if(dvS(dv,"x")) placed.push([Math.min(ox, ox + sx*L), oy - 0.7, L, 1.4]);
     if(dvS(dv,"y")) placed.push([ox - 0.7, Math.min(oy, oy - sy*L), 1.4, L]); });
   rows.forEach(r=>{
@@ -212,7 +212,7 @@ function planSVG(rows, Wmm, Hmm){
       if(dv.dh != null && !(r.p.labHide||{}).z && tolZ()){ // vòng ΔZ đồng cỡ = vòng "+3" nới 5%, chữ giữ cỡ căn giữa; tự chọn góc trống
         const dz = Math.round(dv.dh*1000), t = LT.z != null ? esc(String(LT.z)) : (dz > 0 ? "+" : "") + dz, zr = 2.4*1.05*MN, zf = 2.5*MN;
         const zR = (cloudOn && dv.oz) ? zr + 1.1*MN : zr;
-        const zo = zR*0.75 + 0.7*MK;                    // sát điểm hơn; vướng thì đổi góc rồi mới lùi ra
+        const zo = zR*0.95 + 1.2*MK;   // 1.57.7: xa điểm hơn                    // sát điểm hơn; vướng thì đổi góc rồi mới lùi ra
         const zp = labR.z ? [ox + labR.z[0], oy + labR.z[1]] : lab.z ? [ox + lab.z[0]*LU, oy + lab.z[1]*LU] : devZPickNear(ox, oy, sx, sy, zo, zR, placed);
         placed.push([zp[0]-zR, zp[1]-zR, 2*zR, 2*zR]);
         const zx = zp[0], zy = zp[1];

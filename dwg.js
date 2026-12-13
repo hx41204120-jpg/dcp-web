@@ -827,15 +827,18 @@ function lbxHit(b){ for(const o of LBX.near(b)) if(b.x < o.x + o.w && b.x + b.w 
    Thử lần lượt: cạnh đầu mũi (2 bên) → giữa thân → gốc mũi → lùi ra xa thêm một nấc; vị trí nào không đè nhãn khác thì lấy, không thì lấy chỗ đè ít nhất.
    Toạ độ kiểu màn hình (y hướng xuống); s = hướng mũi tên (+1 phải / lên), w = rộng chữ, fh = cao chữ, u = đơn vị khe hở, pad = phần mây lồi ra */
 function devNumCands(axis, x, y, s, L, w, fh, u, pad, near){
-  const c = [], FS = near ? [0.15, 0.55, 1] : [1, 0.55, 0.15];      // near: ưu tiên sát gốc mũi tên (cạnh điểm) – giống báo cáo PDF
+  // 1.57.7: số độ lệch đặt ở ĐẦU MŨI TÊN (giống mẫu BestFit): cạnh đầu mũi → vượt qua đầu mũi → lùi ra 1 nấc; chỉ khi vướng hết mới về giữa thân
+  const c = [];
   if(axis === "x"){
-    const tx = x + s*L, at = f=> s > 0 ? x + L*f - w : x - L*f;               // mép chữ thẳng hàng với điểm f dọc thân (f=1: sát đầu mũi)
-    [0, 1].forEach(k=>{ const up = y - fh*0.24 - 5*u - pad - k*(fh + 3*u), dn = y + fh*0.8 + 5*u + pad + k*(fh + 3*u);
-      FS.forEach(f=>{ const lx = f === 0.15 ? (s > 0 ? x + L*0.1 : x - L*0.1 - w) : at(f); c.push([lx, up], [lx, dn]); }); });
+    const tipL = s > 0 ? x + L - w : x - L, up = k=>y - fh*0.24 - 5*u - pad - k*(fh + 3*u), dn = k=>y + fh*0.8 + 5*u + pad + k*(fh + 3*u);
+    c.push([tipL, up(0)], [tipL, dn(0)], [s > 0 ? x + L + 3*u + pad : x - L - 3*u - pad - w, y + fh*0.35]);
+    c.push([tipL, up(1)], [tipL, dn(1)]);
+    const mid = s > 0 ? x + L*0.55 - w : x - L*0.55; c.push([mid, up(0)], [mid, dn(0)]);
   } else {
-    const at = f=> y - s*L*f + fh*0.35;
-    [0, 1].forEach(k=>{ const rt = x + 6.5*u + pad + k*(w + 4*u), lf = x - 6.5*u - pad - w - k*(w + 4*u);
-      FS.forEach(f=>{ const by = f === 1 ? (s > 0 ? y - s*L + fh*0.8 : y - s*L) : at(f); c.push([rt, by], [lf, by]); }); });
+    const byT = s > 0 ? y - L + fh*0.8 : y + L, rt = k=>x + 6.5*u + pad + k*(w + 4*u), lf = k=>x - 6.5*u - pad - w - k*(w + 4*u);
+    c.push([rt(0), byT], [lf(0), byT], [x - w/2, s > 0 ? y - L - 3*u - pad : y + L + fh*0.9 + 3*u + pad]);
+    c.push([rt(1), byT], [lf(1), byT]);
+    const bm = y - s*L*0.55 + fh*0.35; c.push([rt(0), bm], [lf(0), bm]);
   }
   return c;
 }
@@ -903,7 +906,7 @@ function dimproMark(x, y, dv, L, tol, okc, badc, last, p){
     ctx.font = (DEVSET.autoShrink ? Math.max(Math.min(11.5, 16*numK()), 16*KN) : 16*KN) + "px " + css("--sans");
     const r = Math.max(14*KN, ctx.measureText("+3").width/2 + 6*KN) * 1.05;
     // vòng ΔZ nằm sát điểm (chéo góc, ưu tiên góc đối diện mũi tên); vướng thì thử 3 góc còn lại rồi mới lùi ra từng nấc; chỗ nào cũng vướng → chỗ đè ít nhất
-    const zR = (cloudOn && dv.oz) ? r + 7*KN : r, off = zR*0.75 + 4*K;
+    const zR = (cloudOn && dv.oz) ? r + 7*KN : r, off = zR*0.95 + 7*K;   // 1.57.7: vòng ΔZ xa điểm hơn
     const zc = devZCands(x, y, sx, sy, off);
     const zp = lab.z ? [x + lab.z[0]*K, y + lab.z[1]*K] : devNumPick(zc, c=>({x:c[0]-zR, y:c[1]-zR, w:2*zR, h:2*zR}), LBX).c;
     lbxAdd({x:zp[0]-zR, y:zp[1]-zR, w:2*zR, h:2*zR});
