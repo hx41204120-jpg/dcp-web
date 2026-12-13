@@ -64,7 +64,7 @@ function mmCal(){ return mmPage("Chọn chế độ", "Reference Line · 4 Point
 function mmDwg(){ return mmPage("Bản vẽ & dữ liệu", DWG.loaded ? DWG.name : "chưa mở bản vẽ", ()=>[
   ["dwg", "dwg", "Mở DXF / DWG", mmGo(()=>$("btnDwgOpen").click())], ["grid", "grid", "Khung lưới trục", mmKeep(()=>fpGrid())],
   ["pdraw", "pdraw", "Vẽ ống", mmGo(()=>plNew("pipe"))], ["pfree", "pfree", "Bắn ống không vẽ", mmGo(()=>ppStart("free", "top"))], ["colv", "colv", "Độ thẳng cột", mmKeep(()=>colStart())], ["ptrap", "ptrap", "Vẽ hình thang", mmGo(()=>plNew("trap"))], ["pdel", "pdel", "Chọn đối tượng", mmGo(()=>pickDelete())], ["ctool", "ctool", "Công cụ vẽ", mmGo(()=>ctOpen())], ["mlin", "mlin", "Đo thẳng", mmGo(()=>meNew("lin"))], ["mali", "mali", "Đo xiên", mmGo(()=>meNew("ali"))], ["dpt", "dpt", "Điểm thiết kế", mmKeep(()=>dpPage()), false, DPT.list.length ? String(DPT.list.length) : ""],
-  ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())], ["gsi", "gsi", "Nhập dữ liệu", mmGo(()=>gsiImportOpen())],
+  ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())], ["gsi", "gsi", "Nhập dữ liệu", mmGo(()=>gsiImportOpen())], ["rxf", "rxf", "Nhận file từ máy", mmKeep(()=>rxfPage()), false, rxfList().length ? String(rxfList().length) : ""],
   ["photo", "photo", "Dữ liệu ảnh", mmKeep(()=>photoPanel())]]); }
 function mmRes(){ return mmPage("Kết quả", "độ lệch, độ thẳng, kích thước", ()=>[
   ["plan", "plan", "Mặt bằng sai số", mmGo(()=>planFull(true)), true], ["v3", "frame", "Xem 3D", mmGo(()=>{ if(typeof v3Toggle === "function") v3Toggle(true); })],
