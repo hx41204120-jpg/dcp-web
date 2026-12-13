@@ -826,19 +826,25 @@ function lbxHit(b){ for(const o of LBX.near(b)) if(b.x < o.x + o.w && b.x + b.w 
 /* Đặt con số độ lệch: LUÔN nằm cạnh mũi tên (2 bên thân / đầu mũi), không bao giờ đặt phía trước đầu mũi.
    Thử lần lượt: cạnh đầu mũi (2 bên) → giữa thân → gốc mũi → lùi ra xa thêm một nấc; vị trí nào không đè nhãn khác thì lấy, không thì lấy chỗ đè ít nhất.
    Toạ độ kiểu màn hình (y hướng xuống); s = hướng mũi tên (+1 phải / lên), w = rộng chữ, fh = cao chữ, u = đơn vị khe hở, pad = phần mây lồi ra */
-function devNumCands(axis, x, y, s, L, w, fh, u, pad, near){
-  // 1.57.8: số độ lệch SÁT ĐẦU MŨI TÊN (mẫu BestFit): canh giữa theo đầu mũi, cách mép đầu mũi 1 khe nhỏ; vướng → vượt qua đầu mũi → lùi 1 nấc → giữa thân
-  const c = [], h = L*ARW_HEAD, hw = h*Math.tan(ARW_WR) + 1.2*u;       // nửa bề rộng đầu mũi + khe
+function devNumCands(axis, x, y, s, L, w, fh, u, pad, near, so){
+  // 1.57.9 – theo mẫu chuẩn: các số xếp thành 1 HÀNG ngang ngang tầm đầu mũi tên dọc (cách trục ≈ L)
+  //  · số ΔX: ngay trên (hoặc dưới) đầu mũi tên ngang, canh giữa đầu mũi, cao ≈ L
+  //  · số ΔY: cạnh đầu mũi tên dọc, phía NGƯỢC với mũi tên ngang; mũi tên dọc chỉ xuống → số nằm dưới đầu mũi
+  //  so = chiều mũi tên còn lại (0 = không có)
+  const c = [], h = L*ARW_HEAD, hw = h*Math.tan(ARW_WR) + 1.5*u, row = y - L + fh*0.85;
   if(axis === "x"){
-    const tipC = s > 0 ? x + L - h*0.5 - w/2 : x - L + h*0.5 - w/2, up = k=>y - hw - fh*0.12 - pad - k*(fh + 2*u), dn = k=>y + hw + fh*0.78 + pad + k*(fh + 2*u);
-    c.push([tipC, up(0)], [tipC, dn(0)], [s > 0 ? x + L + 1.5*u + pad : x - L - 1.5*u - pad - w, y + fh*0.35]);
-    c.push([tipC, up(1)], [tipC, dn(1)]);
-    const mid = s > 0 ? x + L*0.45 - w/2 : x - L*0.45 - w/2; c.push([mid, up(0)], [mid, dn(0)]);
+    const tipC = s > 0 ? x + L - h*0.5 - w/2 : x - L + h*0.5 - w/2;
+    const upB = row - pad, dnB = y + L - fh*0.15 + pad;
+    c.push([tipC, upB], [tipC, dnB]);
+    c.push([tipC, upB - fh - 2*u], [tipC, dnB + fh + 2*u]);
+    c.push([s > 0 ? x + L + 1.5*u + pad : x - L - 1.5*u - pad - w, y + fh*0.35]);
+    const mid = s > 0 ? x + L*0.45 - w/2 : x - L*0.45 - w/2; c.push([mid, upB], [mid, dnB]);
   } else {
-    const byT = s > 0 ? y - L + h*0.5 + fh*0.35 : y + L - h*0.5 + fh*0.35, rt = k=>x + hw + pad + k*(w + 3*u), lf = k=>x - hw - pad - w - k*(w + 3*u);
-    c.push([rt(0), byT], [lf(0), byT], [x - w/2, s > 0 ? y - L - 1.5*u - pad : y + L + fh*0.8 + 1.5*u + pad]);
-    c.push([rt(1), byT], [lf(1), byT]);
-    const bm = y - s*L*0.45 + fh*0.35; c.push([rt(0), bm], [lf(0), bm]);
+    const side = so ? -so : 1, at = sd=>sd > 0 ? x + hw + pad : x - hw - pad - w;
+    if(s > 0){ c.push([at(side), row - pad], [at(-side), row - pad], [x - w/2, y - L - 1.5*u - pad]); }
+    else { c.push([x - w/2, y + L + fh*1.1 + 5*u + pad], [at(side), y + L - fh*0.1 + pad], [at(-side), y + L - fh*0.1 + pad]); }
+    c.push([at(side) + side*(w + 3*u), s > 0 ? row - pad : y + L - fh*0.1 + pad], [at(-side) - side*(w + 3*u), s > 0 ? row - pad : y + L - fh*0.1 + pad]);
+    const bm = y - s*L*0.45 + fh*0.35; c.push([at(side), bm], [at(-side), bm]);
   }
   return c;
 }
@@ -888,7 +894,7 @@ function dimproMark(x, y, dv, L, tol, okc, badc, last, p){
   const cr = w=>Math.max(14*KN, w/2 + 7*KN);
   const tbox = (lx, by, w, cl)=>{ if(cl){ const r = cr(w), c0 = lx + w/2, c1 = by - fh*0.35; return {x:c0 - r, y:c1 - r*0.9, w:2*r, h:1.8*r}; } return {x:lx - 2, y:by - fh*0.8, w:w + 4, h:fh}; };
   const pickT = (axis, w, cl)=>{ const pad = cl ? Math.max(0, cr(w) - w/2) : 0;
-    const r = devNumPick(devNumCands(axis, x, y, axis === "x" ? sx : sy, L, w, fh, K, pad, true), c=>tbox(c[0], c[1], w, cl), LBX); lbxAdd(r.b); return r.c; };
+    const r = devNumPick(devNumCands(axis, x, y, axis === "x" ? sx : sy, L, w, fh, K, pad, true, axis === "x" ? (showY ? sy : 0) : (showX ? sx : 0)), c=>tbox(c[0], c[1], w, cl), LBX); lbxAdd(r.b); return r.c; };
   const fixT = (k, w, cl)=>{ const c = [x + lab[k][0]*K, y + lab[k][1]*K]; lbxAdd(tbox(c[0], c[1], w, cl)); return c; };
   const pX = showX ? (lab.x ? fixT("x", wX, cloudOn && dv.ox) : pickT("x", wX, cloudOn && dv.ox)) : null, pY = showY ? (lab.y ? fixT("y", wY, cloudOn && dv.oy) : pickT("y", wY, cloudOn && dv.oy)) : null;
   if(p && typeof LAB !== "undefined"){ if(showX) LAB.hit.push({p, k:"x", K, ax:x, ay:y, pos:pX, b:tbox(pX[0], pX[1], wX, false)}); if(showY) LAB.hit.push({p, k:"y", K, ax:x, ay:y, pos:pY, b:tbox(pY[0], pY[1], wY, false)}); }

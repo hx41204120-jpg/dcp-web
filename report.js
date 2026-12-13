@@ -194,7 +194,7 @@ function planSVG(rows, Wmm, Hmm){
       const cr = w=>Math.max(2.4*MN, w/2 + 1.1*MN);           // bán kính mây (gọn hơn bản cũ)
       const tbox = (lx, by, w, cl)=>{ if(cl){ const r = cr(w), cx = lx + w/2, cy = by - fsN*0.35; return [cx - r, cy - r*0.9, 2*r, 1.8*r]; } return [lx - 0.3, by - fsN*0.8, w + 0.6, fsN]; };
       const pickT = (axis, w, cl)=>{ const pad = cl ? Math.max(0, cr(w) - w/2) : 0;
-        const cds = devNumCands(axis, ox, oy, axis === "x" ? sx : sy, L, w, fsN, 0.16*MK, pad);
+        const cds = devNumCands(axis, ox, oy, axis === "x" ? sx : sy, L, w, fsN, 0.16*MK, pad, false, axis === "x" ? (shY ? sy : 0) : (shX ? sx : 0));
         // chấm điểm: chồng lấn có trọng số (số / vòng khác nặng, nét dẫn đường chéo nhẹ hơn) + phạt tầng xa → số luôn sát mũi tên
         let rr = null, bc = Infinity;
         cds.forEach((c, ci)=>{ const t = tbox(c[0], c[1], w, cl), A = t[2]*t[3];
