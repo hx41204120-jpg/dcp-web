@@ -19,6 +19,8 @@ const ICONS = {
   // Độ thẳng cột: cột đứng + dây dọi
   colv: IC(`<rect x="30" y="14" width="22" height="70" rx="3" fill="${F}" stroke="${O}" stroke-width="3"/><path d="M41 8V90" stroke="${R}" stroke-width="2.5" stroke-dasharray="10 3 2 3"/><path d="M66 12V70" stroke="${VK}" stroke-width="2"/><path d="M60 70h12l-6 12z" fill="${VK}"/><path d="M14 84h66" stroke="${VK}" stroke-width="3"/>`),
   // Nhận file từ máy: máy toàn đạc → mũi tên → tập file
+  // Offset điểm: điểm + mũi tên dời 100
+  doff: IC(`<path d="M10 62H86" stroke="${R}" stroke-width="3" stroke-dasharray="12 4 3 4"/><circle cx="30" cy="62" r="6" fill="${VK}"/><circle cx="66" cy="62" r="6" fill="${VK}"/><path d="M48 58V24" stroke="${O}" stroke-width="4"/><path d="M40 32l8-12 8 12z" fill="${O}"/><path d="M14 22H82" stroke="${VK}" stroke-width="2" stroke-dasharray="5 4"/>`),
   rxf: IC(`<path d="M14 70h26l-13-24z" fill="${VK}"/><path d="M27 46V30" stroke="${VK}" stroke-width="3"/><path d="M42 52h18" stroke="${O}" stroke-width="4"/><path d="M56 44l10 8-10 8z" fill="${O}"/><rect x="66" y="26" width="22" height="30" rx="2" fill="${F}" stroke="${VK}" stroke-width="3"/><rect x="60" y="34" width="22" height="30" rx="2" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M65 44h12M65 50h12M65 56h8" stroke="${VK}" stroke-width="2"/>`),
   pfree: IC(`<path d="M6 48H90" stroke="${R}" stroke-width="3" stroke-dasharray="14 4 3 4"/><circle cx="26" cy="48" r="6" fill="${VK}"/><circle cx="54" cy="48" r="6" fill="${VK}"/><circle cx="76" cy="48" r="6" fill="${VK}"/><path d="M54 44V18M48 28l6-12 6 12z" fill="${VK}" stroke="${VK}" stroke-width="2"/><circle cx="26" cy="68" r="9" fill="#fff" stroke="${O}" stroke-width="3"/>`),
   pdraw: IC(`<path d="M8 32h26v28H8z" fill="#dbe8f7" stroke="${VK}" stroke-width="2.6"/><path d="M34 37h28v18H34z" fill="${F}" stroke="${VK}" stroke-width="2.6"/><path d="M62 40h24v12H62z" fill="#eadff5" stroke="${VK}" stroke-width="2.6"/><path d="M3 46h86" stroke="${O}" stroke-width="2" stroke-dasharray="8 3 2 3"/><path d="M34 66v8M62 66v8" stroke="${VK}" stroke-width="2"/>`),
@@ -97,7 +99,7 @@ const HOME_TABS = [
     H_("Màn hình đo"),
     ["lastCard","Điểm mới nhất", ()=>mobLastOpen(), false, "phone"], ["chipsBar","Hàng thông tin trên", ()=>mobToggle("chipsOff"), false, "phone"], ["shotBar","Thanh bắn điểm", ()=>mobToggle("barOff"), false, "phone"],
     H_("Từ file & bản vẽ"),
-    ["dwg","Bản vẽ DXF / DWG", click("btnDwgOpen")], ["gsi","Nhập dữ liệu", ()=>gsiImportOpen()], ["rxf","Nhận file từ máy", ()=>rxfPage()],
+    ["dwg","Bản vẽ DXF / DWG", click("btnDwgOpen")], ["gsi","Nhập dữ liệu", ()=>gsiImportOpen()], ["rxf","Nhận file từ máy", ()=>rxfPage()], ["doff","Offset điểm", ()=>doffDlg()],
     ["grid","Khung lưới trục", ()=>fpGrid()], ["pfree","Bắn ống không vẽ", ()=>ppStart("free","top")], ["colv","Độ thẳng cột", ()=>colStart()], ["pdraw","Vẽ ống", ()=>plNew("pipe")], ["ptrap","Vẽ hình thang", ()=>plNew("trap")], ["pdel","Chọn đối tượng", ()=>pickDelete()], ["ctool","Công cụ vẽ", ()=>ctOpen()], ["dpt","Điểm thiết kế", ()=>dpPage()], ["mlin","Đo thẳng", ()=>meNew("lin")], ["mali","Đo xiên", ()=>meNew("ali")], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
   {id:"cal", name:"② Chọn chế độ", icon:"refline", tiles:[
     ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["ctr","Nội suy tâm", ()=>ctrPage()], ["pipeAx","Nội suy tâm ống", ()=>pipeOpen()], ["resect","Giao hội nghịch", click("btnResPanel")],

@@ -405,7 +405,7 @@ function dvS(dv, k){ return k === "x" ? !/x/.test(dv.na||"") && !dv.hx : !/y/.te
 /* Menu dung sai nổi: nhóm nào tắt thì không tính và không vẽ (màn hình + PDF + DXF) */
 const tolPos = ()=>DEVSET.posOn !== false, tolZ = ()=>DEVSET.zOn !== false, tolOnlyBad = ()=>!!DEVSET.onlyBad;
 function dvHidden(dv){ return tolOnlyBad() && dv && dv.ok; }       // "Chỉ điểm vượt": ẩn mũi tên, số, vòng ΔZ của điểm đạt
-function deviation(p){
+function deviation0(p){
   if(!DEVSET.show) return null;
   if(p.ctrOf || p._ctrIn) return null;
   if(typeof DPT !== "undefined" && DPT.list.length){ if(p._dv === DEVVER) return p._dev; const dd = dpDev(p, disp(p)); if(dd){ p._dv = DEVVER; p._dev = dd; return dd; } }   // 1.51: điểm thiết kế trong vùng quét – ưu tiên trước
