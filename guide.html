@@ -66,7 +66,7 @@ img.shot{width:100%;border:1px solid var(--line);border-radius:4px}
     <div><b>11</b>Báo cáo, Job, Hoàn tác, điện thoại</div>
     <div><b>12</b>Quy trình hiện trường và lỗi thường gặp</div>
   </div>
-  <div class="meta">Áp dụng cho Dimensional Control Pro 1.56.0 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
+  <div class="meta">Áp dụng cho Dimensional Control Pro 1.56.1 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
 </section>
 
 <!-- ============ 1. TỔNG QUAN ============ -->
@@ -515,6 +515,7 @@ Một dòng điển hình: <code>*110001+0000000000P-0147 81..00+000000051241825
 <section>
 <h2>Mới ở bản 1.37</h2>
 <ul>
+<li><b>1.56.1:</b> Bắt điểm: điểm đo nằm sát giao trục / node (lệch vài mm) nay bắt được để <b>Dim kích thước</b>, đo khoảng cách… – chạm gần điểm đo hơn thì lấy điểm đo, chạm đúng giao trục thì lấy giao trục (trước đây giao trục luôn được ưu tiên nên không chọn được điểm đo).</li>
 <li><b>1.56.0:</b> <b>Offset thiết kế cho điểm đã chọn</b> (Bản vẽ & dữ liệu › Offset điểm): gõ tên điểm (vd 1,14,15,6,7,18) hoặc chạm chọn trên bản vẽ, nhập offset (mm) theo X hoặc Y, chiều <b>Ra ngoài</b> (hàng dưới tự −Y, hàng trên tự +Y) / Vào trong / + / −. Độ lệch các điểm đó tính so với vị trí thiết kế đã dời; số đo gốc giữ nguyên, bỏ offset từng điểm hoặc tất cả; cột So với ghi "offset TK Y±100".</li>
 <li><b>1.55.1:</b> <b>Đổi màu đường tâm (center line)</b>: Cài đặt hiển thị › Nền › Màu đường tâm (đỏ, vàng, xanh lá, xanh ngọc, xanh dương, tím, cam, hồng, trắng hoặc theo file) – áp cho trục trong bản vẽ DXF, khung lưới, đường tâm vẽ thêm, 3D; tuỳ chọn dùng màu này cho báo cáo (mặc định báo cáo giữ đỏ). Sửa: bật / tắt <b>Màu gốc của bản vẽ</b> nay đổi ngay trên màn hình. File nhận từ máy: thêm nút ✎ đổi tên (dữ liệu GSI qua Bluetooth không kèm tên job).</li>
 <li><b>1.55.0:</b> <b>Nhận file từ máy toàn đạc</b> (Bản vẽ & dữ liệu › Nhận file từ máy): máy xuất job qua Bluetooth / cáp (Export → Interface, định dạng GSI) → app ghi thành file trong máy tính bảng, không vẽ điểm; máy ngừng gửi 4 giây thì tự lưu, bấm <b>Nhận file tiếp</b> cho job sau. Danh sách file đã nhận: <b>Mở</b> (vào Nhập dữ liệu để xử lý), <b>Lưu ra</b> thư mục / chia sẻ, Xoá.</li>

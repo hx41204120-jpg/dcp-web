@@ -923,17 +923,22 @@ const SNAP_NAME = {axis:"Giao trục", end:"Đỉnh", cen:"Tâm", mid:"Trung đi
 function snapAt(px,py,touch){
   const [x,y] = toWorld(px,py);
   if(!SNAP.on) return {x, y, snap:false};
+  // 1.56.1: điểm đo nằm sát giao trục / node vẫn bắt được (Dim, đo khoảng cách…): điểm đo GẦN chỗ chạm hơn giao trục thì lấy điểm đo
+  let PT = null;
+  if(SNAP.pts && !pickNoPts){ const Rp = touch ? 40 : 22; let b = Rp*Rp;
+    pts.forEach(p=>{ if(typeof flVisible === "function" && !flVisible(p)) return; const q = disp(p), [sx, sy] = toPx(q.x, q.y), d = (sx-px)*(sx-px)+(sy-py)*(sy-py); if(d < b){ b = d; PT = {x:q.x, y:q.y, snap:true, kind:"pts", d2:d}; } }); }
+  const better = h=>{ if(!PT || !h) return h; const [sx, sy] = toPx(h.x, h.y), d = (sx-px)*(sx-px)+(sy-py)*(sy-py); return PT.d2 <= d ? PT : h; };
   // 0) node hình thang / đầu & mối nối ống đã vẽ (Bản vẽ › Vẽ hình thang / Vẽ ống)
   if(typeof plSnapPts === "function"){ const c = plSnapPts().concat(typeof clSnapPts === "function" ? clSnapPts() : [], typeof dpSnapPts === "function" ? dpSnapPts() : []); if(c.length){ const Ra = touch ? 50 : 26; let b = Ra*Ra, h = null;
     for(let i=0;i<c.length;i+=2){ const [sx,sy] = toPx(c[i], c[i+1]), d = (sx-px)*(sx-px)+(sy-py)*(sy-py); if(d < b){ b = d; h = {x:c[i], y:c[i+1], snap:true, kind:"axis"}; } }
-    if(h) return h; } }
+    if(h) return better(h); } }
   // 0b) điểm bất kỳ trên đường tâm ống / đường đã vẽ (chiếu vuông góc)
-  if(typeof plAxisSnap === "function"){ const h = plAxisSnap(x, y, (touch ? 28 : 14)/(view.s || 1)); if(h) return {x:h.x, y:h.y, snap:true, kind:"axis"}; }
+  if(typeof plAxisSnap === "function"){ const h = plAxisSnap(x, y, (touch ? 28 : 14)/(view.s || 1)); if(h) return better({x:h.x, y:h.y, snap:true, kind:"axis"}); }
   // 1) ƯU TIÊN TUYỆT ĐỐI: giao điểm đường trục / center line (vùng bắt rộng, rộng hơn nữa khi chạm tay)
   if(SNAP.int !== false && DWG.dvAxis && DWG.dvCents && DWG.dvCents.length){
     const Ra = touch ? 60 : 32, c = DWG.dvCents; let b = Ra*Ra, h = null;
     for(let i=0;i<c.length;i+=2){ const [sx,sy] = toPx(c[i], c[i+1]), d = (sx-px)*(sx-px)+(sy-py)*(sy-py); if(d < b){ b = d; h = {x:c[i], y:c[i+1], snap:true, kind:"axis"}; } }
-    if(h) return h;
+    if(h) return better(h);
   }
   const Rr = touch ? Math.max(SNAP.R, 30) : SNAP.R, R2 = Rr*Rr; let best = R2, hit = null;
   const test = (wx, wy, kind)=>{ const [sx,sy] = toPx(wx,wy), d = (sx-px)*(sx-px)+(sy-py)*(sy-py);
