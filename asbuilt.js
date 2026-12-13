@@ -23,7 +23,7 @@ function asBuiltCalc(){
     if(!showK() && isK(p)) return;                                 // điểm mốc K/định vị: lấy luôn sai số dư làm độ lệch
     const dv = deviation(p); if(!dv) return;
     // điểm gán giao trục / tâm cột, hoặc điểm chỉ bắt vuông góc về 1 trục (dv.na): vẫn đo được kích thước theo phương còn lại
-    if(!/giao trục|tâm|đỉnh/.test(dv.type) && !dv.na) return;
+    if(!/giao trục|tâm|đỉnh|điểm TK/.test(dv.type) && !dv.na) return;   // 1.57.2: + điểm thiết kế (DPT)
     if(dv.hx || dv.hy) return;                               // độ lệch vượt ngưỡng đang ẩn → không đưa vào chuỗi kích thước
     dv.pid = p.id; dv.isK = isK(p);
     at.set(Math.round((dv.tx0 != null ? dv.tx0 : dv.tx)*1000) + "," + Math.round((dv.ty0 != null ? dv.ty0 : dv.ty)*1000), {p, dv});   // điểm bắn sau cùng thắng
