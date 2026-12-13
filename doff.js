@@ -6,7 +6,7 @@ function deviation(p){
   const d = deviation0(p);
   if(!d || !p.doff || (!p.doff.x && !p.doff.y)) return d;
   const ox = (+p.doff.x || 0)/1000, oy = (+p.doff.y || 0)/1000, r = Object.assign({}, d);
-  r.tx = d.tx + ox; r.ty = d.ty + oy;
+  r.tx = d.tx + ox; r.ty = d.ty + oy;  r.tx0 = d.tx; r.ty0 = d.ty;      // vị trí giao trục gốc (trước offset): dùng xếp hàng / cột cho chuỗi kích thước
   if(!/x/.test(d.na || "")) r.dx = d.dx - ox;
   if(!/y/.test(d.na || "")) r.dy = d.dy - oy;
   r.d = Math.hypot(/x/.test(d.na || "") ? 0 : r.dx, /y/.test(d.na || "") ? 0 : r.dy);

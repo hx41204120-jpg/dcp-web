@@ -66,7 +66,7 @@ img.shot{width:100%;border:1px solid var(--line);border-radius:4px}
     <div><b>11</b>Báo cáo, Job, Hoàn tác, điện thoại</div>
     <div><b>12</b>Quy trình hiện trường và lỗi thường gặp</div>
   </div>
-  <div class="meta">Áp dụng cho Dimensional Control Pro 1.57.0 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
+  <div class="meta">Áp dụng cho Dimensional Control Pro 1.57.1 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
 </section>
 
 <!-- ============ 1. TỔNG QUAN ============ -->
@@ -515,6 +515,7 @@ Một dòng điển hình: <code>*110001+0000000000P-0147 81..00+000000051241825
 <section>
 <h2>Mới ở bản 1.37</h2>
 <ul>
+<li><b>1.57.1:</b> Offset thiết kế: điểm đã offset vẫn thuộc hàng / cột trục gốc → chuỗi kích thước nhịp, độ thẳng, đường chéo hiện đầy đủ (trước đây điểm offset bị tách thành trục riêng nên mất kích thước); kích thước thiết kế [ ] tính theo vị trí đã offset.</li>
 <li><b>1.57.0:</b> <b>Nút Làm trắng</b> (thanh bên màn đo, điện thoại ở thanh thu phóng): đưa màn đo về đúng lúc vừa tạo job – xoá điểm, định vị, bản vẽ, ống/trục vẽ thêm, tắt chế độ ống/cột/3D; giữ tên job, cài đặt; tự sao lưu trước, ↶ Hoàn tác lấy lại được. · <b>Báo cáo PDF</b>: bản vẽ dài mà chỉ bắn một phần → khung mặt bằng ôm vùng kết quả bắn (+ tên trục gần đó), tỉ lệ lớn hơn; muốn in cả bản vẽ: bảng dung sai ở thanh bên xem trước → tích <i>Toàn bộ bản vẽ</i>.</li>
 <li><b>1.56.2:</b> Dim / đo khoảng cách: bắt được <b>điểm thiết kế đã offset</b> (chấm trắng – chân vuông góc) để lấy kích thước thực tế; vẫn bắt được điểm đo (chấm vàng) – chạm gần cái nào lấy cái đó.</li>
 <li><b>1.56.1:</b> Bắt điểm: điểm đo nằm sát giao trục / node (lệch vài mm) nay bắt được để <b>Dim kích thước</b>, đo khoảng cách… – chạm gần điểm đo hơn thì lấy điểm đo, chạm đúng giao trục thì lấy giao trục (trước đây giao trục luôn được ưu tiên nên không chọn được điểm đo).</li>

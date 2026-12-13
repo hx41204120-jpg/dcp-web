@@ -26,7 +26,7 @@ function asBuiltCalc(){
     if(!/giao trục|tâm|đỉnh/.test(dv.type) && !dv.na) return;
     if(dv.hx || dv.hy) return;                               // độ lệch vượt ngưỡng đang ẩn → không đưa vào chuỗi kích thước
     dv.pid = p.id; dv.isK = isK(p);
-    at.set(Math.round(dv.tx*1000) + "," + Math.round(dv.ty*1000), {p, dv});   // điểm bắn sau cùng thắng
+    at.set(Math.round((dv.tx0 != null ? dv.tx0 : dv.tx)*1000) + "," + Math.round((dv.ty0 != null ? dv.ty0 : dv.ty)*1000), {p, dv});   // điểm bắn sau cùng thắng
   });
   if(at.size < 2) return null;
   const clus = (vals, tol) => { const s = [...vals].sort((a,b)=>a-b), o = [];
@@ -34,7 +34,7 @@ function asBuiltCalc(){
     return o.map(c=>c.v); };
   const items = [...at.values()];
   // toạ độ cột/hàng của từng điểm: điểm chỉ có ΔY (na="x") không có cột thiết kế → lấy X thực đo, gom về cột gần (≤ 0,6 m)
-  const NT = 0.6, colV = it => /x/.test(it.dv.na||"") ? it.dv.cx : it.dv.tx, rowV = it => /y/.test(it.dv.na||"") ? it.dv.cy : it.dv.ty;
+  const NT = 0.6, colV = it => /x/.test(it.dv.na||"") ? it.dv.cx : (it.dv.tx0 != null ? it.dv.tx0 : it.dv.tx), rowV = it => /y/.test(it.dv.na||"") ? it.dv.cy : (it.dv.ty0 != null ? it.dv.ty0 : it.dv.ty);   // 1.57.1: điểm offset TK vẫn thuộc hàng/cột trục gốc
   const merge = (fixed, loose)=>{ const extra = loose.filter(v=>!fixed.some(c=>Math.abs(c-v) <= NT)); return fixed.concat(clus(extra, NT)).sort((a,b)=>a-b); };
   const cols = merge(clus(items.filter(it=>!/x/.test(it.dv.na||"")).map(colV), 0.005), items.filter(it=>/x/.test(it.dv.na||"")).map(colV));
   const rows = merge(clus(items.filter(it=>!/y/.test(it.dv.na||"")).map(rowV), 0.005), items.filter(it=>/y/.test(it.dv.na||"")).map(rowV));
