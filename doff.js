@@ -3,20 +3,19 @@
    chiều "ra ngoài" (xa tâm khu vực đo) / "vào trong" / + / −. Vị trí thiết kế của các điểm đó dời đi →
    độ lệch tính so với vị trí đã dời. Số đo gốc giữ nguyên; bỏ offset bất cứ lúc nào. Lưu trong điểm (p.doff, mm, hệ bản vẽ). */
 function deviation(p){
-  const d = deviation0(p);
-  if(!d || !p.doff || (!p.doff.x && !p.doff.y)) return d;
-  const ox = (+p.doff.x || 0)/1000, oy = (+p.doff.y || 0)/1000, r = Object.assign({}, d);
-  r.tx = d.tx + ox; r.ty = d.ty + oy;  r.tx0 = d.tx; r.ty0 = d.ty;      // vị trí giao trục gốc (trước offset): dùng xếp hàng / cột cho chuỗi kích thước
-  if(!/x/.test(d.na || "")) r.dx = d.dx - ox;
-  if(!/y/.test(d.na || "")) r.dy = d.dy - oy;
-  r.d = Math.hypot(/x/.test(d.na || "") ? 0 : r.dx, /y/.test(d.na || "") ? 0 : r.dy);
-  const tl = +DEVSET.tol || 0, over = v=>v != null && Math.round(Math.abs(v)*1000) > tl;
-  r.ox = typeof tolPos === "function" && tolPos() && !/x/.test(d.na || "") && over(r.dx);
-  r.oy = typeof tolPos === "function" && tolPos() && !/y/.test(d.na || "") && over(r.dy);
-  r.ok = !r.ox && !r.oy && !r.oz;
-  r.type = d.type + ` · offset TK ${p.doff.x ? "X" + (p.doff.x > 0 ? "+" : "") + p.doff.x : ""}${p.doff.x && p.doff.y ? " " : ""}${p.doff.y ? "Y" + (p.doff.y > 0 ? "+" : "") + p.doff.y : ""}`;
-  r.doff = p.doff;
-  return r;
+  if(!p.doff || (!p.doff.x && !p.doff.y)) return deviation0(p);
+  const ox = (+p.doff.x || 0)/1000, oy = (+p.doff.y || 0)/1000, key = DEVVER + "|" + ox + "|" + oy + "|" + p.E + "|" + p.N + "|" + p.H;
+  if(p._dfk === key) return p._dfd;
+  // 1.57.3: tìm giao trục / điểm TK bằng vị trí đo đã trừ offset (điểm bắn cách giao trục đúng bằng offset vẫn nhận đúng giao trục,
+  // không rơi về kiểu "vuông góc 1 trục" chỉ có ΔY) → rồi cộng offset vào gốc thiết kế
+  const sh = p.sh || {}, c = Object.assign({}, p, {sh: {x: (+sh.x || 0) - ox, y: (+sh.y || 0) - oy}, _dv: undefined, _dev: undefined});
+  const d = deviation0(c); let r = null;
+  if(d){ r = Object.assign({}, d);
+    r.tx0 = d.tx; r.ty0 = d.ty;      // giao trục gốc (trước offset): xếp hàng / cột cho chuỗi kích thước
+    r.tx = d.tx + ox; r.ty = d.ty + oy; r.cx = d.cx + ox; r.cy = d.cy + oy; if(d.qx != null){ r.qx = d.qx + ox; r.qy = d.qy + oy; }
+    r.type = d.type + ` · offset TK ${p.doff.x ? "X" + (p.doff.x > 0 ? "+" : "") + p.doff.x : ""}${p.doff.x && p.doff.y ? " " : ""}${p.doff.y ? "Y" + (p.doff.y > 0 ? "+" : "") + p.doff.y : ""}`;
+    r.doff = p.doff; }
+  p._dfk = key; p._dfd = r; return r;
 }
 function doffParse(s){ const ids = String(s || "").split(/[\s,;]+/).map(t=>t.trim()).filter(Boolean); const out = [], miss = [];
   ids.forEach(id=>{ const p = pts.find(q=>String(q.id) === id); if(p){ if(!out.includes(p)) out.push(p); } else miss.push(id); }); return {P: out, miss}; }
