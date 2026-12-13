@@ -20,7 +20,7 @@ function pvHTML(){
     svg{touch-action:none}
     [data-lab]{cursor:grab}[data-lab]:hover{filter:drop-shadow(0 0 0.5px #f07d1a) drop-shadow(0 0 0.5px #f07d1a)}
     [data-lab].pvsel{filter:drop-shadow(0 0 0.6px #1f6fd1) drop-shadow(0 0 0.6px #1f6fd1) drop-shadow(0 0 0.6px #1f6fd1)}
-    [data-ed="1"] text{text-decoration:underline}
+    /* 1.58.0: số đã sửa tay không gạch chân (bỏ text-decoration:underline) */
     [data-tx]{cursor:text}td[data-tx]:hover,span[data-tx]:hover{outline:1px dashed #f07d1a;outline-offset:-1px}text[data-tx]:hover{fill-opacity:.7}
     body.pvdrag,body.pvdrag *{cursor:grabbing!important}body.pvpan,body.pvpan *{cursor:move!important}</style>`;
   return buildReportHTML().replace("</head>", css + "</head>");

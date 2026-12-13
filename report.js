@@ -160,8 +160,9 @@ function planSVG(rows, Wmm, Hmm){
   // lượt 1: thân mũi tên của mọi điểm vào danh sách vật cản (số / tên của điểm khác sẽ né)
   if(DEVSET.style !== "line" && tolPos()) rows.forEach(r=>{ const dv = r.dv; if(!dv || !(!r.k || showK()) || dvHidden(dv)) return;
     const MK = repMK(), L = 2*3.2*repNK()*MK, ox = +X(dv.tx), oy = +Y(dv.ty), sx = dv.dx < 0 ? -1 : 1, sy = dv.dy < 0 ? -1 : 1;
-    if(dvS(dv,"x")) placed.push([Math.min(ox, ox + sx*L), oy - 0.7, L, 1.4]);
-    if(dvS(dv,"y")) placed.push([ox - 0.7, Math.min(oy, oy - sy*L), 1.4, L]); });
+    const T = 0.3;   // 1.58.0: chỉ thân mũi tên (mảnh) – số được nằm sát cạnh
+    if(dvS(dv,"x")) placed.push([Math.min(ox, ox + sx*L), oy - T, L, 2*T]);
+    if(dvS(dv,"y")) placed.push([ox - T, Math.min(oy, oy - sy*L), 2*T, L]); });
   rows.forEach(r=>{
     const x = +X(r.q.x), y = +Y(r.q.y), dv = r.dv, col = !dv ? "#0f6b52" : r.k ? "#d4570f" : dv.ok ? "#1d7f3f" : "#c0261e";
     const dimpro = DEVSET.style !== "line";
@@ -185,8 +186,9 @@ function planSVG(rows, Wmm, Hmm){
       if(shX) ARWL += arr(ox + sx*L, oy, cA);
       if(shY) ARWL += arr(ox, oy - sy*L, cA);
       // thân + đầu mũi tên của chính điểm này: số / mây không được che (trước đây mây đè làm mũi tên chỉ còn "<")
-      if(shX) placed.push([Math.min(ox, ox + sx*L) - 0.2, oy - 1.0*Math.sqrt(MK), L + 0.4, 2.0*Math.sqrt(MK), 8]);
-      if(shY) placed.push([ox - 1.0*Math.sqrt(MK), Math.min(oy, oy - sy*L) - 0.2, 2.0*Math.sqrt(MK), L + 0.4, 8]);
+      const HH = Math.max(0.3, 0.8*L*ARW_HEAD*Math.tan(ARW_WR));   // 1.58.0: vật cản = đúng bề rộng đầu mũi (số được nằm sát cạnh đầu mũi)
+      if(shX) placed.push([Math.min(ox, ox + sx*L) - 0.2, oy - HH, L + 0.4, 2*HH, 8]);
+      if(shY) placed.push([ox - HH, Math.min(oy, oy - sy*L) - 0.2, 2*HH, L + 0.4, 8]);
       const LT = r.p.labTxt || {}, fsN = 3.2*MN, tX = LT.x != null ? esc(String(LT.x)) : String(Math.abs(dx)), tY = LT.y != null ? esc(String(LT.y)) : String(Math.abs(dy)),   // labTxt: số người dùng sửa trong màn xem trước
         wX = tX.length*fsN*0.56, wY = tY.length*fsN*0.56;
       // chọn chỗ đặt số không đè số / mây / tên của điểm khác (thử lần lượt các vị trí quanh mũi tên)
@@ -212,13 +214,13 @@ function planSVG(rows, Wmm, Hmm){
       if(dv.dh != null && !(r.p.labHide||{}).z && tolZ()){ // vòng ΔZ đồng cỡ = vòng "+3" nới 5%, chữ giữ cỡ căn giữa; tự chọn góc trống
         const dz = Math.round(dv.dh*1000), t = LT.z != null ? esc(String(LT.z)) : (dz > 0 ? "+" : "") + dz, zr = 2.4*1.05*MN, zf = 2.5*MN;
         const zR = (cloudOn && dv.oz) ? zr + 1.1*MN : zr;
-        const zo = zR*0.95 + 1.2*MK;   // 1.57.7: xa điểm hơn                    // sát điểm hơn; vướng thì đổi góc rồi mới lùi ra
+        const zo = zR*0.8 + 0.6*MK;   // 1.57.7: xa điểm hơn                    // sát điểm hơn; vướng thì đổi góc rồi mới lùi ra
         const zp = labR.z ? [ox + labR.z[0], oy + labR.z[1]] : lab.z ? [ox + lab.z[0]*LU, oy + lab.z[1]*LU] : devZPickNear(ox, oy, sx, sy, zo, zR, placed);
         placed.push([zp[0]-zR, zp[1]-zR, 2*zR, 2*zR]);
         const zx = zp[0], zy = zp[1];
         // vòng ΔZ: đạt = viền xanh mảnh, chữ thường; vượt = viền đỏ dày, chữ đậm (cỡ vòng cố định)
-        const zc = C_OK;
-        TOP += gO("z", zp, t) + `<circle cx="${zx.toFixed(2)}" cy="${zy.toFixed(2)}" r="${zr.toFixed(2)}" fill="#fff" stroke="${zc}" stroke-width="0.18"/><text x="${zx.toFixed(2)}" y="${(zy+zf*0.36).toFixed(2)}" font-family="Arial" font-size="${zf.toFixed(2)}" fill="${zc}" text-anchor="middle">${t}</text>`;
+        const zc = "#d01c1c";
+        TOP += gO("z", zp, t) + `<circle cx="${zx.toFixed(2)}" cy="${zy.toFixed(2)}" r="${zr.toFixed(2)}" fill="#fff" stroke="${zc}" stroke-width="0.18"/><text x="${zx.toFixed(2)}" y="${(zy+zf*0.36).toFixed(2)}" font-family="Arial" font-size="${zf.toFixed(2)}" fill="${C_OK}" text-anchor="middle">${t}</text>`;
         if(cloudOn && dv.oz) TOP += cloudD(zx, zy, zr + 1.1*MN);
         TOP += `</g>`; }
     }
@@ -439,7 +441,7 @@ function devZPickNear(ox, oy, sx, sy, off, R, placed){
   const ov = b=>placed.reduce((a, q)=>{ const ix = Math.min(b[0] + b[2], q[0] + q[2]) - Math.max(b[0], q[0]), iy = Math.min(b[1] + b[3], q[1] + q[3]) - Math.max(b[1], q[1]); return a + (ix > 0 && iy > 0 ? ix*iy*(q[4] != null ? q[4] : 3) : 0); }, 0);     // chồng lên số / vòng khác: phạt nặng
   const A = 4*R*R; let best = null, bc = Infinity;
   [1, 1.25, 1.55].forEach((k, ki)=>dirs.forEach((v, di)=>{ const n = Math.hypot(v[0], v[1]), cx = ox + v[0]/n*off*1.41*k, cy = oy + v[1]/n*off*1.41*k;
-    const c = ov([cx - R, cy - R, 2*R, 2*R]) + ki*A*0.22 + (di > 3 ? A*0.04 : 0);
+    const c = ov([cx - R, cy - R, 2*R, 2*R]) + ki*A*0.22 + (di > 3 ? A*0.6 : di > 0 ? A*0.08*di : 0);
     if(c < bc){ bc = c; best = [cx, cy]; } }));
   return best;
 }

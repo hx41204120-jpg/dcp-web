@@ -827,24 +827,18 @@ function lbxHit(b){ for(const o of LBX.near(b)) if(b.x < o.x + o.w && b.x + b.w 
    Thử lần lượt: cạnh đầu mũi (2 bên) → giữa thân → gốc mũi → lùi ra xa thêm một nấc; vị trí nào không đè nhãn khác thì lấy, không thì lấy chỗ đè ít nhất.
    Toạ độ kiểu màn hình (y hướng xuống); s = hướng mũi tên (+1 phải / lên), w = rộng chữ, fh = cao chữ, u = đơn vị khe hở, pad = phần mây lồi ra */
 function devNumCands(axis, x, y, s, L, w, fh, u, pad, near, so){
-  // 1.57.9 – theo mẫu chuẩn: các số xếp thành 1 HÀNG ngang ngang tầm đầu mũi tên dọc (cách trục ≈ L)
-  //  · số ΔX: ngay trên (hoặc dưới) đầu mũi tên ngang, canh giữa đầu mũi, cao ≈ L
-  //  · số ΔY: cạnh đầu mũi tên dọc, phía NGƯỢC với mũi tên ngang; mũi tên dọc chỉ xuống → số nằm dưới đầu mũi
-  //  so = chiều mũi tên còn lại (0 = không có)
-  const c = [], h = L*ARW_HEAD, hw = h*Math.tan(ARW_WR) + 1.5*u, row = y - L + fh*0.85;
+  // 1.58.0 – mẫu CAD (DIM TOOLS): số SÁT đầu mũi tên
+  //  · ΔX: ngay trên đầu mũi tên ngang (khe nhỏ), canh theo đầu mũi
+  //  · ΔY: cạnh đỉnh mũi tên dọc, phía ngược mũi tên ngang – cả mũi lên lẫn mũi xuống (không đặt thẳng hàng trước đỉnh mũi)
+  const c = [], h = L*ARW_HEAD, hh = h*Math.tan(ARW_WR), gap = 0.6*u;
   if(axis === "x"){
-    const tipC = s > 0 ? x + L - h*0.5 - w/2 : x - L + h*0.5 - w/2;
-    const upB = row - pad, dnB = y + L - fh*0.15 + pad;
-    c.push([tipC, upB], [tipC, dnB]);
-    c.push([tipC, upB - fh - 2*u], [tipC, dnB + fh + 2*u]);
-    c.push([s > 0 ? x + L + 1.5*u + pad : x - L - 1.5*u - pad - w, y + fh*0.35]);
-    const mid = s > 0 ? x + L*0.45 - w/2 : x - L*0.45 - w/2; c.push([mid, upB], [mid, dnB]);
+    const tipC = s > 0 ? x + L - h*0.55 - w/2 : x - L + h*0.55 - w/2, upB = y - hh - gap - fh*0.12 - pad, dnB = y + hh + gap + fh*0.78 + pad;
+    c.push([tipC, upB], [tipC, dnB], [s > 0 ? x + L + gap + pad : x - L - gap - pad - w, y + fh*0.35], [tipC, upB - fh - 2*u], [tipC, dnB + fh + 2*u]);
   } else {
-    const side = so ? -so : 1, at = sd=>sd > 0 ? x + hw + pad : x - hw - pad - w;
-    if(s > 0){ c.push([at(side), row - pad], [at(-side), row - pad], [x - w/2, y - L - 1.5*u - pad]); }
-    else { c.push([x - w/2, y + L + fh*1.1 + 5*u + pad], [at(side), y + L - fh*0.1 + pad], [at(-side), y + L - fh*0.1 + pad]); }
-    c.push([at(side) + side*(w + 3*u), s > 0 ? row - pad : y + L - fh*0.1 + pad], [at(-side) - side*(w + 3*u), s > 0 ? row - pad : y + L - fh*0.1 + pad]);
-    const bm = y - s*L*0.45 + fh*0.35; c.push([at(side), bm], [at(-side), bm]);
+    const side = so ? -so : 1, at = sd=>sd > 0 ? x + hh + gap + 0.35 + pad : x - hh - gap - 0.35 - pad - w;   // +0.35: lề khung chữ
+    const by = s > 0 ? y - L + fh*0.72 - pad : y + L - fh*0.02 + pad;           // mũi lên: đỉnh chữ ngang đỉnh mũi; mũi xuống: chân chữ ngang đỉnh mũi
+    c.push([at(side), by], [at(-side), by], [x - w/2, s > 0 ? y - L - gap - pad : y + L + fh*0.85 + gap + pad]);
+    c.push([at(side) + side*(w + 2*u), by], [at(-side) - side*(w + 2*u), by]);
   }
   return c;
 }
