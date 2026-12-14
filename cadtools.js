@@ -106,7 +106,7 @@ function ctOpen(){
   if(!B){ B = document.createElement("div"); B.id = "ctBar"; B.className = "ctbar"; B.setAttribute("role", "toolbar"); B.setAttribute("aria-label", "Công cụ vẽ");
     B.innerHTML = `<div class="cthd2"><b>Công cụ vẽ</b><button type="button" data-ct="undo" title="Hoàn tác" aria-label="Hoàn tác">↶</button><button type="button" data-ct="x" title="Đóng" aria-label="Đóng">✕</button></div>`
       + `<div class="ctgrid">` + CT_TOOLS.map(([k, ic, t])=>`<button type="button" data-ct="${k}" title="${t}">${ic}<span>${t}</span></button>`).join("") + `</div>`
-      + `<div class="ctfoot" id="ctFoot" hidden><span id="ctHint2"></span><button type="button" data-ct="done" id="ctDone" hidden>✓ Xong</button></div><div class="cthint" id="ctHint" hidden></div>`;
+      + `<div class="ctfoot" id="ctFoot" hidden><span id="ctHint2"></span><button type="button" data-ct="done" id="ctDone" hidden>✓ Xong</button></div><div class="ctin" id="ctIn" hidden></div><div class="cthint" id="ctHint" hidden></div>`;
     document.body.appendChild(B);
     B.querySelectorAll("[data-ct]").forEach(b=>b.onclick = ()=>{ const k = b.dataset.ct; if(k === "x") return ctClose(); if(k === "undo"){ try{ undo(); }catch(e){} return; }
       if(k === "done"){ ctPlDone(); return; } ctTool(CT.tool === k ? null : k); });
@@ -121,7 +121,7 @@ function ctTool(k){
   CT.tool = k; CT.a = null; CT.pts = []; CT.win = null;
   const B = $("ctBar"); if(B) B.querySelectorAll("[data-ct]").forEach(b=>b.classList.toggle("on", b.dataset.ct === k));
   if(typeof pickCb !== "undefined" && pickCb){ try{ endPick(); }catch(e){} }
-  if(!k){ ctHint(""); return; }
+  if(!k){ ctHint(""); ctInUi(null, 0); return; }
   ctArm();
 }
 function ctArm(){
@@ -130,9 +130,34 @@ function ctArm(){
     rect: n ? "Chữ nhật: chạm GÓC ĐỐI DIỆN" : "Chữ nhật: chạm GÓC 1", circ: n ? "Đường tròn: chạm 1 điểm trên đường tròn (bán kính)" : "Đường tròn: chạm TÂM",
     win: n ? "Quét chọn: chạm GÓC ĐỐI DIỆN – xoá mọi chi tiết nằm gọn trong khung" : "Quét chọn xoá: chạm GÓC 1 của khung", cl: CT.a ? "Đường tâm: chạm ĐIỂM 2" : "Đường tâm: chạm ĐIỂM 1 (bắt giao trục, điểm đo, node)", lin: "Dim ngang/dọc: chạm 2 điểm", ali: "Dim chéo: chạm 2 điểm",
     off: CT.a ? "Offset: chạm vào PHÍA cần dời tới" : "Offset: chạm vào đường tâm / trục cần offset", trim: "Trim: chạm vào đoạn thừa – cắt tới giao điểm gần nhất", del: "Xoá chi tiết: chạm vào chi tiết cần xoá"}[k];
-  ctHint(msg);
+  ctHint(msg); ctInUi(k, n);
   if(k === "lin" || k === "ali"){ meNew(k, ()=>ctWaitDlg()); return; }
   startPick((x, y)=>{ endPick(); ctAct(x, y); }, msg + ". Esc để thoát.", k === "trim" || k === "del" || k === "win" || (k === "off" && !CT.a));
+}
+// 1.60.5: nhập kích thước để vẽ (sau khi chạm điểm đầu): đường / polyline = dài + góc, chữ nhật = rộng × cao, tròn = R
+CT.inV = CT.inV || {L: 1000, A: 0, W: 1000, H: 500, R: 200};
+function ctInUi(k, n){
+  const E = $("ctIn"); if(!E) return;
+  const F = {line: [["L", "Dài (mm)"], ["A", "Góc (°)"]], pl: [["L", "Dài (mm)"], ["A", "Góc (°)"]], rect: [["W", "Rộng X (mm)"], ["H", "Cao Y (mm)"]], circ: [["R", "Bán kính R (mm)"]]}[k];
+  if(!F || !n){ E.hidden = true; E.innerHTML = ""; return; }
+  E.innerHTML = F.map(([f, t])=>`<label>${t}<input data-f="${f}" type="number" inputmode="decimal" step="any" value="${CT.inV[f]}"></label>`).join("") + `<button type="button" id="ctInGo">Vẽ</button>`
+    + `<div class="ctinh">${k === "rect" ? "Số âm = vẽ về phía trái / xuống" : k === "circ" ? "Tâm = điểm vừa chạm" : "Góc 0° = sang phải (+X), 90° = lên (+Y)"}</div>`;
+  E.hidden = false;
+  E.querySelectorAll("input").forEach(i=>i.addEventListener("keydown", e=>{ e.stopPropagation(); if(e.key === "Enter"){ e.preventDefault(); ctInGo(); } }));
+  $("ctInGo").onclick = ctInGo;
+}
+function ctInGo(){
+  const k = CT.tool, P = CT.pts || [], E = $("ctIn"); if(!P.length || !E) return;
+  const v = {}; let bad = false; E.querySelectorAll("input").forEach(i=>{ const x = parseFloat(String(i.value).replace(",", ".")); if(!isFinite(x)) bad = true; v[i.dataset.f] = x; });
+  if(bad){ toast("Nhập số hợp lệ", 1500); return; }
+  const o = P[P.length - 1]; let q;
+  if(k === "line" || k === "pl"){ if(!(v.L > 0)){ toast("Chiều dài phải > 0", 1500); return; } const a = v.A * Math.PI / 180; q = {x: o.x + v.L/1000*Math.cos(a), y: o.y + v.L/1000*Math.sin(a)}; }
+  else if(k === "rect"){ if(!v.W || !v.H){ toast("Rộng và cao phải khác 0", 1500); return; } q = {x: P[0].x + v.W/1000, y: P[0].y + v.H/1000}; }
+  else if(k === "circ"){ if(!(v.R > 0)){ toast("Bán kính phải > 0", 1500); return; } q = {x: P[0].x + v.R/1000, y: P[0].y}; }
+  else return;
+  Object.assign(CT.inV, v);
+  if(typeof pickCb !== "undefined" && pickCb){ try{ endPick(); }catch(e){} }
+  ctAct(q.x, q.y);
 }
 // chờ đóng bảng kết quả đo rồi bật lại công cụ dim
 function ctWaitDlg(){ const k = CT.tool; const w = setInterval(()=>{ if(CT.tool !== k){ clearInterval(w); return; } if($("ctrDlg") && $("ctrDlg").hidden){ clearInterval(w); ctArm(); } }, 250); }
