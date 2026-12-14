@@ -92,7 +92,12 @@ function planSVG(rows, Wmm, Hmm){
     { const pe = typeof ppExtents === "function" ? ppExtents() : null; if(pe) put(pe.x0, pe.x1, pe.y0, pe.y1, 8, 8, 10, 30*repNK()); }
     { const cp = typeof colPlanPts === "function" ? colPlanPts() : []; if(cp.length){ const xs = cp.map(q=>q[0]), ys = cp.map(q=>q[1]); put(Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys), 15, 90, 25, 25); } }   // cột + trạm máy + ô tóm tắt     // ống: CL + 3 hàng kích thước
     if(abx){ const sg = typeof abStag === "function" ? abStag(k) : {}, sh = typeof AB_STAGH === "function" ? AB_STAGH() : 0;      // chuỗi so le → chừa thêm lề
-      put(abx.x0, abx.x1, abx.y0, abx.y1, mL + (sg.left ? sh : 0), mR + (sg.right ? sh : 0), mT + (sg.top ? sh : 0), mB + (sg.bottom ? sh : 0)); }
+      // 1.60.1: chuỗi kích thước được đẩy ra ngoài tên trục (bóng tròn) → khung chừa thêm chỗ tới tên trục
+      let bx0 = abx.x0, bx1 = abx.x1, by0 = abx.y0, by1 = abx.y1;
+      (DWG.texts || []).forEach(t=>{ const q = String(t.s || "").trim(); if(!q || q.length > 3 || !/^[A-Z0-9]+'?$/i.test(q)) return; const r = 1.5*(+t.h || 0.3);
+        if(t.y >= abx.y0 - 0.5 && t.y <= abx.y1 + 0.5){ if(t.x < abx.x0 && t.x > abx.x0 - 6) bx0 = Math.min(bx0, t.x - r); if(t.x > abx.x1 && t.x < abx.x1 + 6) bx1 = Math.max(bx1, t.x + r); }
+        if(t.x >= abx.x0 - 0.5 && t.x <= abx.x1 + 0.5){ if(t.y < abx.y0 && t.y > abx.y0 - 6) by0 = Math.min(by0, t.y - r); if(t.y > abx.y1 && t.y < abx.y1 + 6) by1 = Math.max(by1, t.y + r); } });
+      put(bx0, bx1, by0, by1, mL + (sg.left ? sh : 0), mR + (sg.right ? sh : 0), mT + (sg.top ? sh : 0), mB + (sg.bottom ? sh : 0)); }
     if(!isFinite(L)) put(a, b, c, d, 2, 2, 2, 2);
     return {L, R, T, B, w:R-L, h:B-T}; };
   // tỉ lệ chẵn LỚN NHẤT vừa vùng vẽ (vd 1:400 thay 1:500) → mặt bằng chiếm tối đa chỗ trống

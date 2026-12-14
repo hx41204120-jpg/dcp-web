@@ -326,6 +326,13 @@ function asBuiltSVG(X, Y){
   // màn xem trước PDF: kéo cả hàng kích thước (đường kích thước + đường gióng + chữ đi cùng nhau), chỉ theo phương vuông góc với hàng; chạm = ẩn hàng
   const LC = REP.labC || {}, lcN = k=>{ const v = LC[k]; return typeof v === "number" && isFinite(v) ? v : 0; };
   const rowG = (key, ax, out, inner)=>LC[key] === "hide" ? "" : `<g data-lab="c:${key}" data-ax="${ax}" data-out="${out}" data-rel="${lcN(key)}">${inner}</g>`;
+  // 1.60.1: tên trục (bóng tròn A, B, 1, 2… của bản vẽ) nằm ngoài khung → đẩy chuỗi kích thước ra xa hơn bóng, không đè lên tên trục
+  const sc = Math.abs(+X(1) - +X(0)) || 1, bub = {left: 0, right: 0, top: 0, bottom: 0};
+  (DWG.texts || []).forEach(t=>{ const q = String(t.s || "").trim(); if(!q || q.length > 3 || !/^[A-Z0-9]+'?$/i.test(q)) return;
+    const x = +X(t.x), y = +Y(t.y), R = Math.max(2.5, 1.5*(+t.h || 0.3)*sc) + 2.5;
+    if(y >= yT - R && y <= yB + R){ if(x < xL) bub.left = Math.max(bub.left, xL - x + R); if(x > xR) bub.right = Math.max(bub.right, x - xR + R); }
+    if(x >= xL - R && x <= xR + R){ if(y < yT) bub.top = Math.max(bub.top, yT - y + R); if(y > yB) bub.bottom = Math.max(bub.bottom, y - yB + R); } });
+  Object.keys(bub).forEach(k=>{ if(bub[k] > 60) bub[k] = 0; });           // tên trục quá xa (khác vùng) → bỏ qua
   ab.chains.forEach((ch, ci)=>{
     const len = sg=> ch.dir === "h" ? Math.abs(+X(sg.b.tx) - +X(sg.a.tx)) : Math.abs(+Y(sg.b.ty) - +Y(sg.a.ty));
     const tw = sg=>{ const tt = abTxt(sg); return Math.max(String(tt.m).length, String(tt.d).length)*fs*0.56 + 1; };
@@ -345,7 +352,8 @@ function asBuiltSVG(X, Y){
           if(sh){ const tx0 = x + sh + (out < 0 ? fs + 0.8 : -fs - 0.8); r += L(tx0, ym, x + (out < 0 ? -0.6 : 0.6), ym, B, 0.15) + hd(x, ym, out < 0 ? 0 : Math.PI, B, 1.6); }
           tx += BG(x + sh - fs - 0.6, ym - tw(sg)/2, 2*fs + 1.5, tw(sg)) + TM(x - 0.7 + sh, ym, sg, G, true, "dm:" + key + ":" + i) + T(x + fs + 0.4 + sh, ym, tt.d, B, true, "dd:" + key + ":" + i); } });
       s += rowG(key, ch.dir === "h" ? "y" : "x", out, r + tx); };      // chữ (kèm nền trắng) vẽ sau mọi nét của hàng → luôn nổi trên đường gióng
-    run(ch.spans, off1, true, "s"); if(ch.total) run([ch.total], off1 + Math.max(6, 2*fs + 4) + (stag ? stagH*1.9 : 0), false, "t");
+    const o1 = Math.max(off1, bub[ch.side] || 0);
+    run(ch.spans, o1, true, "s"); if(ch.total) run([ch.total], o1 + Math.max(6, 2*fs + 4) + (stag ? stagH*1.9 : 0), false, "t");
   });
   if(MONO) ab.diags.forEach((sg, di)=>{ const x1 = +X(sg.a.tx), y1 = +Y(sg.a.ty), x2 = +X(sg.b.tx), y2 = +Y(sg.b.ty), tt = abTxt(sg), Ln = Math.hypot(x2-x1, y2-y1); if(Ln < 1) return;
     // như bản mẫu: không kẻ đường chéo xuyên khung; mỗi góc một mũi tên dẫn từ ngoài chỉ vào góc, chữ xoay dọc theo mũi tên ở đầu a (kéo = dài / ngắn mũi dẫn)
