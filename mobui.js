@@ -44,7 +44,7 @@ const mmKeep = fn=>()=>fn();                                       // giữ menu
 function mmMain(){
   const nBad = pts.map(p=>deviation(p)).filter(d=>d && !d.ok).length, ls = typeof licState === "function" && LIC.st ? licState() : null;
   return mmPage("Menu chính", ()=>`Job: ${(typeof jobTitle === "function" && document.getElementById("jobName").textContent) || "—"} · ${pts.length} điểm`, ()=>[
-    ["job", "jobOpen", "Jobs", mmKeep(jobPage)],
+    ["job", "projset", "Quản lý dự án", mmKeep(jobPage)],
     ["dev", "tsconn", "Kết nối thiết bị", mmKeep(devPage), false, state === "on" ? "●" : ""],
     ["cal", "cal4", "Chọn chế độ", mmKeep(()=>lpOpen(mmCal())), false, CAL.T ? "✓" : ""],
     ["dwg", "dwg", "Bản vẽ", mmKeep(()=>lpOpen(mmDwg()))],
@@ -71,8 +71,10 @@ function mmRes(){ return mmPage("Kết quả", "độ lệch, độ thẳng, kí
   ["data", "data", "Số liệu điểm đo", mmKeep(()=>fsvOpen("data"))], ["coords", "coords", "Toạ độ trước / sau", mmKeep(()=>fsvOpen("coords"))],
   ["str", "straight", "Độ thẳng trục", mmKeep(()=>fsvOpen("straight"))], ["diag", "diag", "Đường chéo", mmKeep(diagPage)],
   ["lab", "devShow", "Chỉnh nhãn độ lệch", mmGo(()=>labEdit(true))], ["last", "lastCard", "Điểm mới nhất", mmGo(()=>mobLastOpen())]]); }
+// 1.60.0: Tỉ lệ (đơn vị) bản vẽ – chuyển từ Cài đặt hiển thị sang Cài đặt
+function dwgUnitPick(){ const sel = $("dwgUnit"); sel.value = dwgUnitVal(); mpick({title: "Tỉ lệ bản vẽ" + (DWG.loaded ? " – " + DWG.name : ""), value: sel.value, items: [...sel.options].map(o=>({val: o.value, label: o.textContent})), onPick: v=>{ sel.value = v; sel.dispatchEvent(new Event("change")); lpRefresh(); }}); }
 function mmSet(){ return mmPage("Cài đặt", "", ()=>[
-  ["map", "devShow", "Cài đặt hiển thị", mmKeep(mapSetPage)], ["meas", "meas", "Cài đặt đo", mmKeep(measSetPage)],
+  ["map", "devShow", "Cài đặt hiển thị", mmKeep(mapSetPage)], ["unit", "dwgscale", "Tỉ lệ bản vẽ", mmKeep(dwgUnitPick), false, DWG.loaded ? (({"0.001": "mm", "0.01": "cm", "1": "m"})[dwgUnitVal()] || (DWG.unitName || "tự")) : ""], ["meas", "meas", "Cài đặt đo", mmKeep(measSetPage)],
   ["tol", "tol", "Dung sai & độ thẳng", mmKeep(()=>fpTol())], ["theme", "theme", "Sáng / Ngoài trời / Tối", mmKeep(themePick)],
   ["outk", "outk", "Nét & chữ ngoài trời", mmKeep(()=>fpOutdoor())], ["snap", "snap", "Bắt điểm & kính lúp", mmKeep(()=>fpSnap())],
   ["qr", "phone", "Điện thoại (QR)", mmKeep(()=>fpQr())], ["feat", "feat", "Bật / tắt tính năng", mmKeep(()=>featPanel())],
@@ -103,7 +105,6 @@ function mapSetPage(){
     return lpGrp("Nền", [
         lpRow("dwgOpen", "Bản vẽ", LP_CH, DWG.loaded ? esc(DWG.name) : "chưa mở – chạm để mở DXF / DWG"),
         lpRow("dwgShow", "Hiện bản vẽ", LP_CB(chkOn("dwgShowToggle"))),
-        lpRow("dwgUnit", "Đơn vị bản vẽ", LP_V(({auto: "Tự nhận", "0.001": "mm", "0.01": "cm", "1": "m"})[dwgUnitVal()] || "Tự nhận"), DWG.loaded ? "đang hiểu là " + esc(DWG.unitName || "") : ""),
         lpRow("clCol", "Màu đường tâm (center line)", `<span class="pdv"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid #888;background:${DEVSET.clCol || "#d32f2f"}"></span>${esc((CL_COLS.find(c=>c[0] === (DEVSET.clCol || "")) || ["", "Theo file"])[1])} ▸</span>`),
         lpRow("clColRep", "Dùng màu đường tâm cho báo cáo", LP_CB(!!DEVSET.clColRep), "tắt = báo cáo giữ đỏ"),
         lpRow("cadCol", "Màu gốc của bản vẽ", LP_CB(!chkOn("cadMono")), "tắt = vẽ một màu"),

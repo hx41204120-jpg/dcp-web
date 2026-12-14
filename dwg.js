@@ -174,6 +174,7 @@ function guessUnit(dxf){
 }
 // hỏi đơn vị khi mở bản vẽ mới (chế độ Tự nhận)
 function dwgUnitAsk(){
+  if(!DEVSET.unitAsk) return;   // 1.60.0: ẩn thông báo tỉ lệ bản vẽ (app tự nhận); chỉnh ở Cài đặt › Tỉ lệ bản vẽ
   if(DWG.unitMode !== "auto" || dwgUnitMap()[DWG.name] || !DWG.extRaw) return;
   const e = DWG.extRaw, f0 = DWG.unitF, sz = f=>{ const v = e*f; return v >= 1 ? v.toFixed(v < 100 ? 2 : 0) + " m" : (v*1000).toFixed(0) + " mm"; };
   const B = [["0.001", "mm"], ["0.01", "cm"], ["1", "m"]].map(([f, n])=>`<button type="button" data-uf="${f}" class="${+f === f0 ? "pri" : ""}">${n} → bản vẽ rộng ${sz(+f)}</button>`).join("");

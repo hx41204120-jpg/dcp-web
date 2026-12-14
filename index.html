@@ -727,18 +727,27 @@ table.rxt{width:100%;border-collapse:collapse}table.rxt td{padding:6px 4px;borde
 table.dpt{width:100%;table-layout:fixed;border-collapse:collapse}table.dpt th:last-child,table.dpt td:last-child{width:40px}table.dpt th:first-child{width:22%}table.dpt input{width:100%;min-width:0;box-sizing:border-box;font-size:14px!important;padding:6px 4px!important;font-family:var(--mono,monospace)}table.dpt td{padding:2px}table.dpt button{width:36px;min-height:36px;padding:0}
 .sgfk{display:flex;gap:6px}.sgfk input{flex:1;min-width:0}.sgfk button{white-space:nowrap}
 body.mob-ui .v3bar .v3x{display:none!important}
-.ctbar{position:fixed;z-index:60;right:14px;top:120px;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;align-items:center;max-width:calc(100vw - 20px);background:#1d2125;color:#fff;border-radius:12px;padding:6px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
-.ctbar button{background:#2c3238;color:#fff;border:1px solid #3c444c;border-radius:9px;padding:5px 8px;display:flex;flex-direction:column;align-items:center;min-width:52px;font-size:11px;line-height:1.1;cursor:pointer}
-.ctbar button b{font-size:17px}.ctbar button.on{background:#b45309;border-color:#f59e0b}.ctbar .cthd{cursor:grab;padding:0 4px;color:#9aa4ae;touch-action:none;font-size:18px}
-.ctbar .cthint{position:fixed;left:50%;transform:translateX(-50%);bottom:110px;font-size:13px;color:#fff;background:rgba(29,33,37,.92);border-radius:8px;padding:5px 10px;pointer-events:none;white-space:nowrap}.ctbar button{flex:0 0 auto}.ctbar .cthint[hidden]{display:none}
+/* 1.60.0 Công cụ vẽ: nút góc trên-trái màn đo + bảng thẻ gọn, neo ngay dưới nút */
+.zdraw{position:absolute;left:10px;top:10px;z-index:7;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.15);cursor:pointer}
+.zdraw[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.ctbar{position:fixed;z-index:60;left:10px;top:120px;width:min(452px,calc(100vw - 20px));background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+.ctbar .cthd2{display:flex;align-items:center;gap:6px;padding:0 2px 6px}.ctbar .cthd2 b{flex:1;font-size:15px}
+.ctbar .cthd2 button{width:36px;height:32px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:17px;cursor:pointer}
+.ctbar .ctgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.ctbar .ctgrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:5px 2px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:11px;line-height:1.15;cursor:pointer}
+.ctbar .ctgrid button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.ctbar .ctfoot{display:flex;align-items:center;gap:8px;margin-top:7px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--accent) 14%,transparent);font-size:13px}.ctbar .ctfoot span{flex:1}
+.ctbar .ctfoot button{padding:5px 12px;border-radius:8px;border:0;background:var(--accent);color:var(--on-accent);font-weight:700;cursor:pointer}.ctbar [hidden]{display:none}
+.ctbar .cthint{display:none}
 body.picking .ctbar{pointer-events:auto}
+body.picking .zdraw{pointer-events:auto}
 #tolOpen{display:none!important}
 .guidev{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;flex-direction:column}.guidev[hidden]{display:none}.guidev iframe{flex:1;border:0;width:100%;background:#fff}
 @media print{.guidev{display:none!important}}
 .gomeas{border:1px solid var(--line,#c9d0d6);background:var(--bg2,#eef1f4);color:var(--fg);border-radius:8px;padding:3px 8px;font:700 12px var(--sans);cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-left:auto;white-space:nowrap}
 .pdhd .gomeas{margin:0 6px 0 auto;background:rgba(255,255,255,.18);color:inherit;border-color:rgba(255,255,255,.35);font-size:13px;padding:6px 10px}
 .fhd .gomeas,.fphd .gomeas{margin:0 4px 0 auto}#zPick,#railPick{display:none!important}
-@media (max-width:700px){.ctbar{top:auto;bottom:250px;left:8px;right:8px;gap:3px;padding:4px}.ctbar button{min-width:40px;padding:4px 6px}.ctbar button span{display:none}.ctbar button b{font-size:18px}}
+@media (max-width:520px){.ctbar .ctgrid{grid-template-columns:repeat(4,1fr)}}
 .plrow{display:flex;gap:10px}.plrow>label{flex:1;min-width:0}.plrow input{width:100%}
 /* 1.41.0: giao diện điện thoại – bỏ nút Kết nối máy trên thanh đầu (đã có trong menu ☰ › Thiết bị); iPad toàn màn hình: Safari đặt nút thoát ở góc trên trái → hạ thanh đầu xuống */
 body.mob-ui #btnConn{display:none!important}
@@ -773,7 +782,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.59.3</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.60.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -839,6 +848,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
     <div class="mflds" id="mFlds"></div>
     <button class="mmeas" id="mMeas" aria-label="Đo và ghi điểm">ĐO</button>
     <div class="mflash" id="mFlash" aria-hidden="true"></div>
+    <button id="zDraw" class="zdraw" type="button" title="Công cụ vẽ: đường thẳng, polyline, chữ nhật, tròn, đường tâm, dim, offset, trim, xoá, quét chọn xoá" aria-label="Công cụ vẽ" aria-pressed="false" onclick="ctToggle()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V7l14 14z"/><path d="M6.5 17.5v-4l4 4z"/><path d="M14 4l6 6-7.5 7.5-3 .5.5-3z" /></svg></button>
     <div class="zoombar" id="zoomBar" role="toolbar" aria-label="Thu phóng bản vẽ">
       <button id="zMap" class="zmob" title="Giao diện Ngoài trời / Sáng / Tối" aria-label="Giao diện Ngoài trời / Sáng / Tối"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.4M12 19.1v2.4M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"/></svg></button>
       <button id="z3d" class="zmob z3d" aria-pressed="false" title="Xem 3D" aria-label="Xem 3D">3D</button>
@@ -2153,7 +2163,7 @@ function undo(){
     if(JSON.stringify(DEVSET.trims) !== tr0 && DWG.loaded) rebuildDrawing();
     if(typeof PLN !== "undefined"){ try{ const o = JSON.parse(PLs || "null"); PLN.list = (o && o.list) || []; localStorage.setItem("ts16_pl", JSON.stringify({list: PLN.list})); }catch(e){} }
     if(typeof MEAS !== "undefined"){ try{ const o = JSON.parse(MEs || "null"); MEAS.list = (o && o.list) || []; localStorage.setItem("ts16_meas", JSON.stringify({list: MEAS.list})); }catch(e){} }
-    if(typeof CLN !== "undefined"){ try{ const o = JSON.parse(CLs || "null"); CLN.list = (o && o.list) || []; localStorage.setItem("ts16_cl", JSON.stringify({list: CLN.list})); }catch(e){} }
+    if(typeof CLN !== "undefined"){ try{ const o = JSON.parse(CLs || "null"); CLN.list = (o && o.list) || []; CLN.drw = (o && o.drw) || []; localStorage.setItem("ts16_cl", JSON.stringify({list: CLN.list, drw: CLN.drw})); }catch(e){} }
     if(typeof DPT !== "undefined"){ try{ const o = JSON.parse(DPs || "null"); DPT.list = (o && o.list) || []; if(o && +o.R > 0) DPT.R = +o.R; localStorage.setItem("ts16_dpt", JSON.stringify({list: DPT.list, R: DPT.R})); }catch(e){} }
     save(); calSave(); devSave();
     DEVVER++; devUiFill(); renderCal(); updateMenu(); renderTable(); draw();
@@ -2199,7 +2209,7 @@ function jobClearAll(keep){
     pts = []; save();
     if(typeof PLN !== "undefined"){ PLN.list = []; plSave(); }
     if(typeof MEAS !== "undefined"){ MEAS.list = []; meSave(); }
-    if(typeof CLN !== "undefined"){ CLN.list = []; clSave(); }
+    if(typeof CLN !== "undefined"){ CLN.list = []; CLN.drw = []; clSave(); }
     if(typeof DPT !== "undefined"){ DPT.list = []; dpSave(); }
     if(typeof PIPE !== "undefined"){ PIPE.list = []; PIPE.sec = "1"; pipeSave(); if(PIPE.ready && pipeW()) pipeW().reset([], "Đo trực tiếp – DCP"); }
     // đóng mọi bảng nổi / màn hình phủ
@@ -2333,7 +2343,7 @@ function jobApply(j, cadFn){
     pts = j.pts || []; save();
     if(typeof PLN !== "undefined"){ PLN.list = (j.pl && j.pl.list) || []; plSave(); }
     if(typeof MEAS !== "undefined"){ MEAS.list = (j.meas && j.meas.list) || []; meSave(); }
-    if(typeof CLN !== "undefined"){ CLN.list = (j.cl && j.cl.list) || []; clSave(); }
+    if(typeof CLN !== "undefined"){ CLN.list = (j.cl && j.cl.list) || []; CLN.drw = (j.cl && j.cl.drw) || []; clSave(); }
     if(typeof DPT !== "undefined"){ DPT.list = (j.dpt && j.dpt.list) || []; if(j.dpt && +j.dpt.R > 0) DPT.R = +j.dpt.R; dpSave(); }
     if(typeof PIPE !== "undefined"){ PIPE.list = (j.pipe && j.pipe.list) || []; PIPE.sec = (j.pipe && j.pipe.sec) || "1"; pipeSave(); if(PIPE.ready && pipeW()) pipeW().reset(PIPE.list, "Đo trực tiếp – DCP"); }
     if(typeof photoRestore === "function") photoRestore(j.photos || []);

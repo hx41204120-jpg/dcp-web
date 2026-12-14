@@ -5,9 +5,9 @@
    - Trim: chạm đoạn thừa → cắt tới giao điểm gần nhất (đường tâm vẽ thêm và trục bản vẽ / khung lưới).
    - Xoá chi tiết: chạm 1 chi tiết → chỉ xoá chi tiết đó: 1 đường tâm, 1 kích thước, 1 đoạn ống, 1 cạnh ngang hình thang,
      1 đoạn thẳng của bản vẽ (giữa 2 đầu mút) – không xoá cả khối. Tất cả hoàn tác được bằng ↶. */
-const CLN = { list: [] };
-try{ const o = JSON.parse(localStorage.getItem("ts16_cl") || "null"); if(o && Array.isArray(o.list)) CLN.list = o.list; }catch(e){}
-function clSave(){ try{ localStorage.setItem("ts16_cl", JSON.stringify({list: CLN.list})); }catch(e){} if(typeof DEVVER !== "undefined") DEVVER++; try{ undoMark(); }catch(e){} }
+const CLN = { list: [], drw: [] };      // drw (1.60.0): nét vẽ thêm – đường thẳng / polyline / chữ nhật / tròn (không dùng để tính độ lệch)
+try{ const o = JSON.parse(localStorage.getItem("ts16_cl") || "null"); if(o && Array.isArray(o.list)) CLN.list = o.list; if(o && Array.isArray(o.drw)) CLN.drw = o.drw; }catch(e){}
+function clSave(){ try{ localStorage.setItem("ts16_cl", JSON.stringify({list: CLN.list, drw: CLN.drw || []})); }catch(e){} if(typeof DEVVER !== "undefined") DEVVER++; try{ undoMark(); }catch(e){} }
 const CT = { tool: null, a: null };
 
 // ---- hình học ----
@@ -41,7 +41,24 @@ function clDev(p, q){
 }
 
 // ---- vẽ ----
+// nét vẽ thêm: điểm của 1 nét (để quét chọn / xoá) và vẽ
+function drPts(d){ if(d.t === "circ"){ const c = d.p[0], r = d.r || 0; return [{x: c.x - r, y: c.y - r}, {x: c.x + r, y: c.y + r}]; } return d.p; }
+function drPath(d, P){ if(d.t === "rect"){ const [a, b] = d.p; return [P(a.x, a.y), P(b.x, a.y), P(b.x, b.y), P(a.x, b.y), P(a.x, a.y)]; } return d.p.map(q=>P(q.x, q.y)).concat(d.closed ? [P(d.p[0].x, d.p[0].y)] : []); }
+function drDraw2D(){
+  const L = CLN.drw || [], pend = CT.tool && (CT.pts || []).length ? CT.pts : null;
+  if(!L.length && !pend && !CT.win) return;
+  ctx.save(); ctx.strokeStyle = css("--dwg") || "#1565c0"; ctx.lineWidth = 1.8; ctx.setLineDash([]);
+  L.forEach(d=>{ ctx.beginPath();
+    if(d.t === "circ"){ const c = toPx(d.p[0].x, d.p[0].y); ctx.arc(c[0], c[1], (d.r || 0)*view.s, 0, Math.PI*2); }
+    else drPath(d, toPx).forEach((q, i)=>i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+    ctx.stroke(); });
+  if(pend){ ctx.strokeStyle = "#f59e0b"; ctx.fillStyle = "#f59e0b"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath();
+    pend.forEach((q, i)=>{ const a = toPx(q.x, q.y); i ? ctx.lineTo(a[0], a[1]) : ctx.moveTo(a[0], a[1]); }); ctx.stroke(); ctx.setLineDash([]);
+    pend.forEach(q=>{ const a = toPx(q.x, q.y); ctx.beginPath(); ctx.arc(a[0], a[1], 4, 0, Math.PI*2); ctx.fill(); }); }
+  ctx.restore();
+}
 function clDraw2D(){
+  drDraw2D();
   if(!CLN.list.length) return;
   ctx.save(); ctx.strokeStyle = DEVSET.clCol || "#d32f2f"; ctx.lineWidth = 1.6; ctx.setLineDash([16, 4, 3, 4]);
   CLN.list.forEach((l, i)=>{ const a = toPx(l.a.x, l.a.y), b = toPx(l.b.x, l.b.y); ctx.lineWidth = CLN.sel === i ? 4 : 1.6; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); });
@@ -55,6 +72,8 @@ function clDraw3D(c, pr, z0){ if(!CLN.list.length) return; c.strokeStyle = "#d32
 // báo cáo: đường tâm vẽ thêm (đỏ, center) + kích thước đo khoảng cách
 function clReportSVG(X, Y){
   let s = "";
+  (CLN.drw || []).forEach(d=>{ if(d.t === "circ"){ const c = d.p[0], r = d.r || 0, rx = Math.abs(X(c.x + r) - X(c.x)); s += `<circle cx="${X(c.x)}" cy="${Y(c.y)}" r="${rx}" fill="none" stroke="#1565c0" stroke-width="0.3"/>`; return; }
+    s += `<path d="${drPath(d, (x, y)=>[X(x), Y(y)]).map((q, i)=>(i ? "L" : "M") + q[0] + " " + q[1]).join("")}" fill="none" stroke="#1565c0" stroke-width="0.3"/>`; });
   if(CLN.list.length){ let d = ""; CLN.list.forEach(l=>{ d += `M${X(l.a.x)} ${Y(l.a.y)}L${X(l.b.x)} ${Y(l.b.y)}`; }); s += `<path d="${d}" fill="none" stroke="${DEVSET.clColRep && DEVSET.clCol ? DEVSET.clCol : "#d81b1b"}" stroke-width="0.25" stroke-dasharray="3 0.8 0.8 0.8"/>`; }
   if(typeof MEAS !== "undefined") MEAS.list.forEach(m=>{ const x1 = X(m.a.x), y1 = Y(m.a.y), x2 = X(m.b.x), y2 = Y(m.b.y), t = meText(m);
     let p1, p2; if(m.mode === "lin"){ if(m.ax === "x"){ const y = Math.min(y1, y2) - 4; p1 = [x1, y]; p2 = [x2, y]; } else { const x = Math.max(x1, x2) + 4; p1 = [x, y1]; p2 = [x, y2]; } }
@@ -67,28 +86,39 @@ function clReportSVG(X, Y){
 }
 
 // ---- thanh công cụ ----
-const CT_TOOLS = [["cl", "┄", "Đường tâm"], ["lin", "↔", "Dim ngang/dọc"], ["ali", "⤢", "Dim chéo"], ["off", "⇉", "Offset"], ["trim", "✂", "Trim"], ["del", "⌫", "Xoá chi tiết"]];
+const CTI = b=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
+const CT_TOOLS = [
+  ["line", CTI('<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6" fill="currentColor"/><circle cx="20" cy="4" r="1.6" fill="currentColor"/>'), "Đường thẳng"],
+  ["pl", CTI('<path d="M3 18l5-9 6 6 7-11"/>'), "Polyline"],
+  ["rect", CTI('<rect x="4" y="6" width="16" height="12" rx="1"/>'), "Chữ nhật"],
+  ["circ", CTI('<circle cx="12" cy="12" r="8"/><path d="M12 12h8"/>'), "Đường tròn"],
+  ["cl", CTI('<path d="M3 12h4M10 12h2M15 12h6" stroke="#d32f2f"/>'), "Đường tâm"],
+  ["lin", CTI('<path d="M4 8v8M20 8v8M4 12h16M7 10l-3 2 3 2M17 10l3 2-3 2"/>'), "Dim ngang/dọc"],
+  ["ali", CTI('<path d="M5 19L19 5M5 14v5h5M19 10V5h-5"/>'), "Dim chéo"],
+  ["off", CTI('<path d="M4 8h16M4 16h16M12 9v6M10 13l2 2 2-2"/>'), "Offset"],
+  ["trim", CTI('<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 17M8 15.5L20 7"/>'), "Trim"],
+  ["del", CTI('<path d="M4 20h7M14 5l5 5-8 8H8l-3-3z"/>'), "Xoá 1 chi tiết"],
+  ["win", CTI('<rect x="3" y="5" width="13" height="10" stroke-dasharray="3 2"/><path d="M15 14l6 6M21 14l-6 6" stroke="#e1442f"/>'), "Quét chọn xoá"]];
 function ctOpen(){
   if(typeof homeClose === "function") try{ homeClose(); }catch(e){}
   if(typeof lpClose === "function") try{ lpClose(); }catch(e){}
   let B = $("ctBar");
   if(!B){ B = document.createElement("div"); B.id = "ctBar"; B.className = "ctbar"; B.setAttribute("role", "toolbar"); B.setAttribute("aria-label", "Công cụ vẽ");
-    B.innerHTML = `<span class="cthd" title="Kéo để dời thanh công cụ">⋮⋮</span>` + CT_TOOLS.map(([k, ic, t])=>`<button type="button" data-ct="${k}" title="${t}"><b>${ic}</b><span>${t}</span></button>`).join("")
-      + `<button type="button" data-ct="undo" title="Hoàn tác"><b>↶</b><span>Hoàn tác</span></button><button type="button" data-ct="x" title="Đóng" aria-label="Đóng"><b>✕</b></button><div class="cthint" id="ctHint"></div>`;
+    B.innerHTML = `<div class="cthd2"><b>Công cụ vẽ</b><button type="button" data-ct="undo" title="Hoàn tác" aria-label="Hoàn tác">↶</button><button type="button" data-ct="x" title="Đóng" aria-label="Đóng">✕</button></div>`
+      + `<div class="ctgrid">` + CT_TOOLS.map(([k, ic, t])=>`<button type="button" data-ct="${k}" title="${t}">${ic}<span>${t}</span></button>`).join("") + `</div>`
+      + `<div class="ctfoot" id="ctFoot" hidden><span id="ctHint2"></span><button type="button" data-ct="done" id="ctDone" hidden>✓ Xong</button></div><div class="cthint" id="ctHint" hidden></div>`;
     document.body.appendChild(B);
-    B.querySelectorAll("[data-ct]").forEach(b=>b.onclick = ()=>{ const k = b.dataset.ct; if(k === "x") return ctClose(); if(k === "undo"){ try{ undo(); }catch(e){} return; } ctTool(CT.tool === k ? null : k); });
-    // kéo dời
-    const hd = B.querySelector(".cthd"); let d0 = null;
-    hd.onpointerdown = e=>{ const r = B.getBoundingClientRect(); d0 = [e.clientX - r.left, e.clientY - r.top]; hd.setPointerCapture(e.pointerId); };
-    hd.onpointermove = e=>{ if(!d0) return; B.style.left = Math.max(0, Math.min(innerWidth - 60, e.clientX - d0[0])) + "px"; B.style.top = Math.max(0, Math.min(innerHeight - 40, e.clientY - d0[1])) + "px"; B.style.right = "auto"; };
-    hd.onpointerup = ()=>{ d0 = null; };
+    B.querySelectorAll("[data-ct]").forEach(b=>b.onclick = ()=>{ const k = b.dataset.ct; if(k === "x") return ctClose(); if(k === "undo"){ try{ undo(); }catch(e){} return; }
+      if(k === "done"){ ctPlDone(); return; } ctTool(CT.tool === k ? null : k); });
   }
+  const z = $("zDraw"); if(z){ const r = z.getBoundingClientRect(); B.style.left = Math.max(6, r.left) + "px"; B.style.top = (r.bottom + 6) + "px"; z.setAttribute("aria-pressed", "true"); }
   B.hidden = false; ctTool(null);
 }
-function ctClose(){ ctTool(null); const B = $("ctBar"); if(B) B.hidden = true; }
-function ctHint(t){ const h = $("ctHint"); if(h){ h.textContent = t || ""; h.hidden = !t; } }
+function ctClose(){ ctTool(null); const B = $("ctBar"); if(B) B.hidden = true; const z = $("zDraw"); if(z) z.setAttribute("aria-pressed", "false"); }
+function ctToggle(){ const B = $("ctBar"); if(B && !B.hidden) ctClose(); else ctOpen(); }
+function ctHint(t){ const h = $("ctHint2"), F = $("ctFoot"); if(h) h.textContent = t || ""; if(F) F.hidden = !t; const d = $("ctDone"); if(d) d.hidden = !(CT.tool === "pl" && (CT.pts || []).length >= 2); }
 function ctTool(k){
-  CT.tool = k; CT.a = null;
+  CT.tool = k; CT.a = null; CT.pts = []; CT.win = null;
   const B = $("ctBar"); if(B) B.querySelectorAll("[data-ct]").forEach(b=>b.classList.toggle("on", b.dataset.ct === k));
   if(typeof pickCb !== "undefined" && pickCb){ try{ endPick(); }catch(e){} }
   if(!k){ ctHint(""); return; }
@@ -96,16 +126,28 @@ function ctTool(k){
 }
 function ctArm(){
   const k = CT.tool; if(!k) return;
-  const msg = {cl: CT.a ? "Đường tâm: chạm ĐIỂM 2" : "Đường tâm: chạm ĐIỂM 1 (bắt giao trục, điểm đo, node)", lin: "Dim ngang/dọc: chạm 2 điểm", ali: "Dim chéo: chạm 2 điểm",
+  const n = (CT.pts || []).length, msg = {line: n ? "Đường thẳng: chạm ĐIỂM 2" : "Đường thẳng: chạm ĐIỂM 1", pl: n ? `Polyline: điểm ${n + 1} · chạm lại điểm cuối hoặc ✓ Xong` : "Polyline: chạm ĐIỂM 1",
+    rect: n ? "Chữ nhật: chạm GÓC ĐỐI DIỆN" : "Chữ nhật: chạm GÓC 1", circ: n ? "Đường tròn: chạm 1 điểm trên đường tròn (bán kính)" : "Đường tròn: chạm TÂM",
+    win: n ? "Quét chọn: chạm GÓC ĐỐI DIỆN – xoá mọi chi tiết nằm gọn trong khung" : "Quét chọn xoá: chạm GÓC 1 của khung", cl: CT.a ? "Đường tâm: chạm ĐIỂM 2" : "Đường tâm: chạm ĐIỂM 1 (bắt giao trục, điểm đo, node)", lin: "Dim ngang/dọc: chạm 2 điểm", ali: "Dim chéo: chạm 2 điểm",
     off: CT.a ? "Offset: chạm vào PHÍA cần dời tới" : "Offset: chạm vào đường tâm / trục cần offset", trim: "Trim: chạm vào đoạn thừa – cắt tới giao điểm gần nhất", del: "Xoá chi tiết: chạm vào chi tiết cần xoá"}[k];
   ctHint(msg);
   if(k === "lin" || k === "ali"){ meNew(k, ()=>ctWaitDlg()); return; }
-  startPick((x, y)=>{ endPick(); ctAct(x, y); }, msg + ". Esc để thoát.", k === "trim" || k === "del" || (k === "off" && !CT.a));
+  startPick((x, y)=>{ endPick(); ctAct(x, y); }, msg + ". Esc để thoát.", k === "trim" || k === "del" || k === "win" || (k === "off" && !CT.a));
 }
 // chờ đóng bảng kết quả đo rồi bật lại công cụ dim
 function ctWaitDlg(){ const k = CT.tool; const w = setInterval(()=>{ if(CT.tool !== k){ clearInterval(w); return; } if($("ctrDlg") && $("ctrDlg").hidden){ clearInterval(w); ctArm(); } }, 250); }
 function ctAct(x, y){
   const k = CT.tool, raw = (typeof pickRaw !== "undefined" && pickRaw) || toPx(x, y);
+  if(k === "line" || k === "rect" || k === "circ" || k === "pl" || k === "win"){ const P = CT.pts = CT.pts || [], q = {x, y};
+    if(!P.length){ P.push(q); draw(); ctArm(); return; }
+    const last = P[P.length - 1], same = Math.hypot(x - last.x, y - last.y) < 0.003;
+    if(k === "pl"){ if(same || (P.length >= 3 && Math.hypot(x - P[0].x, y - P[0].y) < 6/(view.s || 1))){ if(!same) P.closed = true; ctPlDone(); return; } P.push(q); draw(); ctArm(); return; }
+    if(same){ toast("2 điểm trùng nhau", 1500); ctArm(); return; }
+    if(k === "win"){ ctWin(P[0], q); CT.pts = []; draw(); ctArm(); return; }
+    CLN.drw = CLN.drw || [];
+    if(k === "circ") CLN.drw.push({t: "circ", p: [P[0]], r: Math.hypot(x - P[0].x, y - P[0].y)});
+    else CLN.drw.push({t: k, p: [P[0], q]});
+    CT.pts = []; clSave(); draw(); ctArm(); return; }
   if(k === "cl"){
     if(!CT.a){ CT.a = {x, y}; ctArm(); return; }
     if(Math.hypot(x - CT.a.x, y - CT.a.y) < 0.01){ toast("2 điểm trùng nhau", 1500); ctArm(); return; }
@@ -146,6 +188,12 @@ function ctDel(x, y, raw){
   // 1) kích thước
   const mh = typeof meHit === "function" ? meHit(raw[0], raw[1]) : null;
   if(mh){ MEAS.list.splice(mh.i, 1); meSave(); draw(); toast("Đã xoá kích thước", 1300); return; }
+  // 1b) nét vẽ thêm (đường thẳng / polyline / chữ nhật / tròn)
+  { let di = -1, dd = lim; (CLN.drw || []).forEach((d, i)=>{ let m = Infinity;
+      if(d.t === "circ") m = Math.abs(Math.hypot(x - d.p[0].x, y - d.p[0].y) - (d.r || 0));
+      else { const Q = drPath(d, (a, b)=>({x: a, y: b})); for(let j = 1; j < Q.length; j++) m = Math.min(m, clDist({a: Q[j-1], b: Q[j]}, x, y).d); }
+      if(m < dd){ dd = m; di = i; } });
+    if(di >= 0){ CLN.drw.splice(di, 1); clSave(); draw(); toast("Đã xoá nét vẽ", 1300); return; } }
   // 2) đường tâm vẽ thêm
   let bi = -1, bd = lim; CLN.list.forEach((l, i)=>{ const r = clDist(l, x, y); if(r.d < bd){ bd = r.d; bi = i; } });
   if(bi >= 0){ CLN.list.splice(bi, 1); clSave(); draw(); toast("Đã xoá đường tâm", 1300); return; }
@@ -163,5 +211,23 @@ function ctDel(x, y, raw){
     if(c && c.cl == null){ DEVSET.trims = DEVSET.trims || {}; DEVSET.trims[DWG.name] = (DEVSET.trims[DWG.name] || []).concat([{x1: c.a.x, y1: c.a.y, x2: c.b.x, y2: c.b.y}]); devSave();
       rebuildDrawing(); DEVVER++; renderTable(); draw(); toast(`Đã xoá đoạn bản vẽ dài ${Math.hypot(c.b.x - c.a.x, c.b.y - c.a.y).toFixed(3)} m`, 1800); return; } }
   toast("Không có chi tiết nào ở chỗ chạm", 1500);
+}
+function ctPlDone(){ const P = CT.pts || []; if(P.length >= 2){ CLN.drw = CLN.drw || []; CLN.drw.push({t: "pl", p: P.slice(), closed: !!P.closed}); clSave(); }
+  CT.pts = []; draw(); if(CT.tool) ctArm(); }
+// quét chọn xoá: mọi chi tiết nằm GỌN trong khung (nét vẽ thêm, đường tâm, kích thước, đoạn bản vẽ) – hỏi lại, Hoàn tác được
+function ctWin(a, b){
+  const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y), In = q=>q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1;
+  const dI = (CLN.drw || []).map((d, i)=>drPts(d).every(In) ? i : -1).filter(i=>i >= 0);
+  const cI = CLN.list.map((l, i)=>In(l.a) && In(l.b) ? i : -1).filter(i=>i >= 0);
+  const mI = (typeof MEAS !== "undefined" ? MEAS.list : []).map((m, i)=>m.a && m.b && In(m.a) && In(m.b) ? i : -1).filter(i=>i >= 0);
+  const S = DWG.loaded ? clDwgSegs().filter(s=>In(s[0]) && In(s[1])) : [];
+  const n = dI.length + cI.length + mI.length + S.length;
+  if(!n){ toast("Không có chi tiết nào nằm gọn trong khung", 1800); return; }
+  const parts = [dI.length && dI.length + " nét vẽ", cI.length && cI.length + " đường tâm", mI.length && mI.length + " kích thước", S.length && S.length + " đoạn bản vẽ"].filter(Boolean).join(" · ");
+  mpick({menu: true, title: `Xoá ${n} chi tiết trong khung?`, items: [{val: "y", label: "Xoá – có thể Hoàn tác", sub: parts}], onPick: ()=>{
+    CLN.drw = (CLN.drw || []).filter((d, i)=>!dI.includes(i)); CLN.list = CLN.list.filter((l, i)=>!cI.includes(i)); clSave();
+    if(mI.length){ MEAS.list = MEAS.list.filter((m, i)=>!mI.includes(i)); meSave(); }
+    if(S.length){ DEVSET.trims = DEVSET.trims || {}; DEVSET.trims[DWG.name] = (DEVSET.trims[DWG.name] || []).concat(S.map(s=>({x1: s[0].x, y1: s[0].y, x2: s[1].x, y2: s[1].y}))); devSave(); rebuildDrawing(); DEVVER++; renderTable(); }
+    draw(); toast(`Đã xoá ${n} chi tiết`, 1600); }});
 }
 document.addEventListener("keydown", e=>{ if(e.key === "Escape" && CT.tool) ctTool(null); });
