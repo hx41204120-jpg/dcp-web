@@ -655,10 +655,11 @@ body.mob-ui .pvmstat b{color:var(--accent);white-space:nowrap}
 .plflt{display:flex;gap:6px;padding:0 2px 8px;flex-wrap:wrap}.plflt button{border:1.5px solid var(--accent);color:var(--accent);background:var(--panel);border-radius:16px;padding:5px 11px;font-weight:700;font-size:14px;min-height:34px}
 .plflt button.on{background:var(--accent);color:var(--on-accent)}.plflt button.b{border-color:var(--bad);color:var(--bad)}.plflt button.b.on{background:var(--bad);color:#fff}
 .plt{background:var(--panel);border-radius:8px;overflow:hidden}
-.plh,.plr{display:grid;grid-template-columns:minmax(64px,1.3fr) 1fr 1fr 1fr 58px;align-items:center;gap:4px;padding:10px 12px;text-align:center;width:100%}
+.plh,.plr{display:grid;grid-template-columns:minmax(60px,1.3fr) 1fr 1fr 1fr 50px 40px;align-items:center;gap:4px;padding:10px 12px;text-align:center;width:100%}
 .plh{background:rgba(127,140,155,.16);font-size:13px;font-weight:700;color:var(--muted)}.plh b{text-align:left}.plh em{font-style:normal}
 .plr{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;color:var(--fg)!important;font:16px var(--mono);min-height:48px;box-shadow:none!important}
 .plr b{text-align:left;font-family:var(--sans)}.plr em{font:700 13px var(--sans);font-style:normal;color:var(--ok)}.plr em small{display:block;font-weight:400;color:var(--muted);font-size:10px}
+.pldel{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:8px;font-style:normal;color:var(--bad)}.pldel svg{width:24px;height:24px}.pldel:active{background:color-mix(in srgb,var(--bad) 22%,transparent)}
 .plr.bad{background:color-mix(in srgb,var(--bad) 10%,transparent)!important}.plr.bad em{color:var(--bad)}.plr.norep{opacity:.6}
 .kt{font-style:normal;font-size:10px;background:var(--ok);color:#fff;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:middle}
 /* màn hình đo điện thoại */
@@ -772,7 +773,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.59.2</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.59.3</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>

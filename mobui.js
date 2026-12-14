@@ -45,10 +45,10 @@ function mmMain(){
   const nBad = pts.map(p=>deviation(p)).filter(d=>d && !d.ok).length, ls = typeof licState === "function" && LIC.st ? licState() : null;
   return mmPage("Menu chính", ()=>`Job: ${(typeof jobTitle === "function" && document.getElementById("jobName").textContent) || "—"} · ${pts.length} điểm`, ()=>[
     ["job", "jobOpen", "Jobs", mmKeep(jobPage)],
-    ["dev", "conn", "Thiết bị", mmKeep(devPage), false, state === "on" ? "●" : ""],
+    ["dev", "tsconn", "Kết nối thiết bị", mmKeep(devPage), false, state === "on" ? "●" : ""],
     ["cal", "cal4", "Chọn chế độ", mmKeep(()=>lpOpen(mmCal())), false, CAL.T ? "✓" : ""],
     ["dwg", "dwg", "Bản vẽ", mmKeep(()=>lpOpen(mmDwg()))],
-    ["plist", "data", "Danh sách điểm", mmKeep(plistPage), false, pts.length ? String(pts.length) : ""],
+    ["plist", "pdata", "Dữ liệu điểm", mmKeep(plistPage), false, pts.length ? String(pts.length) : ""],
     ["res", "plan", "Kết quả", mmKeep(()=>lpOpen(mmRes())), false, nBad ? nBad + " vượt" : ""],
     ["pdf", "pdf", "Báo cáo PDF", mmKeep(()=>{ if(typeof pdsOpen === "function") pdsOpen(); })],
     ["exp", "folder", "Xuất file", mmKeep(()=>exportMenu())],
@@ -182,7 +182,7 @@ function nextIdEdit(){
 /* ---------- Thiết bị ---------- */
 function autoConnOn(){ try{ return localStorage.getItem("ts16_autoconn") === "1"; }catch(e){ return false; } }
 function devPage(){
-  lpOpen({ title: "Thiết bị", sub: "Kết nối máy toàn đạc", html: ()=>{
+  lpOpen({ title: "Kết nối thiết bị", sub: "Máy toàn đạc Leica (Bluetooth)", html: ()=>{
     const on = state === "on", rt = state === "retry", port = savedPort();
     return `<section class="pdg"><div class="devconn"><span class="dvic">${ICONS.phone}</span><button type="button" class="dvsl${on ? " on" : rt ? " rt" : ""}" data-k="conn" aria-label="Kết nối / ngắt"><i></i></button><span class="dvic">${ICONS.conn}</span></div>
       <div class="dvst ${on ? "ok" : rt ? "rt" : "off"}">${esc($("stText").textContent)}</div>`
@@ -254,21 +254,22 @@ function aboutOpen(fromGate){
   if(lpOn()) lpOpen(page); else { lpClose(); lpOpen(page); }
 }
 
-/* ---------- Danh sách điểm ---------- */
+/* ---------- Dữ liệu điểm (trước: Danh sách điểm) ---------- */
+const PL_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 const PL = { q: "", f: "all" };
 function plistPage(){
   const mm = v=>v == null ? "—" : (v > 0 ? "+" : "") + Math.round(v*1000);
   const kset = ()=>new Set((CAL.pairs || []).map(q=>q.pid).filter(Boolean));
-  lpOpen({ title: "Danh sách điểm", sub: ()=>{ const b = pts.map(p=>deviation(p)).filter(d=>d && !d.ok).length; return `${pts.length} điểm · ${b} vượt`; }, html: ()=>{
+  lpOpen({ title: "Dữ liệu điểm", sub: ()=>{ const b = pts.map(p=>deviation(p)).filter(d=>d && !d.ok).length; return `${pts.length} điểm · ${b} vượt`; }, html: ()=>{
       const K = kset(), rows = pts.map((p, i)=>({p, i, d: deviation(p), k: K.has(p.id)}));
       const cnt = {all: rows.length, ok: rows.filter(r=>r.d && r.d.ok).length, bad: rows.filter(r=>r.d && !r.d.ok).length, k: rows.filter(r=>r.k).length};
       const q = PL.q.trim().toLowerCase();
       const L = rows.filter(r=>(PL.f === "all" || (PL.f === "ok" && r.d && r.d.ok) || (PL.f === "bad" && r.d && !r.d.ok) || (PL.f === "k" && r.k)) && (!q || String(r.p.id).toLowerCase().includes(q))).reverse();
       return `<div class="plsrch"><input id="plQ" type="search" placeholder="🔍 Tìm tên điểm…" value="${esc(PL.q)}" autocomplete="off"></div>
         <div class="plflt">${[["all","Tất cả"],["ok","Đạt"],["bad","Vượt"],["k","Mốc K"]].map(([f, l])=>`<button type="button" class="${PL.f === f ? "on" : ""}${f === "bad" ? " b" : ""}" data-f="${f}">${l} ${cnt[f]}</button>`).join("")}</div>
-        <div class="plt"><div class="plh"><b>Điểm</b><span>ΔX</span><span>ΔY</span><span>ΔZ</span><em>mm</em></div>`
-        + (L.length ? L.map(r=>`<button type="button" class="plr${r.d && !r.d.ok ? " bad" : ""}${r.p.noRep ? " norep" : ""}" data-i="${r.i}"><b>${esc(r.p.id)}${r.k ? '<i class="kt">K</i>' : ""}</b><span>${r.d && !/x/.test(r.d.na||"") ? mm(r.d.dx) : "—"}</span><span>${r.d && !/y/.test(r.d.na||"") ? mm(r.d.dy) : "—"}</span><span>${r.d ? mm(r.d.dh) : "—"}</span><em>${r.d ? (r.d.ok ? "Đạt" : "Vượt") : ""}${r.p.noRep ? "<small>không BC</small>" : ""}</em></button>`).join("")
-          : `<p class="pdnote">Không có điểm nào.</p>`) + `</div><p class="pdnote">Chạm 1 điểm: phóng tới trên bản vẽ · Giữ: Đổi tên / Bỏ khỏi báo cáo / Xoá.</p>`;
+        <div class="plt"><div class="plh"><b>Điểm</b><span>ΔX</span><span>ΔY</span><span>ΔZ</span><em>mm</em><i></i></div>`
+        + (L.length ? L.map(r=>`<button type="button" class="plr${r.d && !r.d.ok ? " bad" : ""}${r.p.noRep ? " norep" : ""}" data-i="${r.i}"><b>${esc(r.p.id)}${r.k ? '<i class="kt">K</i>' : ""}</b><span>${r.d && !/x/.test(r.d.na||"") ? mm(r.d.dx) : "—"}</span><span>${r.d && !/y/.test(r.d.na||"") ? mm(r.d.dy) : "—"}</span><span>${r.d ? mm(r.d.dh) : "—"}</span><em>${r.d ? (r.d.ok ? "Đạt" : "Vượt") : ""}${r.p.noRep ? "<small>không BC</small>" : ""}</em><i class="pldel" role="button" aria-label="Xoá điểm ${esc(r.p.id)}" title="Xoá điểm">${PL_TRASH}</i></button>`).join("")
+          : `<p class="pdnote">Không có điểm nào.</p>`) + `</div><p class="pdnote">Chạm 1 điểm: phóng tới trên bản vẽ · Thùng rác: xoá điểm (Hoàn tác được) · Giữ: Đổi tên / Bỏ khỏi báo cáo. Điểm giả lập bắn vẫn có trong file GSI xuất.</p>`;
     }, act: ()=>{}, onShow: ()=>{
       const B = $("lpBody");
       const inp = $("plQ"); inp.oninput = ()=>{ PL.q = inp.value; const pos = inp.selectionStart; lpRender(); const n = $("plQ"); n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} };
@@ -277,7 +278,7 @@ function plistPage(){
       B.querySelectorAll(".plr").forEach(b=>{ let t = 0, long = false;
         b.addEventListener("pointerdown", ()=>{ long = false; t = setTimeout(()=>{ long = true; plMenu(+b.dataset.i); }, 550); });
         ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev, ()=>clearTimeout(t)));
-        b.addEventListener("click", ()=>{ if(long) return; plZoom(+b.dataset.i); });
+        b.addEventListener("click", e=>{ if(long) return; if(e.target.closest(".pldel")){ plDel(+b.dataset.i); return; } plZoom(+b.dataset.i); });
         b.addEventListener("contextmenu", e=>{ e.preventDefault(); plMenu(+b.dataset.i); }); });
     }});
 }
@@ -297,9 +298,14 @@ function plMenu(i){
       if(v === "zoom") plZoom(i);
       else if(v === "edit") pointEdit(i);
       else if(v === "rep"){ if(p.noRep) delete p.noRep; else p.noRep = true; save(); DEVVER++; renderTable(); draw(); lpRefresh(); toast(p.noRep ? `Đã bỏ ${p.id} khỏi báo cáo` : `Đã đưa ${p.id} vào báo cáo`); }
-      else if(v === "del") mpick({menu:true, title:`Xoá điểm ${p.id}?`, items:[{val:"y", label:"Xoá – có thể Hoàn tác"}], onPick: ()=>{ if(typeof undoPush === "function") try{ undoPush(); }catch(e){}
-        pts.splice(i, 1); save(); DEVVER++; renderTable(); draw(); if(pts.length) showLast(pts[pts.length-1]); lpRefresh(); toast("Đã xoá điểm " + p.id); }});
+      else if(v === "del") plDel(i);
     }});
+}
+// xoá 1 điểm (hỏi lại, Hoàn tác được) – dùng cho nút thùng rác trên dòng và menu giữ
+function plDel(i){
+  const p = pts[i]; if(!p) return;
+  mpick({menu:true, title:`Xoá điểm ${p.id}?`, items:[{val:"y", label:"Xoá – có thể Hoàn tác"}], onPick: ()=>{ if(typeof undoPush === "function") try{ undoPush(); }catch(e){}
+    pts.splice(i, 1); save(); DEVVER++; renderTable(); draw(); if(pts.length) showLast(pts[pts.length-1]); lpRefresh(); toast("Đã xoá điểm " + p.id); }});
 }
 
 /* ---------- Màn hình đo (điện thoại): ô Tên điểm / Bắn ✎ + nút ĐO ---------- */
