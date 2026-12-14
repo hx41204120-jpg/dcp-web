@@ -38,9 +38,9 @@ function pvRender(keep){
   const f = $("pvFrame"), d = f.contentDocument;
   if(keep && d && d.body && d.getElementById("pvcss")){
     const w = f.contentWindow, sx = w.scrollX, sy = w.scrollY;
-    pvWrap(d).innerHTML = pvBody(buildReportHTML()); pvApplyZoom(d, pvZoom()); w.scrollTo(sx, sy); pvStat(); pvSelect(PV.sel); return;
+    pvWrap(d).innerHTML = pvBody(buildReportHTML()); pvTopApply(d); pvApplyZoom(d, pvZoom()); w.scrollTo(sx, sy); pvStat(); pvSelect(PV.sel); return;
   }
-  f.onload = ()=>{ const dd = f.contentDocument; if(!dd) return; pvApplyZoom(dd, pvZoom()); pvBind(dd); pvStat(); };
+  f.onload = ()=>{ const dd = f.contentDocument; if(!dd) return; pvTopApply(dd); pvApplyZoom(dd, pvZoom()); pvBind(dd); pvStat(); };
   f.srcdoc = pvHTML();
 }
 /* chọn đối tượng: chạm / bấm (không kéo) = chọn; xoá hoặc sửa số bằng nút trên thanh – chạm nhầm không làm mất gì */
@@ -50,6 +50,10 @@ function pvSelName(key){
   if(key.startsWith("c:")) return /^(f\d+_)?d\d/.test(key.slice(2)) ? "chữ đường chéo" : "hàng kích thước";
   const [i, k] = key.split(":"), p = pts[+i]; return p ? `${PV_NM[k]} điểm ${p.id}` : "";
 }
+/* 1.60.2: đưa 1 đối tượng (nhãn số / hàng kích thước / chữ đường chéo) lên trên cùng – nhớ trong REP.labTop để lần vẽ lại vẫn ở trên */
+function pvRaise(key, say){ const d = $("pvFrame").contentDocument, g = key && d && d.querySelector(`[data-lab="${key}"]`); if(!g || !g.parentNode) return;
+  g.parentNode.appendChild(g); REP.labTop = (REP.labTop || []).filter(k=>k !== key).concat([key]).slice(-200); pvSaveRep(); if(say) toast("Đã đưa " + (pvSelName(key) || "đối tượng") + " lên trên cùng", 1500); }
+function pvTopApply(d){ (REP.labTop || []).forEach(k=>{ const g = d && d.querySelector(`[data-lab="${k}"]`); if(g && g.parentNode) g.parentNode.appendChild(g); }); }
 function pvSelect(key){
   PV.sel = key || null;
   const d = $("pvFrame").contentDocument;
@@ -57,6 +61,7 @@ function pvSelect(key){
   const g = d && key ? d.querySelector(`[data-lab="${key}"]`) : null;
   if(key && !g) PV.sel = null;
   if(g) g.classList.add("pvsel");
+  if(g && PV.topMode) pvRaise(key, true);
   const box = $("pvSelBox"); box.classList.toggle("off", !PV.sel); if($("pvPad")) $("pvPad").hidden = !PV.sel; if(!PV.sel) return;
   if($("pvPadName")){ $("pvPadName").textContent = pvSelName(PV.sel); const ax = g.dataset.ax || "";
     $("pvNL").disabled = $("pvNR").disabled = ax === "y"; $("pvNU").disabled = $("pvNDn").disabled = ax === "x";
@@ -271,7 +276,7 @@ function pvInit(){
   $("pvL").onclick = ()=>mv(-5, 0); $("pvR").onclick = ()=>mv(5, 0); $("pvU").onclick = ()=>mv(0, -5); $("pvD").onclick = ()=>mv(0, 5);
   $("pvC").onclick = ()=>{ pvSnap(); REP.pdx = 0; REP.pdy = 0; pvSaveRep(); pvRender(true); };
   $("pvShow").onclick = ()=>{ pvSnap(); pts.forEach(p=>{ delete p.labHide; }); if(REP.labC) Object.keys(REP.labC).forEach(k=>{ if(REP.labC[k] === "hide") delete REP.labC[k]; }); save(); pvSaveRep(); draw(); pvRender(true); };
-  $("pvAuto").onclick = ()=>{ pvSnap(); pts.forEach(p=>{ delete p.labR; }); if(REP.labC) Object.keys(REP.labC).forEach(k=>{ if(REP.labC[k] !== "hide") delete REP.labC[k]; }); save(); pvSaveRep(); pvRender(true); };
+  $("pvAuto").onclick = ()=>{ pvSnap(); pts.forEach(p=>{ delete p.labR; }); REP.labTop = []; if(REP.labC) Object.keys(REP.labC).forEach(k=>{ if(REP.labC[k] !== "hide") delete REP.labC[k]; }); save(); pvSaveRep(); pvRender(true); };
   const zm = f=>{ const fr = $("pvFrame"); pvZoomAt(pvZoom()*f, fr.clientWidth/2, fr.clientHeight/2); };
   $("pvZm").onclick = ()=>zm(1/1.25); $("pvZp").onclick = ()=>zm(1.25); $("pvZf").onclick = ()=>{ PV.z = 0; const d = $("pvFrame").contentDocument; if(d && d.body) pvApplyZoom(d, pvFitZoom()); };
   $("pvNames").checked = !!REP.names;

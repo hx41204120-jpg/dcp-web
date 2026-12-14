@@ -92,7 +92,7 @@ function pdsAct(k){
     case "scale": mpick({title:"Tỉ lệ in", value: REP.scale || "auto", items: pdsScaleOpts().map(([v, l])=>({val:v, label:l})),
       onPick: v=>{ REP.scale = v; $("repScale").value = v; pdsSave(); pdsRender(); } }); break;
     case "pan": pdsPan(); break;
-    case "auto": pts.forEach(p=>{ delete p.labR; }); if(REP.labC) Object.keys(REP.labC).forEach(c=>{ if(REP.labC[c] !== "hide") delete REP.labC[c]; }); save(); pdsSave(); toast("Đã đặt lại vị trí tự động cho các nhãn"); break;
+    case "auto": pts.forEach(p=>{ delete p.labR; }); REP.labTop = []; if(REP.labC) Object.keys(REP.labC).forEach(c=>{ if(REP.labC[c] !== "hide") delete REP.labC[c]; }); save(); pdsSave(); toast("Đã đặt lại vị trí tự động cho các nhãn"); break;
     case "show": pts.forEach(p=>{ delete p.labHide; }); if(REP.labC) Object.keys(REP.labC).forEach(c=>{ if(REP.labC[c] === "hide") delete REP.labC[c]; }); save(); pdsSave(); draw(); toast("Đã hiện lại các nhãn đã xoá"); break;
     case "mk": case "nk": break;
   }
@@ -149,6 +149,9 @@ function pdsInit(){
   $("pvmAuto").onclick = ()=>$("pvAuto").click();
   $("pvmEdit").onclick = ()=>{ pvmTx(false); pvmEdit(!!PV.lock); };
   $("pvmTx").onclick = ()=>{ pvmTl(false); pvmK($("pvmK").hidden); };
+  // 1.60.2: Đưa lên trên cùng – có đối tượng đang chọn thì đưa nó lên ngay; không thì bật chế độ: chạm đối tượng nào → nổi lên trên cùng
+  $("pvmTop").onclick = ()=>{ if(PV.sel){ pvRaise(PV.sel, true); return; } PV.topMode = !PV.topMode; $("pvmTop").setAttribute("aria-pressed", String(PV.topMode));
+    toast(PV.topMode ? "Chạm vào số / nhãn / hàng kích thước bị che → đưa lên trên cùng" : "Tắt Đưa lên trên", 2200); };
   $("pvmTol").onclick = ()=>{ pvmK(false); pvmTl($("pvmTl").hidden); };
   $("pvmTl").addEventListener("change", e=>{ const rk = e.target.closest("input[data-rk]"); if(rk){ REP[rk.dataset.rk] = rk.checked; try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(err){} try{ pvRender(true); }catch(err){} pvmTl(true); return; }
     const c = e.target.closest("input[data-tk]"); if(!c) return; tolSet(c.dataset.tk, c.checked); try{ pvRender(true); }catch(err){} pvmTl(true); });
