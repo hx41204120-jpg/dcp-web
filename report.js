@@ -135,8 +135,17 @@ function planSVG(rows, Wmm, Hmm){
       const w = Math.max(0.08, Math.min(0.3, (p.lw > 0 ? p.lw : 25)/100*0.5)).toFixed(2);
       const key = (DEVSET.repMono === false ? pc(p.col) : dash ? (DEVSET.clColRep && DEVSET.clCol ? DEVSET.clCol : "#d81b1b") : "#6e7378") + "|" + w + "|" + dash;   // khung bản vẽ: đen nhạt; đường tâm (center line): đỏ như CAD
       let pd = byCol.get(key) || ""; pd += "M" + X(P[0][0]) + " " + Y(P[0][1]); for(let i=1;i<P.length;i++) pd += "L" + X(P[i][0]) + " " + Y(P[i][1]); byCol.set(key, pd); }
+    s += `<g data-dwg="1">`;
     byCol.forEach((pd, key)=>{ const [c, w, dash] = key.split("|"); s += `<path d="${pd}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`; });
-    s += `<g font-family="Arial">`;
+    s += `</g>`;
+    // 1.61.1: "nét trục xuống dưới" (REP.axUnder) – bóng tên trục tô nền trắng, chữ bản vẽ có viền trắng → nét trục không cắt qua tên trục / chữ
+    const und = !!REP.axUnder, tcol = DEVSET.repMono === false ? null : "#6e7378";
+    if(und){ s += `<g data-dwgko="1">`;
+      for(const t of DWG.texts || []){ const q = String(t.s || "").trim(); if(!q || q.length > 3 || !/^[A-Z0-9]+'?$/i.test(q)) continue; const h = +t.h || 0.3;
+        let bc = null, bd = Infinity; repBubbleCands().forEach(cc=>{ if(cc.r < 0.5*h || cc.r > 4*h) return; const dd = Math.hypot(cc.x - t.x, cc.y - t.y); if(dd < Math.max(cc.r, h) && dd < bd){ bd = dd; bc = cc; } });
+        if(bc) s += `<circle cx="${X(bc.x)}" cy="${Y(bc.y)}" r="${(bc.r*k).toFixed(2)}" fill="#fff" stroke="${tcol || pc(t.col)}" stroke-width="0.18"/>`; }
+      s += `</g>`; }
+    s += `<g font-family="Arial"${und ? ` stroke="#fff" stroke-width="0.5" stroke-linejoin="round" paint-order="stroke"` : ""}>`;
     for(const t of DWG.texts){ const fs = t.h*k; if(fs < 1.2) continue;
       s += `<text x="${X(t.x)}" y="${Y(t.y)}" font-size="${fs.toFixed(2)}" fill="${DEVSET.repMono === false ? pc(t.col) : "#6e7378"}" transform="rotate(${(-t.r*180/Math.PI).toFixed(2)} ${X(t.x)} ${Y(t.y)})">${esc(t.s)}</text>`; }
     s += `</g>`;
@@ -620,4 +629,17 @@ function repInit(){
   $("btnPdf").onclick = ()=>{ closeMenu(); if(typeof pvOpen === "function") pvOpen(); else exportPDF(); };
   $("btnDxfOut").onclick = ()=>{ closeMenu(); exportDXF(); };
   $("btnGsiOut").onclick = ()=>{ closeMenu(); exportGSI(); };
+}
+
+// 1.61.1: ứng viên bóng tên trục: CIRCLE + polyline khép kín gần tròn (bóng vẽ bằng LWPOLYLINE cung) – tâm, bán kính (m)
+let REP_BUB = {k: null, L: []};
+function repBubbleCands(){
+  const src = DWG.lastG && DWG.lastG.prims ? DWG.lastG.prims : DWG.polys || []; if(REP_BUB.k === src) return REP_BUB.L;
+  const L = (DWG.circs || []).map(c=>({x: c.x, y: c.y, r: c.r}));
+  src.forEach(p=>{ const P = p.pts || p; if(!P || P.length < 8 || P.length > 400) return; const a = P[0], z = P[P.length - 1]; if(Math.hypot(a[0] - z[0], a[1] - z[1]) > 0.02) return;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; P.forEach(q=>{ if(q[0] < x0) x0 = q[0]; if(q[0] > x1) x1 = q[0]; if(q[1] < y0) y0 = q[1]; if(q[1] > y1) y1 = q[1]; });
+    const w = x1 - x0, h = y1 - y0; if(w < 0.05 || w > 6 || Math.abs(w - h) > 0.12*w) return;
+    const cx = (x0 + x1)/2, cy = (y0 + y1)/2, r = (w + h)/4; if(P.some(q=>Math.abs(Math.hypot(q[0] - cx, q[1] - cy) - r) > 0.12*r)) return;
+    L.push({x: cx, y: cy, r}); });
+  REP_BUB = {k: src, L}; return L;
 }

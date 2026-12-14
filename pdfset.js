@@ -151,7 +151,7 @@ function pdsInit(){
   $("pvmTx").onclick = ()=>{ pvmTl(false); pvmK($("pvmK").hidden); };
   // 1.60.2: Đưa lên trên cùng – có đối tượng đang chọn thì đưa nó lên ngay; không thì bật chế độ: chạm đối tượng nào → nổi lên trên cùng
   $("pvmTop").onclick = ()=>{ if(PV.sel){ pvRaise(PV.sel, true); return; } PV.topMode = !PV.topMode; $("pvmTop").setAttribute("aria-pressed", String(PV.topMode));
-    toast(PV.topMode ? "Chạm vào số / nhãn / hàng kích thước bị che → đưa lên trên cùng" : "Tắt Đưa lên trên", 2200); };
+    toast(PV.topMode ? "Chạm số / nhãn / hàng kích thước → nổi lên trên · chạm nét trục → nét trục xuống dưới" : "Tắt Đưa lên / xuống", 2600); };
   $("pvmTol").onclick = ()=>{ pvmK(false); pvmTl($("pvmTl").hidden); };
   $("pvmTl").addEventListener("change", e=>{ const rk = e.target.closest("input[data-rk]"); if(rk){ REP[rk.dataset.rk] = rk.checked; try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(err){} try{ pvRender(true); }catch(err){} pvmTl(true); return; }
     const c = e.target.closest("input[data-tk]"); if(!c) return; tolSet(c.dataset.tk, c.checked); try{ pvRender(true); }catch(err){} pvmTl(true); });

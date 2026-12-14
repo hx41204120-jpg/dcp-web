@@ -18,7 +18,7 @@ function pvHTML(){
   const css = `<style id="pvcss">html{background:#6b7480}body{margin:0;padding:0}#pvs{margin:0 auto;position:relative;overflow:hidden}#pvz{position:absolute;left:0;top:0;transform-origin:0 0;padding:18px;width:max-content}
     .page{margin:0 auto 18px;box-shadow:0 4px 18px rgba(0,0,0,.35);background:#fff}
     svg{touch-action:none}
-    [data-lab]{cursor:grab}[data-lab]:hover{filter:drop-shadow(0 0 0.5px #f07d1a) drop-shadow(0 0 0.5px #f07d1a)}
+    [data-dwg] path{pointer-events:stroke}[data-lab]{cursor:grab}[data-lab]:hover{filter:drop-shadow(0 0 0.5px #f07d1a) drop-shadow(0 0 0.5px #f07d1a)}
     [data-lab].pvsel{filter:drop-shadow(0 0 0.6px #1f6fd1) drop-shadow(0 0 0.6px #1f6fd1) drop-shadow(0 0 0.6px #1f6fd1)}
     /* 1.58.0: số đã sửa tay không gạch chân (bỏ text-decoration:underline) */
     [data-tx]{cursor:text}td[data-tx]:hover,span[data-tx]:hover{outline:1px dashed #f07d1a;outline-offset:-1px}text[data-tx]:hover{fill-opacity:.7}
@@ -53,6 +53,18 @@ function pvSelName(key){
 /* 1.60.2: đưa 1 đối tượng (nhãn số / hàng kích thước / chữ đường chéo) lên trên cùng – nhớ trong REP.labTop để lần vẽ lại vẫn ở trên */
 function pvRaise(key, say){ const d = $("pvFrame").contentDocument, g = key && d && d.querySelector(`[data-lab="${key}"]`); if(!g || !g.parentNode) return;
   g.parentNode.appendChild(g); REP.labTop = (REP.labTop || []).filter(k=>k !== key).concat([key]).slice(-200); pvSaveRep(); if(say) toast("Đã đưa " + (pvSelName(key) || "đối tượng") + " lên trên cùng", 1500); }
+// 1.61.1: chạm nhãn → nổi lên trên cùng; chạm nét trục / nét bản vẽ → nét bản vẽ xuống dưới (bóng tên trục nền trắng, chữ viền trắng) – chạm lần nữa để trả lại
+function pvTopTap(doc, labAt, x, y){
+  const e0 = doc.elementFromPoint(x, y), gd = e0 && e0.closest && e0.closest("[data-lab]");
+  let near = false; if(!gd) for(let dx = -8; dx <= 8 && !near; dx += 2) for(let dy = -8; dy <= 8 && !near; dy += 2){ const el = doc.elementFromPoint(x + dx, y + dy); if(el && el.closest && el.closest("[data-dwg],[data-dwgko]")) near = true; }
+  const g = gd || (near ? null : labAt(x, y, 22));
+  if(g){ pvRaise(g.dataset.lab, true); doc.querySelectorAll(".pvsel").forEach(e=>e.classList.remove("pvsel")); g.classList.add("pvsel"); setTimeout(()=>g.classList.remove("pvsel"), 900); return; }
+  let hit = near;
+  for(let dx = -14; dx <= 14 && !hit; dx += 2) for(let dy = -14; dy <= 14 && !hit; dy += 2){ const el = doc.elementFromPoint(x + dx, y + dy); if(el && el.closest && el.closest("[data-dwg],[data-dwgko]")) hit = true; }
+  if(!hit){ toast("Chạm đúng vào nét trục, hoặc số / nhãn cần đưa lên", 1800); return; }
+  REP.axUnder = !REP.axUnder; pvSaveRep(); try{ pvRender(true); }catch(e){}
+  toast(REP.axUnder ? "Đã đưa nét trục xuống dưới – tên trục, chữ nổi lên có nền trắng" : "Trả nét trục về như cũ", 2200);
+}
 function pvTopApply(d){ (REP.labTop || []).forEach(k=>{ const g = d && d.querySelector(`[data-lab="${k}"]`); if(g && g.parentNode) g.parentNode.appendChild(g); }); }
 function pvSelect(key){
   PV.sel = key || null;
@@ -226,6 +238,7 @@ function pvBind(doc){
       if(pp.tx){ const t = txAt(pp.p0[0], pp.p0[1], 22); if(t){ pvTxEdit(t.dataset.tx, t.textContent.trim()); return; }
         const g = labAt(pp.p0[0], pp.p0[1], 22); if(g && !g.dataset.lab.startsWith("c:")){ pvTxEdit("lab:" + g.dataset.lab, g.dataset.val || ""); return; }
         toast("Chạm đúng vào chữ / số / ô cần sửa", 1500); return; }
+      if(PV.topMode){ pvTopTap(doc, labAt, pp.p0[0], pp.p0[1]); return; }      // 1.61.1: chế độ Đưa lên / xuống – chạy cả khi ✋ Chỉnh nhãn đang tắt
       // chạm vào nhãn kéo được (số độ lệch, chữ kích thước…): lần 1 = CHỌN (rồi kéo để dời), chạm lại nhãn đang chọn = sửa chữ
       if(pp.tap){ const lab = pp.tap.dataset.lab; pvSelect(lab); toast("Đã chọn – kéo để dời; chạm lần nữa để sửa chữ", 1800); return; }
       const t = txAt(pp.p0[0], pp.p0[1], e.pointerType === "mouse" ? 0 : 16); if(t){ pvTxEdit(t.dataset.tx, t.textContent.trim()); return; }      // ô bảng / ô form: sửa ngay
