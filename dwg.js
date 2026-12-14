@@ -625,6 +625,7 @@ function dwgDrawOver(){
   // bắn 2 lần: lần 1 đang chờ (lấy X) + 2 phát gốc của điểm ghép gần nhất
   if(typeof TWO !== "undefined") twoDraw2D(acc);
   if(typeof CTR !== "undefined") ctrDraw2D();
+  if(typeof PIPE !== "undefined" && PIPE.on) pipeDraw2D();
   if(typeof TR !== "undefined" && TR.on){ trimDrawHover(); return; }
   // điểm bắt khi chọn trên bản vẽ
   if(pickCb && pickHover){

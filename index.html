@@ -766,6 +766,15 @@ body.mob-ui header.top .brand{order:-2;flex:0 1 auto!important}body.mob-ui heade
 .pipebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
 .pipebar button{min-height:44px;font-size:15px}.pipebar .pfld b{font-size:19px;margin:0 3px}.pipebar .pinfo{flex:1;min-width:150px;font-size:14px}.pipebar .pw{color:var(--warn,#d97706)}
 .pipebar .pmeas{min-width:96px;min-height:56px;border-radius:28px;background:#b4530a;color:#fff;font-size:20px;font-weight:800;border-color:#b4530a}
+.pipev.pipesh{top:100px;left:auto;right:0;bottom:0;width:min(500px,100vw);z-index:70;border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.18);transform:translateX(105%);visibility:hidden;transition:transform .2s,visibility .2s}
+.pipev.pipesh.open{transform:none;visibility:visible}
+body.mob-ui .pipev.pipesh{left:0;width:auto;border-left:0;border-top:2px solid var(--accent);border-radius:14px 14px 0 0;transform:translateY(105%);overflow:hidden}body.mob-ui .pipev.pipesh.open{transform:none}
+.pipesh .pvh{gap:8px}.pipesh .pvh b{font-size:16px}.pipehd{margin-left:auto;font-size:14px;color:var(--muted)}.pipehd .ok{color:var(--ok)}.pipehd .bad{color:var(--bad)}.pipesh #pipeShX{width:40px;min-height:36px;padding:0}
+body .pipev.pipesh.side{left:auto;width:min(480px,60vw);border-radius:0;border-top:0;border-left:1px solid var(--line);transform:translateX(105%)}body .pipev.pipesh.side.open{transform:none}body.pipe-sheet.pipe-wide .pipebar2{right:min(480px,60vw);margin:0 12px 0 auto;max-width:calc(100% - min(480px,60vw) - 24px)}body.mob-ui .flbar.ctrbar.pipebar2{right:118px}body.pipe-sheet.pipe-wide .flbar.ctrbar.pipebar2{left:8px;right:calc(min(480px,60vw) + 12px);width:auto;max-width:none;margin:0}
+.pipebar2 button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.pipebar2 .flst .ok{color:var(--ok)}.pipebar2 .flst .bad{color:var(--bad)}
+.pkv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.pkv div{background:var(--chip);border-radius:8px;padding:4px 8px}.pkv i{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}.pkv b{font-size:16px;font-variant-numeric:tabular-nums}.pkv b.bad{color:var(--bad)}
+.ppill{margin-left:auto;font-weight:800;font-size:12px;padding:2px 8px;border-radius:6px}.ppill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}.ppill.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}.ppill.ref{background:color-mix(in srgb,#2563eb 16%,transparent);color:#2563eb}
+.pall{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.45}.pall b.ok{color:var(--ok)}.pall b.bad{color:var(--bad)}
 /* 1.38.0: thanh sàn ở dưới màn hình đo 2D (khung nhiều sàn) */
 .flbar{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:10px;z-index:6;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
 .flbar[hidden]{display:none}.flbar button{min-height:36px;padding:0 10px;font-size:15px}.flbar .flnm{font-weight:700;border-width:2px;background:var(--bg)}
@@ -787,7 +796,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.60.5</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.61.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
