@@ -3,15 +3,16 @@
    App lấy các điểm đo cách tâm đó trong khoảng R − dải … R + dải (mặt bằng, sàn đang xem), đủ ≥ 4 điểm thì khớp đường tròn
    (Kasa đã tâm hoá → Gauss–Newton hình học) ra tâm nội suy. "Xuất điểm" tạo một điểm có tên (TAM1, TAM2…) trong danh sách điểm:
    điểm này chọn được theo tên ở ô K của Reference Line / 4 Point (hoặc gán ngay). Các điểm bề mặt đã dùng được bỏ khỏi báo cáo. */
-const CTR = { on: false, R: 200, band: 20, name: "TAM1", c: null, auto: true };
+const CTR = { on: false, R: 200, band: 20, name: "TAM1", c: null, auto: true, scan: true, ix: 0 };
 try{ Object.assign(CTR, JSON.parse(localStorage.getItem("ts16_ctr") || "{}")); }catch(e){}
 CTR.on = false; CTR.c = null;
-function ctrSave(){ try{ localStorage.setItem("ts16_ctr", JSON.stringify({R: CTR.R, band: CTR.band, name: CTR.name, auto: CTR.auto})); }catch(e){} }
+function ctrSave(){ try{ localStorage.setItem("ts16_ctr", JSON.stringify({R: CTR.R, band: CTR.band, name: CTR.name, auto: CTR.auto, scan: CTR.scan})); }catch(e){} }
 
 // các điểm dùng để nội suy: trong dải quanh tâm thiết kế (theo toạ độ đang hiển thị), không phải điểm tâm đã xuất, cùng sàn đang xem
 function ctrPts(){
   // chọn tay (quét khung / chạm bật-tắt): chỉ dùng các điểm đã chọn
   if(CTR.sel && CTR.sel.length){ const S = new Set(CTR.sel); return pts.filter(p=>S.has(p.id) && !p.ctr); }
+  if(CTR.scan){ const m = ctrCur(); return m ? m.P : []; }
   if(!CTR.c) return [];
   const r0 = (CTR.R - CTR.band) / 1000, r1 = (CTR.R + CTR.band) / 1000;
   return pts.filter(p=>{ if(p.ctr || (typeof flVisible === "function" && !flVisible(p))) return false;
@@ -50,9 +51,75 @@ function ctrMark(P){ const S = new Set(P); let ch = false; pts.forEach(p=>{ cons
 function ctrResult(){ const P = ctrPts(); if(P.length < 4) return {P, f: null};
   const f = ctrFit(P); if(f){ const H = P.filter(p=>p.H != null); f.H = H.length ? H.reduce((s, p)=>s + p.H, 0) / H.length : null; } return {P, f}; }
 
+/* ---------- 1.60.4: Tự động quét mốc ----------
+   Gom các điểm đo đứng gần nhau thành cụm (khoảng nối ≈ 2,2 × R cài đặt), cụm ≥ 4 điểm nằm trên một đường tròn (sai số ≤ dải)
+   là một MỐC. Bán kính thiết kế lấy từ vòng tròn bản vẽ: trùng tâm (khi đã định vị) hoặc gần bán kính nhất trong dải.
+   Mốc được xếp theo thứ tự bắn (K1, K2… khi gán 2P / 4P). */
+let CTR_SC = { key: "", list: [] };
+function ctrScan(){
+  const vis = pts.filter(p=>!p.ctr && p.E != null && (typeof flVisible !== "function" || flVisible(p)));
+  const key = [vis.length, vis.length ? vis[vis.length - 1].id : "", typeof DEVVER !== "undefined" ? DEVVER : 0, CTR.R, CTR.band, (DWG.circs || []).length, CAL.T ? 1 : 0].join("|");
+  if(CTR_SC.key === key) return CTR_SC.list;
+  const band = CTR.band / 1000, L = Math.min(5, Math.max(0.15, CTR.R / 1000 * 2.2)), Q = vis.map(p=>disp(p));
+  // gom cụm (nối đơn) theo khoảng cách mặt bằng
+  const n = vis.length, grp = new Int32Array(n).fill(-1); let ng = 0;
+  for(let i = 0; i < n; i++){ if(grp[i] >= 0) continue; const st = [i]; grp[i] = ng;
+    while(st.length){ const a = st.pop(); for(let j = 0; j < n; j++) if(grp[j] < 0 && Math.hypot(Q[a].x - Q[j].x, Q[a].y - Q[j].y) <= L){ grp[j] = ng; st.push(j); } }
+    ng++; }
+  const C = DWG.circs || [], list = [];
+  for(let g = 0; g < ng; g++){
+    let P = vis.filter((_, i)=>grp[i] === g); if(P.length < 4) continue;
+    let f = ctrFit(P);
+    // bỏ dần điểm lệch nhất (điểm lạ lẫn vào cụm) cho tới khi sai số ≤ dải
+    while(f && f.max > band && P.length > 4){ let w = -1, wd = -1; P.forEach((p, k)=>{ const d = Math.abs(Math.hypot(p.E - f.E, p.N - f.N) - f.r); if(d > wd){ wd = d; w = k; } }); P = P.filter((_, k)=>k !== w); f = ctrFit(P); }
+    if(!f || f.max > band || f.r < 0.003 || f.r > L) continue;
+    const H = P.filter(p=>p.H != null); f.H = H.length ? H.reduce((s, p)=>s + p.H, 0) / H.length : null;
+    const q = disp({E: f.E, N: f.N});
+    // vòng tròn thiết kế: trùng tâm (≤ max(5 cm, r)) và cùng bán kính trong dải → có lệch tâm; không thì chỉ lấy bán kính gần nhất
+    let dc = null, dd = Infinity, Rt = null, rd = Infinity;
+    C.forEach(c=>{ const e = Math.abs(c.r - f.r); if(e > band) return; const d = Math.hypot(c.x - q.x, c.y - q.y);
+      if(d <= Math.max(0.05, f.r) && d < dd){ dd = d; dc = c; } if(e < rd){ rd = e; Rt = c.r; } });
+    if(dc) Rt = dc.r;
+    list.push({ P, f, q, dc, R: Rt != null ? Rt * 1000 : null, t: Math.min(...P.map(p=>pts.indexOf(p))) });
+  }
+  list.sort((a, b)=>a.t - b.t);
+  CTR_SC = { key, list }; return list;
+}
+function ctrCur(){ const L = ctrScan(); if(!L.length) return null; if(CTR.ix >= L.length || CTR.ix < 0) CTR.ix = 0; return L[CTR.ix]; }
+// tạo điểm tâm từ một mốc (xoá các điểm mặt đã dùng); quiet = không hỏi gán K
+function ctrMakePoint(P, f, R){
+  let id = CTR.name || "TAM1"; while(pts.some(p=>p.id === id)) id = typeof incId === "function" ? incId(id) : id + "_";
+  const p = { id, E: f.E, N: f.N, H: f.H, t: Date.now(), ctr: { n: f.n, r: f.r, rms: f.rms, max: f.max, R: R != null ? R : CTR.R, band: CTR.band, from: P.map(q=>q.id), raw: P.map(q=>({id: q.id, E: q.E, N: q.N, H: q.H})) } };
+  const used = new Set(P); for(let i = pts.length - 1; i >= 0; i--) if(used.has(pts[i])) pts.splice(i, 1);
+  pts.push(p); CTR.name = typeof incId === "function" ? incId(id) : id; ctrSave();
+  log(`  Nội suy tâm ${id}: E ${f.E.toFixed(4)} N ${f.N.toFixed(4)}${f.H != null ? " H " + f.H.toFixed(4) : ""} · Ø ${(f.r*2000).toFixed(1)} mm · ${f.n} điểm · sai số ${(f.rms*1000).toFixed(1)} mm`);
+  return p;
+}
+function ctrSaved(){ save(); if(typeof DEVVER !== "undefined") DEVVER++; renderTable(); draw(); ctrBar(); if(typeof refreshChips === "function") refreshChips(); }
+// Pic chọn điểm: chạm vào mốc trên bản vẽ → xuất điểm tâm
+function ctrPickMoc(){
+  const L = ctrScan(); if(!L.length){ toast("Chưa thấy mốc nào (cần ≥ 4 điểm bắn quanh một vòng tròn)", 2800); return; }
+  startPick((x, y)=>{ endPick(); let bi = -1, bd = Infinity; L.forEach((m, i)=>{ const d = Math.hypot(m.q.x - x, m.q.y - y); if(d < bd){ bd = d; bi = i; } });
+    const m = L[bi]; if(!m || bd > Math.max(m.f.r * 1.6, 30 / (view.s || 1))){ toast("Chạm gần tâm một mốc (vòng xanh)", 2200); return; }
+    CTR.ix = bi; const p = ctrMakePoint(m.P, m.f, m.R); ctrSaved(); toast(`Đã xuất điểm ${p.id} · Ø ${(m.f.r*2000).toFixed(1)} mm`, 2500); },
+    "Pic chọn điểm: chạm vào mốc (vòng xanh) cần xuất điểm tâm. Esc để huỷ.", true);
+}
+// Gán 2P / 4P: n mốc đầu tiên (thứ tự bắn) → điểm tâm → K1…Kn
+function ctrSetK(n){
+  const L = ctrScan().slice(); if(L.length < n){ toast(`Gán ${n === 2 ? "2P" : "4P"} cần ${n} mốc – mới thấy ${L.length}`, 3000); return; }
+  const M = L.slice(0, n);
+  if(typeof calNew !== "function") return;
+  calNew(n); if(typeof calBar === "function") calBar(null);
+  M.forEach((m, i)=>{ const p = ctrMakePoint(m.P, m.f, m.R); if(m.dc && CAL.T){ CAL.pairs[i].X = m.dc.x; CAL.pairs[i].Y = m.dc.y; } calAssign(i, p, true); });
+  CTR.ix = 0; ctrSaved();
+  if(CAL.pairs.some(p=>p.X == null) && typeof calPickChain === "function"){
+    toast(`Đã gán ${n} tâm mốc vào K1…K${n} (theo thứ tự bắn) – chạm vị trí từng mốc trên bản vẽ`, 4000); calPickChain(0);
+  } else toast(`Đã gán ${n} tâm mốc vào K1…K${n}`, 3000);
+}
+
 // vẽ trên màn hình đo 2D: tâm thiết kế, 2 vòng dải quét, điểm được dùng, vòng khớp + tâm nội suy
 function ctrDraw2D(){
-  if(!CTR.on || (!CTR.c && !(CTR.sel && CTR.sel.length) && !CTR.box)) return;
+  if(!CTR.on || (!CTR.scan && !CTR.c && !(CTR.sel && CTR.sel.length) && !CTR.box)) return;
   const s = view.s;
   ctx.save();
   if(CTR.c && !(CTR.sel && CTR.sel.length)){ const [cx, cy] = toPx(CTR.c.x, CTR.c.y), r0 = (CTR.R - CTR.band)/1000*s, r1 = (CTR.R + CTR.band)/1000*s, rd = CTR.R/1000*s;
@@ -63,6 +130,8 @@ function ctrDraw2D(){
   if(CTR.box){ const a = toPx(CTR.box.x, CTR.box.y), b = pickHover ? toPx(pickHover.x, pickHover.y) : a; ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.fillStyle = "rgba(37,99,235,.08)";
     ctx.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); ctx.strokeRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); ctx.setLineDash([]); }
   const {P, f} = ctrResult();
+  const man = CTR.sel && CTR.sel.length;
+  if(CTR.scan && !man){ const L = ctrScan(), all = []; L.forEach(m=>all.push(...m.P)); if(ctrMark(all)) setTimeout(()=>draw(), 0); ctrDrawScan(L); ctx.restore(); return; }
   if(ctrMark(P)) setTimeout(()=>draw(), 0);       // điểm vào / ra dải → vẽ lại để bỏ ký hiệu độ lệch của điểm bề mặt
   ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2; P.forEach(p=>{ const q = disp(p), [x, y] = toPx(q.x, q.y); ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI*2); ctx.stroke(); });
   if(f){ const q = disp({E: f.E, N: f.N}), [x, y] = toPx(q.x, q.y);
@@ -72,6 +141,20 @@ function ctrDraw2D(){
     ctx.font = "bold 13px " + css("--sans"); ctx.fillText(`${CTR.name} (nội suy)`, x + 10, y - 10); }
   ctx.restore();
 }
+// 1.60.4: vẽ các mốc tìm thấy: vòng thiết kế (xanh dương), vòng đo + tâm (xanh lá), nhãn R / Ø; mốc đang chọn có khung vàng
+function ctrDrawScan(L){
+  const s = view.s, fs = 12.5; ctx.font = "bold " + fs + "px " + css("--sans"); ctx.textBaseline = "middle";
+  L.forEach((m, i)=>{ const [x, y] = toPx(m.q.x, m.q.y), rp = m.f.r * s;
+    if(m.dc){ const [dx, dy] = toPx(m.dc.x, m.dc.y); ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(dx, dy, m.dc.r * s, 0, Math.PI*2); ctx.stroke(); }
+    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1.5; m.P.forEach(p=>{ const q = disp(p), [px, py] = toPx(q.x, q.y); ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI*2); ctx.stroke(); });
+    ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, rp, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.moveTo(x, y - 9); ctx.lineTo(x, y + 9); ctx.stroke();
+    if(i === CTR.ix){ const h = Math.max(10, Math.min(rp * 0.6, 22)); ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 3; ctx.strokeRect(x - h, y - h, 2*h, 2*h); }
+    const t = `${i + 1}. ${m.R != null ? "R " + m.R.toFixed(0) + " · " : ""}Ø đo ${(m.f.r*2000).toFixed(1)}`, w = ctx.measureText(t).width, lx = x + Math.max(rp, 10) * 0.72 + 6, ly = y - Math.max(rp, 10) * 0.72 - 8;
+    ctx.fillStyle = css("--panel") || "#fff"; ctx.globalAlpha = 0.85; ctx.fillRect(lx - 3, ly - fs*0.7, w + 6, fs*1.4); ctx.globalAlpha = 1;
+    ctx.fillStyle = "#15803d"; ctx.fillText(t, lx, ly); });
+  ctx.textBaseline = "alphabetic";
+}
 // thanh dưới màn hình đo khi đang nội suy tâm
 function ctrBar(){
   let b = $("ctrBar");
@@ -79,16 +162,26 @@ function ctrBar(){
   if(!b){ const W0 = $("wrap"); if(!W0) return; b = document.createElement("div"); b.id = "ctrBar"; b.className = "flbar ctrbar"; W0.appendChild(b);
     b.addEventListener("click", e=>{ const t = e.target.closest("[data-c]"); if(!t) return; const a = t.dataset.c;
       if(a === "pick") ctrPickCentre(); else if(a === "out") ctrExport(); else if(a === "set") ctrPage(); else if(a === "x") ctrStop();
-      else if(a === "box") ctrBoxSel(); else if(a === "tap") ctrTapSel(); else if(a === "auto"){ CTR.sel = null; draw(); ctrBar(); } }); }
+      else if(a === "box") ctrBoxSel(); else if(a === "tap") ctrTapSel(); else if(a === "auto"){ CTR.sel = null; draw(); ctrBar(); }
+      else if(a === "pk") ctrPickMoc(); else if(a === "k2") ctrSetK(2); else if(a === "k4") ctrSetK(4);
+      else if(a === "nx"){ const n = ctrScan().length; CTR.ix = n ? (CTR.ix + 1) % n : 0; draw(); ctrBar(); }
+      else if(a === "man"){ CTR.scan = false; CTR.sel = null; ctrSave(); draw(); ctrBar(); }
+      else if(a === "scan"){ CTR.scan = true; CTR.sel = null; CTR.c = null; ctrSave(); draw(); ctrBar(); } }); }
   const {P, f} = ctrResult();
   let st;
   const man = CTR.sel && CTR.sel.length;
+  if(CTR.scan && !man){ const L = ctrScan(), m = ctrCur();
+    st = !L.length ? "Đang quét mốc – bắn ≥ 4 điểm quanh mỗi mốc tròn" : (()=>{ const q = m.dc ? {x:(m.q.x - m.dc.x)*1000, y:(m.q.y - m.dc.y)*1000} : null, bad = m.f.max*1000 > CTR.band;
+      return `<b class="ok">${L.length} mốc</b> · mốc ${CTR.ix + 1}: ${m.f.n} điểm · Ø đo ${(m.f.r*2000).toFixed(1)}${m.R != null ? ` (TK ${(m.R*2).toFixed(0)})` : ""}${q ? ` · lệch tâm ${q.x >= 0 ? "+" : ""}${q.x.toFixed(1)} / ${q.y >= 0 ? "+" : ""}${q.y.toFixed(1)} mm` : ""} · sai số <b class="${bad ? "bad" : "ok"}">${(m.f.rms*1000).toFixed(1)}</b> mm`; })();
+    b.innerHTML = `<button type="button" class="flnm" data-c="pk">Pic chọn điểm</button><button type="button" data-c="k2">Gán 2P</button><button type="button" data-c="k4">Gán 4P</button>${L.length > 1 ? `<button type="button" data-c="nx">Mốc tiếp ▶</button>` : ""}<button type="button" data-c="man" title="Chuyển sang chọn tâm / chọn điểm bằng tay">Thủ công</button>`
+      + `<button type="button" data-c="set" aria-label="Cài đặt nội suy tâm">±${CTR.band}</button><button type="button" data-c="x" aria-label="Thoát nội suy tâm">✕</button><span class="flst">Tự động quét mốc · ${st}</span>`;
+    b.hidden = false; return; }
   if(!CTR.c && !man) st = "Chạm <b>Chọn tâm</b> (lọc theo R ± dải) hoặc <b>Quét chọn</b> / <b>Chạm chọn</b> các điểm mặt cần dùng";
   else if(!f) st = man ? `${P.length}/4 điểm đã chọn` : `${P.length}/4 điểm trong dải R ${CTR.R} ± ${CTR.band} mm`;
   else { const q = disp({E: f.E, N: f.N}), dx = CTR.c ? (q.x - CTR.c.x)*1000 : null, dy = CTR.c ? (q.y - CTR.c.y)*1000 : null, bad = f.max*1000 > CTR.band;
     st = `<b class="ok">${f.n} điểm${man ? " (chọn tay)" : ""}</b> · Ø đo ${(f.r*2000).toFixed(1)}${CTR.c ? ` (TK ${CTR.R*2}) · lệch tâm ${dx >= 0 ? "+" : ""}${dx.toFixed(1)} / ${dy >= 0 ? "+" : ""}${dy.toFixed(1)} mm` : ""} · sai số <b class="${bad ? "bad" : "ok"}">${(f.rms*1000).toFixed(1)}</b> mm`; }
   b.innerHTML = `<button type="button" data-c="pick">${CTR.c ? "Chọn lại tâm" : "Chọn tâm"}</button><button type="button" data-c="box" title="Kéo khung chọn các điểm mặt">Quét chọn</button><button type="button" data-c="tap" title="Chạm từng điểm để bật / tắt">Chạm chọn</button>${man ? `<button type="button" data-c="auto" title="Bỏ chọn tay – lọc theo R ± dải">Tự lọc</button>` : ""}<button type="button" class="flnm" data-c="out"${f ? "" : " disabled"}>Xuất điểm ${esc(CTR.name)}</button>`
-    + `<button type="button" data-c="set" aria-label="Cài đặt nội suy tâm">R ${CTR.R} ±${CTR.band}</button><button type="button" data-c="x" aria-label="Thoát nội suy tâm">✕</button><span class="flst">Nội suy tâm · ${st}</span>`;
+    + `<button type="button" data-c="set" aria-label="Cài đặt nội suy tâm">R ${CTR.R} ±${CTR.band}</button><button type="button" data-c="x" aria-label="Thoát nội suy tâm">✕</button><button type="button" data-c="scan" title="Tự động quét mốc">Tự động</button><span class="flst">Nội suy tâm · ${st}</span>`;
   b.hidden = false;
 }
 function ctrPickCentre(){
@@ -112,7 +205,7 @@ function ctrTapSel(){
     ctrTapSel(); }, "Chạm chọn: chạm từng điểm mặt để bật / tắt. Esc khi xong.", true);
 }
 function ctrStart(){ CTR.on = true; if(typeof homeClose === "function") try{ homeClose(); }catch(e){} if(typeof lpClose === "function") try{ lpClose(); }catch(e){}
-  draw(); ctrBar(); ctrPickCentre(); }
+  CTR.ix = 0; draw(); ctrBar(); if(!CTR.scan) ctrPickCentre(); }
 function ctrStop(){ CTR.on = false; CTR.c = null; ctrMark([]); if(typeof endPick === "function" && typeof pickCb !== "undefined" && pickCb) endPick(); draw(); ctrBar(); }
 function ctrExport(){
   const {P, f} = ctrResult(); if(!f){ toast("Chưa đủ 4 điểm trong dải để nội suy tâm", 2500); return; }
@@ -136,9 +229,10 @@ function ctrPage(){
   const html = `<div class="ctrset">
     <label>Bán kính thiết kế R (mm)<input id="ctrR" type="number" inputmode="decimal" step="1" min="1" value="${CTR.R}"></label>
     <label>Dải quét ± (mm)<input id="ctrB" type="number" inputmode="decimal" step="1" min="1" value="${CTR.band}"></label>
+    <label class="ctrck"><span><input id="ctrS" type="checkbox"${CTR.scan ? " checked" : ""}> Tự động quét mốc</span></label>
     <label>Tên điểm tâm tiếp theo<input id="ctrN" type="text" value="${esc(CTR.name)}" maxlength="16"></label>
-    <p>App lấy các điểm cách tâm thiết kế từ R − dải đến R + dải, đủ <b>4 điểm</b> trở lên thì nội suy tâm. Chọn tâm trước hay bắn trước đều được.</p></div>`;
-  ctrDlg("Nội suy tâm", html, ()=>{ const R = +$("ctrR").value, B = +$("ctrB").value, N = $("ctrN").value.trim();
+    <p><b>Tự động:</b> app tự gom các điểm bắn quanh mỗi mốc tròn (≥ 4 điểm), nội suy tâm, hiện R thiết kế (lấy từ vòng tròn bản vẽ) và Ø đo. Chạm <b>Pic chọn điểm</b> để xuất tâm, hoặc <b>Gán 2P / 4P</b> để đưa các tâm mốc (theo thứ tự bắn) vào K1…K4. R ở trên dùng để ước khoảng cách gom cụm.</p><p><b>Thủ công:</b> app lấy các điểm cách tâm thiết kế từ R − dải đến R + dải, đủ <b>4 điểm</b> trở lên thì nội suy tâm. Chọn tâm trước hay bắn trước đều được.</p></div>`;
+  ctrDlg("Nội suy tâm", html, ()=>{ const R = +$("ctrR").value, B = +$("ctrB").value, N = $("ctrN").value.trim(); CTR.scan = $("ctrS").checked; CTR.sel = null;
     if(R > 0) CTR.R = R; if(B > 0) CTR.band = B; if(N) CTR.name = N; ctrSave(); if(CTR.on){ draw(); ctrBar(); } else ctrStart(); }, CTR.on ? "Lưu" : "Ra màn hình đo");
 }
 function ctrDlg(title, html, ok, okText){

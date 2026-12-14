@@ -7,6 +7,8 @@
 
 const DWG = { loaded:false, name:"", unitMode:"auto", unitF:1, unitName:"m", ox:0, oy:0,
               path:null, verts:new Float64Array(0), segs:new Float64Array(0), texts:[], ext:null, raw:null };
+// 1.60.4: vòng tròn bản vẽ có bán kính (m) – cho Nội suy tâm tự động quét mốc
+function dwgCircs(C){ const sn = new Set(), o = []; (C || []).forEach(c=>{ const r = +c[3]; if(!(r > 0.002 && r < 20) || /^defpoints$/i.test(c[2] || "")) return; const k = Math.round(c[0]*1000)+","+Math.round(c[1]*1000)+","+Math.round(r*1000); if(!sn.has(k)){ sn.add(k); o.push({x:c[0], y:c[1], r}); } }); return o; }
 const CAL = { n:2, pairs:[], keepScale:true, anchor:"k1", T:null, res:null, capturing:false, open:false, mode:"k", flip:false, rot:0 };
 const DEVSET = { mode:"auto", R:0.5, tol:13, tolV:2, strOn:true, strRate:3, strPerM:1, strMin:3, strMax:10, htk:"", lines:true, show:true,
                  style:"dimpro", devSrc:"auto", devLayers:[], maxD:1, mem:"none", od:406, bw:300, bh:300, off:85, dir:"design", warn:50, perp:100, kmode:"k2d", sound:true, chains:true, cloud:true, ctrlDev:true };
@@ -85,7 +87,7 @@ function buildDrawing(dxf, unitF){
           case "CIRCLE": {
             const mm = ocs(e,m), out = [];
             arcPts(mm, e.center.x, e.center.y, e.radius, 0, Math.PI*2, out);
-            polys.push(out); verts.push(ap(mm, e.center.x, e.center.y)); cents.push(ap(mm, e.center.x, e.center.y)); break;
+            polys.push(out); verts.push(ap(mm, e.center.x, e.center.y)); { const c0 = ap(mm, e.center.x, e.center.y); c0.push(e.layer || "", e.radius*Math.sqrt(Math.abs(mm[0]*mm[3]-mm[1]*mm[2]))); cents.push(c0); } break;
           }
           case "ARC": {
             const mm = ocs(e,m), out = [];
@@ -241,7 +243,7 @@ function rebuildFromModel(){
   DWG.cad = batchCad(model, g, a, c); DWG.ltypes = model.ltypes || {}; DWG.ltscale = g.ltscale || 1;
   DWG.polys = g.polys; DWG.path = null; DWG.segs = segs; DWG.verts = dedup(g.verts); DWG.cents = dedup(g.cents);
   DWG.texts = g.texts; DWG.stexts = g.stexts; DWG.loaded = true;
-  DWG.lastG = {prims:g.prims, cents:g.cents}; devGeometry(DWG.lastG); devLayerUi();
+  DWG.lastG = {prims:g.prims, cents:g.cents}; DWG.circs = dwgCircs(g.cents); devGeometry(DWG.lastG); devLayerUi();
   DEVVER++; updateMenu();
 }
 function rebuildDrawing(){
@@ -268,6 +270,7 @@ function rebuildDrawing(){
   // gộp đỉnh trùng (1 mm)
   const seen = new Set(), vv = [];
   g.verts.forEach(([x,y])=>{ const key = Math.round(x*1000)+","+Math.round(y*1000); if(!seen.has(key)){ seen.add(key); vv.push(x,y); } });
+  DWG.circs = dwgCircs(g.cents);
   { const sn = new Set(), cc = []; g.cents.forEach(([x,y])=>{ const key = Math.round(x*1000)+","+Math.round(y*1000); if(!sn.has(key)){ sn.add(key); cc.push(x,y); } }); DWG.cents = Float64Array.from(cc); }
   DWG.levels = null;
   (dxf.entities||[]).forEach(e=>{ if(e.type==="TEXT" && e.layer==="CAODO" && /^LEVELS:/.test(e.text||"")) DWG.levels = e.text.slice(7).split(",").map(Number).filter(isFinite); });
@@ -275,7 +278,7 @@ function rebuildDrawing(){
   DEVVER++; updateMenu();
 }
 function clearDrawing(){
-  Object.assign(DWG, {loaded:false, name:"", path:null, verts:new Float64Array(0), segs:new Float64Array(0), cents:new Float64Array(0), texts:[], stexts:[], ext:null, raw:null, model:null, cad:null, levels:null, polys:[], dvSegs:null, dvVerts:null, dvCents:null, dvAxis:false, lastG:null, dvInfo:""});
+  Object.assign(DWG, {circs:[], loaded:false, name:"", path:null, verts:new Float64Array(0), segs:new Float64Array(0), cents:new Float64Array(0), texts:[], stexts:[], ext:null, raw:null, model:null, cad:null, levels:null, polys:[], dvSegs:null, dvVerts:null, dvCents:null, dvAxis:false, lastG:null, dvInfo:""});
   if(bridge && bridge.saveDrawing) bridge.saveDrawing("", "");
   DEVVER++; updateMenu(); renderTable(); draw();
   if(pts.length) showLast(pts[pts.length-1]);
@@ -1011,7 +1014,7 @@ function calWaitHint(){
 // chạm lần lượt K1, K2… trên bản vẽ (bắt giao điểm trục / tâm)
 // vị trí mốc K chọn trên bản vẽ: luôn lấy đúng giao điểm đường tâm gần nhất (toạ độ thiết kế chẵn), trong phạm vi 25 px
 function snapK(x, y){
-  const I0 = DWG.dvInts || [], E = (typeof plSnapPts === "function" ? plSnapPts() : []).concat(typeof clSnapPts === "function" ? clSnapPts() : [], typeof dpSnapPts === "function" ? dpSnapPts() : []), I = E.length ? Array.from(I0).concat(E) : I0;   // 1.59.2: dvInts có thể là Float64Array (bộ đọc CAD) – concat lỗi khi có điểm TK / ống
+  const I0 = DWG.dvInts || [], E = (typeof plSnapPts === "function" ? plSnapPts() : []).concat(typeof clSnapPts === "function" ? clSnapPts() : [], typeof dpSnapPts === "function" ? dpSnapPts() : [], (DWG.circs || []).flatMap(c=>[c.x, c.y])), I = E.length ? Array.from(I0).concat(E) : I0;   // 1.59.2: dvInts có thể là Float64Array (bộ đọc CAD) – concat lỗi khi có điểm TK / ống
   const lim = Math.max(0.05, 25/(view.s || 1)); let bx = x, by = y, bd = lim;
   for(let i=0;i<I.length;i+=2){ const dd = Math.hypot(I[i]-x, I[i+1]-y); if(dd < bd){ bd = dd; bx = I[i]; by = I[i+1]; } }
   if(bx === x && by === y && typeof plAxisSnap === "function"){ const h = plAxisSnap(x, y, lim); if(h) return [h.x, h.y]; }
@@ -1059,7 +1062,7 @@ function calPickChain(from){
   if(calIsMid4() || !dwgOrPl()) return;
   const n = CAL.pairs.length, i = CAL.pairs.findIndex((p,k)=>k >= (from||0) && p.X == null);
   if(i < 0 && !CAL._rectOk && !rect4Check()){ endPick(); return; }
-  if(i < 0){ CAL._chain = false; CAL._rectOk = false; endPick(); $("calPanel").hidden = true; CAL.capturing = true; calSave(); if(typeof refreshChips === "function") refreshChips(); draw(); calWaitHint(); return; }
+  if(i < 0){ CAL._chain = false; CAL._rectOk = false; endPick(); $("calPanel").hidden = true; CAL.capturing = true; calSave(); if(typeof refreshChips === "function") refreshChips(); if(CAL.pairs.length && CAL.pairs.every(q=>q.E != null)){ CAL.capturing = false; calBar(null); calSolveApply(); renderCal(); calSave(); } draw(); calWaitHint(); return; }
   CAL._chain = true; $("calPanel").hidden = true;
   const R4 = (+CAL.n === 4 && i === 3) ? rect4Corner() : null;
   calBar(`Chạm vị trí mốc <b>K${i+1}</b> trên bản vẽ (${i+1}/${n}) – tự bắt giao điểm trục.${+CAL.n === 4 ? " 4 Point = hình chữ nhật hoặc 4 góc hình thang, chọn đi vòng quanh (K1 → K4 quay lại K1)." : ""}${R4 && R4.hit ? " K4 tự bắt vào góc thứ 4 của hình chữ nhật." : ""} <button data-a="cancel">Huỷ</button>`, ()=>{ CAL._chain = false; endPick(); calBar(null); $("calPanel").hidden = false; renderCal(); });
