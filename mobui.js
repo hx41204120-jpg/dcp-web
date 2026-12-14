@@ -30,7 +30,7 @@ function lpRender(){
   if(p.onShow) p.onShow();
 }
 function lpBack(){ if(LP.stack.length){ LP.cur = LP.stack.pop(); lpRender(); } else lpClose(); }
-function lpClose(){ $("lp").hidden = true; LP.stack = []; LP.cur = null; $("lpBody").innerHTML = ""; }
+function lpClose(){ MM_ARR = null; $("lp").hidden = true; LP.stack = []; LP.cur = null; $("lpBody").innerHTML = ""; }
 function lpOn(){ return !$("lp").hidden; }
 function lpRefresh(){ if(lpOn()) lpRender(); }
 
@@ -38,7 +38,31 @@ function lpRefresh(){ if(lpOn()) lpRender(); }
 const tileH = (k, ic, lab, hot, badge)=>`<button type="button" class="mtile${hot ? " hot" : ""}" data-k="${k}">${ICONS[ic] || ""}<span>${esc(lab)}</span>${badge ? `<em>${badge}</em>` : ""}</button>`;
 const MM_ACT = {};
 function mmGrid(items){ return items.map(([k, ic, lab, fn, hot, badge])=>{ MM_ACT[k] = fn; return tileH(k, ic, lab, hot, badge); }).join(""); }
-function mmPage(title, sub, itemsFn){ return { title, sub, grid: true, html: ()=>mmGrid(itemsFn()), act: k=>{ const f = MM_ACT[k]; if(f) f(); } }; }
+/* 1.60.3: sắp xếp lại vị trí các ô trong từng menu (Menu chính, Bản vẽ, Kết quả, Cài đặt…) – lưu theo tên menu trên máy */
+let MM_ARR = null;
+function mmOrdGet(){ try{ return JSON.parse(localStorage.getItem("ts16_mmOrd") || "{}") || {}; }catch(e){ return {}; } }
+function mmOrdSet(o){ try{ localStorage.setItem("ts16_mmOrd", JSON.stringify(o)); }catch(e){} }
+function mmSorted(title, items){ const o = mmOrdGet()[title]; if(!o || !o.length) return items;
+  const ix = k=>{ const i = o.indexOf(k); return i < 0 ? 1e6 : i; }; return items.map((it, j)=>[it, j]).sort((a, b)=>(ix(a[0][0]) - ix(b[0][0])) || (a[1] - b[1])).map(x=>x[0]); }
+const MM_SORT_IC = `<svg viewBox="0 0 92 92" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="14" width="26" height="26" rx="4" fill="#fdebd9" stroke="#2f3439" stroke-width="3"/><rect x="52" y="52" width="26" height="26" rx="4" fill="#fdebd9" stroke="#2f3439" stroke-width="3"/><path d="M52 27h18l-6-6M70 27l-6 6M40 65H22l6-6M22 65l6 6" stroke="#f07d1a" stroke-width="4"/></svg>`;
+function mmPage(title, sub, itemsFn){
+  const p = { title, sub, grid: true,
+    html: ()=>{ const L = mmSorted(title, itemsFn());
+      if(MM_ARR !== title) return mmGrid(L) + `<button type="button" class="mtile msort" data-k="_sort">${MM_SORT_IC}<span>Sắp xếp</span></button>`;
+      L.forEach(([k, , , fn])=>MM_ACT[k] = fn);
+      return `<p class="mmhint">Bấm ◀ ▶ để dời ô · xong bấm ✓ Xong</p>` + L.map(([k, ic, lab], i)=>`<div class="mtile marr" data-k="_noop">${ICONS[ic] || ""}<span>${esc(lab)}</span><span class="mvb"><button type="button" data-k="_mv:${i}:-1"${i ? "" : " disabled"} aria-label="Dời lên trước">◀</button><button type="button" data-k="_mv:${i}:1"${i < L.length - 1 ? "" : " disabled"} aria-label="Dời ra sau">▶</button></span></div>`).join(""); },
+    act: k=>{
+      if(k === "_sort"){ MM_ARR = title; lpRender(); return; }
+      if(k === "_done"){ MM_ARR = null; lpRender(); toast("Đã lưu thứ tự " + title, 1400); return; }
+      if(k === "_def"){ const o = mmOrdGet(); delete o[title]; mmOrdSet(o); lpRender(); toast("Về thứ tự mặc định", 1400); return; }
+      if(k === "_noop") return;
+      if(k.startsWith("_mv:")){ const [, i, d] = k.split(":"), L = mmSorted(title, itemsFn()).map(x=>x[0]), a = +i, b = a + (+d); if(b < 0 || b >= L.length) return;
+        [L[a], L[b]] = [L[b], L[a]]; const o = mmOrdGet(); o[title] = L; mmOrdSet(o); lpRender(); return; }
+      if(MM_ARR === title) return;
+      const f = MM_ACT[k]; if(f) f(); } };
+  Object.defineProperty(p, "btm", { get: ()=>MM_ARR === title ? [["_done", "✓ Xong", true], ["_def", "Mặc định"]] : null });
+  return p;
+}
 const mmGo = fn=>()=>{ lpClose(); setTimeout(fn, 0); };          // đóng menu rồi chạy (về màn hình đo)
 const mmKeep = fn=>()=>fn();                                       // giữ menu bên dưới (bảng mở đè lên, đóng là quay lại menu)
 function mmMain(){
