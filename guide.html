@@ -66,7 +66,7 @@ img.shot{width:100%;border:1px solid var(--line);border-radius:4px}
     <div><b>11</b>Báo cáo, Job, Hoàn tác, điện thoại</div>
     <div><b>12</b>Quy trình hiện trường và lỗi thường gặp</div>
   </div>
-  <div class="meta">Áp dụng cho Dimensional Control Pro 1.62.0 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
+  <div class="meta">Áp dụng cho Dimensional Control Pro 1.62.1 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
 </section>
 
 <!-- ============ 1. TỔNG QUAN ============ -->
@@ -515,6 +515,7 @@ Một dòng điển hình: <code>*110001+0000000000P-0147 81..00+000000051241825
 <section>
 <h2>Mới ở bản 1.37</h2>
 <ul>
+<li><b>1.62.1:</b> Sao lưu Google Drive <b>bật sẵn mặc định</b> (địa chỉ và KEY có sẵn trong app, cài xong là tự sao lưu; tự sửa ở Cài đặt thì dùng cài đặt riêng, nút Về mặc định để trả lại). <b>Mã thiết lập</b> dùng chung cho mọi máy – bấm Chép / Gửi mã thiết lập ở máy đã cài, dán vào ô địa chỉ ở máy kia → Lưu (tự điền cả địa chỉ và KEY); tự bỏ đoạn /u/1/ trong địa chỉ khi trình duyệt đăng nhập nhiều tài khoản Google.</li>
 <li><b>1.62.0:</b> <b>Báo cáo ống trong khung báo cáo DCP</b>: cùng đầu trang, chân trang, đánh số trang, form PTSC – trang tổng hợp (kết luận, chiều dài, phương vị, độ dốc, lệch lớn nhất, ovality, dung sai, phương pháp) + mặt bằng lệch ngang và mặt đứng lệch đứng dọc trục ống (mũi tên phóng đại, số cạnh đầu mũi tên, đường giới hạn dung sai) · bảng kết quả từng mặt cắt (Ø TB/max/min, ovality, toạ độ tâm, lệch ngang/đứng/tổng, cho phép, sai số khớp) · bảng điểm đo từng mặt cắt (dùng / loại). <b>Sao lưu Google Drive tự động</b> (Cài đặt → Sao lưu Google Drive): job + bản vẽ gửi lên Drive của bạn qua Apps Script, thư mục DCP-SaoLuu/ngày/dự án.json, tự gửi khi job đổi và khi tắt màn hình; mở lại bằng Mở job (cả bản Windows).</li>
 <li><b>1.61.1:</b> Xem trước báo cáo, nút <b>Đưa lên / xuống</b> (biểu tượng chồng lớp): chạm vào <b>nét trục</b> → nét trục xuống dưới, bóng tên trục tô nền trắng (nét không xuyên qua tên trục như CAD), chữ bản vẽ có viền trắng; chạm lần nữa để trả lại. Nhận bóng tên trục vẽ bằng CIRCLE hoặc polyline cung. Nút này nay chạy cả khi ✋ Chỉnh nhãn đang TẮT.</li>
 <li><b>1.61.0:</b> Nội suy tâm ống <b>gộp vào màn đo</b>: thanh viền cam như Nội suy tâm (MC đang đo, Mặt cắt mới, Hoàn tác, Kết quả, ⋯); ống vẽ trên bản vẽ (trục, từng mặt cắt, mũi tên lệch tâm có số ↔ ngang ↕ đứng cạnh đầu mũi tên, điểm đang bắn); bảng <b>Mặt cắt mới nhất</b> (Ø, ovality, Ø max/min, sai số khớp, lệch ngang/đứng/tổng, cho phép, kết luận ống); tấm <b>Kết quả ống</b> (bên phải trên máy tính, trượt lên trên điện thoại) đổi màu / chữ theo DCP, bỏ phần trùng (thả GSI, kết nối Leica riêng), thông tin báo cáo lấy từ form DCP.</li>
