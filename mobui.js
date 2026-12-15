@@ -267,24 +267,34 @@ function importMenu(){
 }
 
 /* ---------- Về & kích hoạt ---------- */
+let ABOUT_RK = false;     // 1.62.4: đã kích hoạt → ẩn QR ID + ô nhập key; bấm "Đổi / gia hạn key…" mới hiện
 function aboutOpen(fromGate){
+  ABOUT_RK = false;
   const ver = (document.querySelector(".brand small") || {}).textContent || "";
   const page = { title: "Về & kích hoạt", sub: "DIMENSIONAL CONTROL PRO", html: ()=>{
       const s = licState(), inf = LIC.info || {};
       return `<section class="pdg"><h3 class="abt"><img src="logo.png" alt="" width="18" height="28"> DIMENSIONAL CONTROL PRO ${esc(ver)}</h3>`
         + lpRow("x", "Thiết bị", LP_T(inf.model || "—"), esc(inf.os || ""), "nobtn")
         + lpRow("copy", "ID thiết bị", `<span class="pdv mono idv">${esc(LIC.id)}</span>`, "chạm để sao chép")
-        + (LIC.id && typeof qrSvg === "function" ? `<div class="licqr">${qrSvg("DCP-ID:" + LIC.id, 150)}<span>Mã QR của ID – quét bằng công cụ cấp key</span></div>` : "")
+        + (LIC.id && typeof qrSvg === "function" && (!s.on || ABOUT_RK) ? `<div class="licqr">${qrSvg("DCP-ID:" + LIC.id, 150)}<span>Mã QR của ID – quét bằng công cụ cấp key</span></div>` : "")
         + lpRow("x", "Giấy phép", LP_T(s.on ? "Đã kích hoạt" : "Chưa kích hoạt", s.on ? "ok" : "bad"), esc(s.txt), "nobtn")
-        + `</section><section class="pdg"><h3>Nhập key kích hoạt</h3><div class="lickey"><input id="licIn" placeholder="DCP-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${s.on ? esc(s.key) : ""}">${typeof qrCanScan === "function" && qrCanScan() ? `<button type="button" id="licScan">📷 QR</button>` : ""}<button type="button" class="primary" id="licGo">KÍCH HOẠT</button></div><p class="pdnote" id="licMsg">${fromGate && !s.on ? "Hết hạn dùng thử – nhập key để tiếp tục lưu báo cáo và xuất file." : "Gửi ID thiết bị cho tác giả để nhận key (có hạn hoặc vĩnh viễn)."}</p></section>`
+        + (s.on && !ABOUT_RK ? lpRow("rekey", "Đổi / gia hạn key…", LP_CH, "hiện mã QR ID và ô nhập key mới") + `</section>` : `</section><section class="pdg"><h3>Nhập key kích hoạt</h3><div class="lickey"><input id="licIn" placeholder="DCP-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="">${typeof qrCanScan === "function" && qrCanScan() ? `<button type="button" id="licScan">📷 QR</button>` : ""}<button type="button" class="primary" id="licGo">KÍCH HOẠT</button></div><p class="pdnote" id="licMsg">${fromGate && !s.on ? "Hết hạn dùng thử – nhập key để tiếp tục lưu báo cáo và xuất file." : "Gửi ID thiết bị cho tác giả để nhận key (có hạn hoặc vĩnh viễn)."}</p></section>`)
         + lpGrp("Liên hệ", [lpRow("share", "Gửi ID thiết bị cho tác giả", LP_CH, "Zalo / tin nhắn"), lpRow("x", "Tác giả", LP_T("P.Q. Tuan"), "", "nobtn"), lpRow("call", "Hotline", LP_T("0898 679 769"), "chạm để gọi"), lpRow("guide", "Hướng dẫn sử dụng", LP_CH)]);
     }, act: k=>{ ({
       copy: async ()=>{ try{ await navigator.clipboard.writeText(LIC.id); toast("Đã sao chép ID thiết bị: " + LIC.id); }catch(e){ toast("ID thiết bị: " + LIC.id, 5000); } },
       share: async ()=>{ const t = `DIMENSIONAL CONTROL PRO ${ver}\nID thiết bị: ${LIC.id}\nMáy: ${(LIC.info || {}).model || ""}`; try{ if(navigator.share){ await navigator.share({title:"ID thiết bị", text:t}); return; } }catch(e){} try{ await navigator.clipboard.writeText(t); toast("Đã sao chép – dán vào Zalo gửi tác giả"); }catch(e){ toast(t, 6000); } },
       call: ()=>{ location.href = "tel:0898679769"; },
-      guide: ()=>guideView()
+      guide: ()=>guideView(),
+      rekey: ()=>{ ABOUT_RK = true; lpRender(); }
     }[k] || (()=>{}))(); },
-    onShow: ()=>{ const go = ()=>{ const r = licActivate($("licIn").value); if(r.ok){ toast("Đã kích hoạt bản quyền"); lpRender(); } else { $("licMsg").textContent = "⚠ " + r.why; $("licMsg").classList.add("bad"); } };
+    onShow: ()=>{ if(!$("licGo")) return; const go = ()=>{
+        // 1.62.4: máy đã kích hoạt mà key mới hạn NGẮN hơn (hoặc thay key vĩnh viễn) → hỏi trước khi thay
+        const cur = LIC.st && LIC.st.key ? licCheck(LIC.id, LIC.st.key) : null, nw = licCheck(LIC.id, $("licIn").value);
+        if(cur && cur.ok && nw.ok && licNorm(LIC.st.key) !== licNorm($("licIn").value) && (cur.exp === 0 ? nw.exp !== 0 : nw.exp !== 0 && nw.exp < cur.exp) && !go._ok){
+          const f = e=>e ? new Date(e).toLocaleDateString("vi-VN") : "vĩnh viễn";
+          mpick({menu: true, title: `Key mới (${f(nw.exp)}) ngắn hạn hơn key đang dùng (${f(cur.exp)})`, items: [{val: "y", label: "Vẫn thay key", sub: "key cũ sẽ bị bỏ"}, {val: "", label: "Giữ key cũ"}],
+            onPick: v=>{ if(v === "y"){ go._ok = true; go(); go._ok = false; } else { $("licIn").value = ""; toast("Giữ nguyên key đang dùng", 1800); } } }); return; }
+        const r = licActivate($("licIn").value); if(r.ok){ toast("Đã kích hoạt bản quyền"); ABOUT_RK = false; lpRender(); } else { $("licMsg").textContent = "⚠ " + r.why; $("licMsg").classList.add("bad"); } };
       $("licGo").onclick = go;
       if($("licScan")) $("licScan").onclick = ()=>qrScan("Quét QR key kích hoạt", t=>{ const k = licQrKey(t); if(!k){ toast("Mã QR không chứa key DCP", 2500); return; } $("licIn").value = k; go(); }); $("licIn").onkeydown = e=>{ e.stopPropagation(); if(e.key === "Enter") go(); }; } };
   if(lpOn()) lpOpen(page); else { lpClose(); lpOpen(page); }

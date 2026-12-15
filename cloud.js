@@ -148,7 +148,7 @@ function cloudPage(){
 /* ---------- 1.62.3: đọc bản sao lưu trên Drive (Mở job) ---------- */
 let CLOUD_V = null;
 async function cloudVer(){
-  if(CLOUD_V != null) return CLOUD_V;
+  if(CLOUD_V != null && CLOUD_V >= CLOUD_SCRIPT_V) return CLOUD_V;     // 1.62.4: mã cũ → hỏi lại mỗi lần (người dùng vừa cập nhật thì nhận ngay)
   try{ const r = await fetch(CLOUD.url.trim(), {redirect: "follow"}); const j = await r.json(); CLOUD_V = j && j.ok ? (+j.v || 1) : 0; }catch(e){ CLOUD_V = null; return -1; }
   return CLOUD_V;
 }
