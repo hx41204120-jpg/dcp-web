@@ -228,7 +228,7 @@ function devPage(){
 
 /* ---------- Chọn job + nhập dữ liệu ---------- */
 async function jobPage(){
-  let list = null;
+  let list = null, cl = null;      // cl: bản sao lưu Google Drive (1.62.3)
   const fmtT = t=>{ const d = new Date(t); return isNaN(d) ? (t || "") : d.toLocaleString("vi-VN", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"}); };
   const page = { title: "Chọn job", sub: ()=>"Đang mở: " + ($("jobName").textContent || "—"), html: ()=>{
       const L = (list || []).filter(j=>!j.auto);
@@ -236,17 +236,26 @@ async function jobPage(){
         + lpRow("cur", "Job hiện tại: " + esc($("jobName").textContent || "—"), LP_CH, `${pts.length} điểm · ${DWG.loaded ? esc(DWG.name) : "chưa có bản vẽ"} · chạm để nhập dữ liệu`) + `</section>`
         + `<section class="pdg"><h3>Job đã lưu</h3>` + (list == null ? `<p class="pdnote">Đang đọc danh sách…</p>`
           : L.length ? L.map(j=>lpRow("open:" + list.indexOf(j), `<b>${esc(j.proj || "(chưa đặt tên)")}</b>${j.item ? " – " + esc(j.item) : ""}`, LP_CH, `${j.npts} điểm · ${fmtT(j.time)}${j.drawing ? " · " + esc(j.drawing) : ""}`)).join("")
-          : `<p class="pdnote">Chưa có job nào được lưu.</p>`) + lpRow("file", "Mở file job khác…", LP_CH) + `</section>`;
+          : `<p class="pdnote">Chưa có job nào được lưu.</p>`) + lpRow("file", "Mở file job khác…", LP_CH) + `</section>`
+        + `<section class="pdg"><h3>Bản sao lưu trên Google Drive</h3>` + (cl == null ? `<p class="pdnote">Đang đọc Google Drive…</p>`
+          : cl.need ? `<p class="pdnote">${esc(cl.msg)}</p>` + (cl.need === "offline" ? lpRow("clre", "Thử lại", LP_CH) : lpRow("clset", "Mở Cài đặt sao lưu", LP_CH))
+          : cl.list.length ? cl.list.slice(0, 60).map((it, i)=>{ const f = cloudFmt(it); return lpRow("cl:" + i, `<b>${esc(f.nm)}</b>`, LP_CH, `${f.t} · ${esc(it.day)}${f.kb ? " · " + f.kb : ""}`); }).join("")
+          : `<p class="pdnote">Chưa có bản sao lưu nào trên Drive.</p>`) + `</section>`;
     }, act: async k=>{
       if(k === "new"){ lpClose(); jobNew(); return; }
       if(k === "cur"){ importMenu(); return; }
       if(k === "file"){ lpClose(); jobOpen(); return; }
+      if(k === "clset"){ cloudPage(); return; }
+      if(k === "clre"){ cl = null; CLOUD_V = null; lpRender(); cl = await cloudList(); if(LP.cur === page) lpRender(); return; }
+      if(k.startsWith("cl:")){ const it = cl && cl.list && cl.list[+k.slice(3)]; if(!it) return; const f = cloudFmt(it);
+        mpick({menu:true, title:`Mở bản sao lưu "${f.nm}"?`, items:[{val:"y", label:"Mở từ Google Drive", sub: `${f.t}${pts.length ? " · job hiện tại được sao lưu tự động" : ""}`}], onPick: async ()=>{ lpClose(); await cloudOpen(it); }}); return; }
       if(k.startsWith("open:")){ const j = list[+k.slice(5)]; if(!j) return;
         mpick({menu:true, title:`Mở job "${j.proj || j.name}"?`, items:[{val:"y", label:"Mở job này", sub: pts.length ? "job hiện tại được sao lưu tự động" : ""}], onPick: async ()=>{ lpClose(); await jobOpen(j.file); }}); }
     }};
   lpOpen(page);
   if(bridge && bridge.jobList){ try{ list = await bridge.jobList(); }catch(e){ list = []; } } else list = [];
   if(LP.cur === page) lpRender();
+  if(typeof cloudList === "function"){ cl = await cloudList(); if(LP.cur === page) lpRender(); }
 }
 function importMenu(){
   mpick({menu:true, title:"Vui lòng chọn phương thức nhập dữ liệu.", items:[
@@ -265,8 +274,9 @@ function aboutOpen(fromGate){
       return `<section class="pdg"><h3 class="abt"><img src="logo.png" alt="" width="18" height="28"> DIMENSIONAL CONTROL PRO ${esc(ver)}</h3>`
         + lpRow("x", "Thiết bị", LP_T(inf.model || "—"), esc(inf.os || ""), "nobtn")
         + lpRow("copy", "ID thiết bị", `<span class="pdv mono idv">${esc(LIC.id)}</span>`, "chạm để sao chép")
+        + (LIC.id && typeof qrSvg === "function" ? `<div class="licqr">${qrSvg("DCP-ID:" + LIC.id, 150)}<span>Mã QR của ID – quét bằng công cụ cấp key</span></div>` : "")
         + lpRow("x", "Giấy phép", LP_T(s.on ? "Đã kích hoạt" : "Chưa kích hoạt", s.on ? "ok" : "bad"), esc(s.txt), "nobtn")
-        + `</section><section class="pdg"><h3>Nhập key kích hoạt</h3><div class="lickey"><input id="licIn" placeholder="DCP-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${s.on ? esc(s.key) : ""}"><button type="button" class="primary" id="licGo">KÍCH HOẠT</button></div><p class="pdnote" id="licMsg">${fromGate && !s.on ? "Hết hạn dùng thử – nhập key để tiếp tục lưu báo cáo và xuất file." : "Gửi ID thiết bị cho tác giả để nhận key (có hạn hoặc vĩnh viễn)."}</p></section>`
+        + `</section><section class="pdg"><h3>Nhập key kích hoạt</h3><div class="lickey"><input id="licIn" placeholder="DCP-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${s.on ? esc(s.key) : ""}">${typeof qrCanScan === "function" && qrCanScan() ? `<button type="button" id="licScan">📷 QR</button>` : ""}<button type="button" class="primary" id="licGo">KÍCH HOẠT</button></div><p class="pdnote" id="licMsg">${fromGate && !s.on ? "Hết hạn dùng thử – nhập key để tiếp tục lưu báo cáo và xuất file." : "Gửi ID thiết bị cho tác giả để nhận key (có hạn hoặc vĩnh viễn)."}</p></section>`
         + lpGrp("Liên hệ", [lpRow("share", "Gửi ID thiết bị cho tác giả", LP_CH, "Zalo / tin nhắn"), lpRow("x", "Tác giả", LP_T("P.Q. Tuan"), "", "nobtn"), lpRow("call", "Hotline", LP_T("0898 679 769"), "chạm để gọi"), lpRow("guide", "Hướng dẫn sử dụng", LP_CH)]);
     }, act: k=>{ ({
       copy: async ()=>{ try{ await navigator.clipboard.writeText(LIC.id); toast("Đã sao chép ID thiết bị: " + LIC.id); }catch(e){ toast("ID thiết bị: " + LIC.id, 5000); } },
@@ -275,7 +285,8 @@ function aboutOpen(fromGate){
       guide: ()=>guideView()
     }[k] || (()=>{}))(); },
     onShow: ()=>{ const go = ()=>{ const r = licActivate($("licIn").value); if(r.ok){ toast("Đã kích hoạt bản quyền"); lpRender(); } else { $("licMsg").textContent = "⚠ " + r.why; $("licMsg").classList.add("bad"); } };
-      $("licGo").onclick = go; $("licIn").onkeydown = e=>{ e.stopPropagation(); if(e.key === "Enter") go(); }; } };
+      $("licGo").onclick = go;
+      if($("licScan")) $("licScan").onclick = ()=>qrScan("Quét QR key kích hoạt", t=>{ const k = licQrKey(t); if(!k){ toast("Mã QR không chứa key DCP", 2500); return; } $("licIn").value = k; go(); }); $("licIn").onkeydown = e=>{ e.stopPropagation(); if(e.key === "Enter") go(); }; } };
   if(lpOn()) lpOpen(page); else { lpClose(); lpOpen(page); }
 }
 

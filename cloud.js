@@ -7,7 +7,7 @@
    Khôi phục: tải file .json từ Drive → Quản lý dự án → Mở job.
    ===================================================================== */
 // 1.62.1: chỗ sao lưu MẶC ĐỊNH (Google Drive của chủ app) – máy mới cài tự sao lưu ngay; ai tự sửa ở Cài đặt thì dùng cài đặt riêng (userSet)
-const CLOUD_DEF = { url: "https://script.google.com/macros/s/AKfycbwxq7G0E71kv4lHXQVeJF0hIZJC1juo-btP9fG8GzSy7VX19rfB5lsZlvkExa61-k-Z/exec", key: "54d4603e87cb4a28ddbfbe41" };
+const CLOUD_DEF = { url: "", key: "" };
 const CLOUD = Object.assign({ on: true, url: "", key: "", min: 5, last: 0, lastSig: "", lastPath: "", lastErr: "", userSet: false },
   (()=>{ try{ return JSON.parse(localStorage.getItem("ts16_cloud") || "{}"); }catch(e){ return {}; } })());
 if(!CLOUD.userSet){ CLOUD.url = CLOUD_DEF.url; CLOUD.key = CLOUD_DEF.key; CLOUD.on = true; }
@@ -16,21 +16,37 @@ function cloudSave(){ try{ localStorage.setItem("ts16_cloud", JSON.stringify(CLO
 cloudSave();
 let CLOUD_BUSY = false;
 
-function cloudScript(){ return `// DIMENSIONAL CONTROL PRO – sao lưu job lên Google Drive của bạn
+// 1.62.3: mã bản 2 – thêm đọc danh sách / tải về bản sao lưu (cho Mở job); doGet trả v:2 để app biết mã đã cập nhật
+const CLOUD_SCRIPT_V = 2;
+function cloudScript(){ return `// DIMENSIONAL CONTROL PRO – sao lưu job lên Google Drive của bạn (mã bản 2)
 var KEY = "${CLOUD.key}";          // mã riêng của app – không chia sẻ
 var ROOT = "DCP-SaoLuu";
 function doPost(e){
   try{
     var d = JSON.parse(e.postData.contents);
     if(d.key !== KEY) return out({ok:false, error:"Sai mã sao lưu"});
-    var day = folder(folder(DriveApp.getRootFolder(), ROOT), String(d.day || "khac"));
+    var root = folder(DriveApp.getRootFolder(), ROOT);
+    if(d.action === "list"){                       // danh sách bản sao lưu (mới nhất trước)
+      var L = [], days = root.getFolders();
+      while(days.hasNext()){ var f = days.next(), fs = f.getFiles();
+        while(fs.hasNext()){ var x = fs.next(); if(x.isTrashed()) continue; L.push({id:x.getId(), day:f.getName(), name:x.getName(), size:x.getSize(), time:x.getLastUpdated().getTime()}); } }
+      L.sort(function(a, b){ return b.time - a.time; });
+      return out({ok:true, list:L.slice(0, 300)});
+    }
+    if(d.action === "get"){                        // tải 1 bản sao lưu (chỉ trong thư mục DCP-SaoLuu)
+      var file = DriveApp.getFileById(String(d.id)), p = file.getParents(), ok = false;
+      while(p.hasNext()){ var pp = p.next().getParents(); while(pp.hasNext()) if(pp.next().getName() === ROOT) ok = true; }
+      if(!ok) return out({ok:false, error:"Không phải file sao lưu DCP"});
+      return out({ok:true, name:file.getName(), job:file.getBlob().getDataAsString()});
+    }
+    var day = folder(root, String(d.day || "khac"));
     var name = String(d.name || "Job").replace(/[\\\\/:*?"<>|]/g, "_") + ".json";
     var it = day.getFilesByName(name); while(it.hasNext()) it.next().setTrashed(true);
     day.createFile(Utilities.newBlob(d.job, "application/json", name));
     return out({ok:true, path: ROOT + "/" + d.day + "/" + name});
   }catch(err){ return out({ok:false, error:String(err)}); }
 }
-function doGet(){ return out({ok:true, app:"DCP-SaoLuu"}); }
+function doGet(){ return out({ok:true, app:"DCP-SaoLuu", v:2}); }
 function folder(p, n){ var it = p.getFoldersByName(n); return it.hasNext() ? it.next() : p.createFolder(n); }
 function out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 `; }
@@ -111,6 +127,7 @@ function cloudPage(){
       <pre class="cldcode" id="cldCode"></pre></details></div>`;
   fpanOpen("Sao lưu Google Drive", "cloud", [], {cls: "cld", top});
   $("cldCode").textContent = cloudScript();
+  if(CLOUD.url) cloudVer().then(v=>{ const e = $("cloudSt"); if(e && v > 0 && v < CLOUD_SCRIPT_V) e.insertAdjacentHTML("beforeend", `<br><b class="bad">Mã Apps Script đang là bản ${v} – chép mã mới (bản ${CLOUD_SCRIPT_V}) dán đè, rồi Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản mới, để Mở job xem được bản sao lưu.</b>`); });
   const take = ()=>{ let v = $("cldUrl").value.trim(); CLOUD.userSet = true;
     // 1.62.1: dán MÃ THIẾT LẬP từ máy khác (DCP1:KEY@URL) → điền cả KEY và địa chỉ
     const m = v.match(/^DCP1:([\w-]{8,64})@(https?:\/\/\S+)$/); if(m){ CLOUD.key = m[1]; v = m[2]; $("cldCode").textContent = cloudScript(); toast("Đã nhận mã thiết lập – cùng địa chỉ và KEY với máy kia", 2600); }
@@ -127,3 +144,30 @@ function cloudPage(){
   $("cldSyncShare").onclick = async ()=>{ take(); const c = syncCode(); if(!c){ toast("Chưa có địa chỉ ứng dụng web", 2000); return; } try{ if(navigator.share){ await navigator.share({title: "Mã thiết lập sao lưu DCP", text: c}); return; } }catch(e){ if(e && e.name === "AbortError") return; } $("cldSyncCopy").click(); };
   $("cldKey").onclick = ()=>{ if(typeof pvTxEdit === "function") pvTxEdit("cloudKey", CLOUD.key, v=>{ v = String(v || "").trim(); if(!/^[\w-]{8,64}$/.test(v)){ toast("Mã 8–64 ký tự chữ / số", 2000); return; } CLOUD.key = v; cloudSave(); $("cldCode").textContent = cloudScript(); toast("Đã đổi mã – nhớ cập nhật mã trong Apps Script", 2600); }); };
 }
+
+/* ---------- 1.62.3: đọc bản sao lưu trên Drive (Mở job) ---------- */
+let CLOUD_V = null;
+async function cloudVer(){
+  if(CLOUD_V != null) return CLOUD_V;
+  try{ const r = await fetch(CLOUD.url.trim(), {redirect: "follow"}); const j = await r.json(); CLOUD_V = j && j.ok ? (+j.v || 1) : 0; }catch(e){ CLOUD_V = null; return -1; }
+  return CLOUD_V;
+}
+async function cloudCall(o){
+  const r = await fetch(CLOUD.url.trim(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({key: CLOUD.key}, o)), redirect: "follow" });
+  const j = await r.json(); if(!j || !j.ok) throw new Error(j && j.error ? j.error : "Máy chủ trả về " + r.status); return j;
+}
+// trả {list} | {need:"setup"|"update"|"offline", msg}
+async function cloudList(){
+  if(!CLOUD.url) return {need: "setup", msg: "Chưa thiết lập sao lưu Google Drive (Cài đặt → Sao lưu Google Drive)."};
+  if(navigator.onLine === false) return {need: "offline", msg: "Đang mất mạng – chưa đọc được bản sao lưu trên Drive."};
+  const v = await cloudVer();
+  if(v < 0) return {need: "offline", msg: "Không kết nối được Google Drive."};
+  if(v < CLOUD_SCRIPT_V) return {need: "update", msg: "Cần cập nhật đoạn mã Apps Script (bản 2) để xem bản sao lưu: Cài đặt → Sao lưu Google Drive → Chép mã → dán đè trong Apps Script → Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản mới → Triển khai."};
+  try{ const j = await cloudCall({action: "list"}); return {list: j.list || []}; }catch(e){ return {need: "offline", msg: "Lỗi đọc Drive: " + e.message}; }
+}
+async function cloudOpen(it){
+  toast("Đang tải bản sao lưu từ Google Drive…", 2500);
+  try{ const j = await cloudCall({action: "get", id: it.id}); await jobOpen(null, j.job, it.day + "/" + it.name); }
+  catch(e){ alertBox("Không tải được bản sao lưu: " + e.message); }
+}
+function cloudFmt(it){ const d = new Date(it.time); return { t: isNaN(d) ? it.day : d.toLocaleString("vi-VN", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"}), nm: String(it.name || "").replace(/\.json$/i, "").replace(/_/g, " "), kb: it.size ? (it.size > 1048576 ? (it.size/1048576).toFixed(1) + " MB" : Math.max(1, Math.round(it.size/1024)) + " KB") : "" }; }

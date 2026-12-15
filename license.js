@@ -115,16 +115,19 @@ function licLockShow(){
   L.innerHTML = `<div class="llbox"><div class="llhd"><div class="lllogo">DCP</div><div><b>DIMENSIONAL CONTROL PRO</b><span>${esc(ver)}</span></div></div>
     <div class="llst">${esc(st.txt)}</div>
     <p>Gửi <b>ID thiết bị</b> dưới đây cho người cấp bản quyền để nhận key, rồi nhập key vào ô bên dưới.</p>
-    <div class="llid"><span>ID thiết bị</span><b id="llId">${esc(LIC.id || "…")}</b><small>${esc([inf.model, inf.os].filter(Boolean).join(" · "))}</small>
+    <div class="llid"><div class="llidr"><div><span>ID thiết bị</span><b id="llId">${esc(LIC.id || "…")}</b><small>${esc([inf.model, inf.os].filter(Boolean).join(" · "))}</small></div>
+        ${LIC.id && typeof qrSvg === "function" ? `<div class="llqr" title="Quét mã này bằng công cụ cấp key">${qrSvg("DCP-ID:" + LIC.id, 128)}</div>` : ""}</div>
       <div class="llbtn"><button type="button" id="llCopy">Chép ID</button><button type="button" id="llShare">Gửi ID…</button></div></div>
     <label class="llkey"><span>Key kích hoạt</span><input id="llIn" placeholder="DCP-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
     <div class="llmsg" id="llMsg"></div>
-    <button type="button" class="llgo" id="llGo">Kích hoạt</button>
+    <div class="llbtn2">${typeof qrCanScan === "function" && qrCanScan() ? `<button type="button" id="llScan">📷 Quét QR key</button>` : ""}<button type="button" class="llgo" id="llGo">Kích hoạt</button></div>
+    <p class="llnote">Tác giả: P.Q. Tuan · Hotline <a href="tel:0898679769">0898 679 769</a></p>
     ${inf.platform === "web" || !inf.platform ? `<p class="llnote">Bản web: ID gắn với trình duyệt này – xoá dữ liệu trang web hoặc đổi trình duyệt sẽ ra ID mới.</p>` : ""}</div>`;
   const go = ()=>{ const v = $("llIn").value.trim(); if(!v){ $("llMsg").textContent = "Nhập key trước"; return; }
     const c = licActivate(v); if(!c.ok){ $("llMsg").textContent = c.why; $("llIn").focus(); return; }
     licLockShow(); toast(c.exp ? "Đã kích hoạt · hết hạn " + new Date(c.exp).toLocaleDateString("vi-VN") : "Đã kích hoạt vĩnh viễn ✓", 3000); };
   $("llGo").onclick = go;
+  if($("llScan")) $("llScan").onclick = ()=>qrScan("Quét QR key kích hoạt", t=>{ const k = licQrKey(t); if(!k){ $("llMsg").textContent = /DCP-ID/i.test(t) ? "Đây là mã ID thiết bị, không phải key" : "Mã QR không chứa key DCP"; return; } $("llIn").value = k; go(); });
   $("llIn").addEventListener("keydown", e=>{ e.stopPropagation(); if(e.key === "Enter") go(); });
   $("llIn").addEventListener("input", ()=>{ $("llMsg").textContent = ""; });
   $("llCopy").onclick = async ()=>{ try{ await navigator.clipboard.writeText(LIC.id); toast("Đã chép ID thiết bị", 1500); }catch(e){ const r = document.createRange(); r.selectNodeContents($("llId")); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); toast("Đã bôi đen ID – bấm Sao chép", 2000); } };
@@ -133,3 +136,6 @@ function licLockShow(){
 // kiểm tra lại khi quay lại app (key có hạn có thể hết hạn trong lúc đang mở)
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && LIC.st) try{ licLockShow(); }catch(e){} });
 setInterval(()=>{ if(LIC.st) try{ if(!licState().on) licLockShow(); }catch(e){} }, 10*60000);
+
+// lấy key từ nội dung QR (công cụ cấp key mã hoá "DCP-XXXXX-XXXXX-XXXXX-XXXXX")
+function licQrKey(t){ const m = String(t || "").toUpperCase().match(/DCP[-\s]?[0-9A-Z]{5}[-\s]?[0-9A-Z]{5}[-\s]?[0-9A-Z]{5}[-\s]?[0-9A-Z]{5}(?![0-9A-Z])/); return m && !/DCP-ID/.test(String(t).toUpperCase()) ? m[0] : null; }

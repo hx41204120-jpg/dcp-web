@@ -11,7 +11,8 @@ async function jobListPanel(){
   if(typeof homeClose === "function") homeClose();
   const top = `<div class="jl"><div class="jlbar"><input id="jlQ" type="search" placeholder="Tìm theo dự án, hạng mục, bản vẽ, ngày…" autocomplete="off">
       <label class="chk"><input type="checkbox" id="jlAuto"> Hiện bản tự động</label><button id="jlOther">Mở file khác…</button></div>
-    <div id="jlList" class="jllist"><p class="fpnote">Đang đọc danh sách job…</p></div></div>`;
+    <div id="jlList" class="jllist"><p class="fpnote">Đang đọc danh sách job…</p></div>
+    <h4 class="jlh">Bản sao lưu trên Google Drive</h4><div id="jlCloud" class="jllist"><p class="fpnote">Đang đọc Google Drive…</p></div></div>`;
   fpanOpen("Mở job", "jobOpen", [], {cls:"jl", top});
   const list = await bridge.jobList().catch(()=>[]);
   const fmtT = t=>{ const d = new Date(t); return isNaN(d) ? t : d.toLocaleString("vi-VN", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"}); };
@@ -32,6 +33,19 @@ async function jobListPanel(){
   $("jlQ").oninput = render; $("jlAuto").onchange = render;
   $("jlOther").onclick = ()=>{ fpanClose(true); jobOpen(); };
   render(); setTimeout(()=>$("jlQ").focus(), 50);
+  // 1.62.3: bản sao lưu Google Drive
+  let cl = null;
+  const renderCl = ()=>{ const E = $("jlCloud"); if(!E || !cl) return;
+    if(cl.need){ E.innerHTML = `<p class="fpnote">${esc(cl.msg)}</p><div class="gsiact"><button id="jlClGo">${cl.need === "offline" ? "Thử lại" : "Mở Cài đặt sao lưu"}</button></div>`;
+      $("jlClGo").onclick = async ()=>{ if(cl.need === "offline"){ CLOUD_V = null; E.innerHTML = `<p class="fpnote">Đang đọc Google Drive…</p>`; cl = await cloudList(); renderCl(); } else { fpanClose(true); cloudPage(); } }; return; }
+    const q = $("jlQ").value.trim().toLowerCase(), L = cl.list.filter(it=>!q || [it.name, it.day].join(" ").toLowerCase().includes(q)).slice(0, 80);
+    E.innerHTML = L.length ? L.map(it=>{ const f = cloudFmt(it); return `<button class="jlrow" data-c="${cl.list.indexOf(it)}"><span class="jlt"><b>${esc(f.nm)}</b> <em>Drive</em></span><span class="jlm">${f.t} · ${esc(it.day)}${f.kb ? " · " + f.kb : ""}</span></button>`; }).join("")
+      : `<p class="fpnote">Chưa có bản sao lưu nào${q ? " khớp \"" + esc(q) + "\"" : ""}.</p>`;
+    E.querySelectorAll(".jlrow").forEach(b=>b.onclick = async ()=>{ const it = cl.list[+b.dataset.c];
+      if(!b.dataset.arm){ E.querySelectorAll(".jlrow").forEach(x=>{ delete x.dataset.arm; x.classList.remove("arm"); }); b.dataset.arm = "1"; b.classList.add("arm"); toast(`Bấm lần nữa để mở bản sao lưu "${cloudFmt(it).nm}"`); return; }
+      fpanClose(true); await cloudOpen(it); }); };
+  $("jlQ").addEventListener("input", renderCl);
+  if(typeof cloudList === "function"){ cl = await cloudList(); renderCl(); }
 }
 
 /* ---------- Sao lưu tự động hằng ngày ---------- */

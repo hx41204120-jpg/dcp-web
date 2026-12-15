@@ -135,6 +135,15 @@
         delete job.drawingB64; return { job, cad, file: fname };
       }catch(e){ return { error: e.message }; }
     },
+    jobOpenText: async (text, name)=>{     // 1.62.3: mở job tải từ Google Drive
+      try{ const job = JSON.parse(text); let cadU8 = null, cadName = "";
+        if(job.drawingB64){ cadU8 = unb64(job.drawingB64); cadName = job.drawingName || "banve.dxf"; }
+        let cad = null;
+        if(cadU8){ const nm = /\.(dxf|dwg)$/i.test(cadName) ? cadName : cadName + ".dxf"; cad = await parseCad(cadU8, nm); await persistCad(cadU8, nm); cad.name = cadName; }
+        else await persistCad(null, "");
+        delete job.drawingB64; return { job, cad, file: name || "saoluu.json" };
+      }catch(e){ return { error: e.message }; }
+    },
     openGuide: ()=>{ window.open("guide.pdf", "_blank"); },
     phonePush: ()=>{}, onPhoneStatus: ()=>{}, onPhoneCmd: ()=>{},
     // bản quyền: ID = số ngẫu nhiên lưu trong trình duyệt (xoá dữ liệu Safari → ID mới)
