@@ -774,6 +774,17 @@ body .pipev.pipesh.side{left:auto;width:min(480px,60vw);border-radius:0;border-t
 .pipebar2 button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.pipebar2 .flst .ok{color:var(--ok)}.pipebar2 .flst .bad{color:var(--bad)}
 .cldp{display:flex;flex-direction:column;gap:10px}.cldst{background:var(--chip);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.5}.cldst .ok{color:var(--ok)}.cldst .bad{color:var(--bad)}.cldst span{color:var(--muted);word-break:break-all}
 .cldrow{display:flex;align-items:center;gap:10px;font-size:14px}.cldrow span{flex:1}.cldrow input{width:90px;min-height:38px;font-size:16px}.cldurl{flex-direction:column;align-items:stretch;gap:4px}.cldurl input{width:100%}
+#licLock{position:fixed;inset:0;z-index:100000;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+body.lic-locked{overflow:hidden}
+#licLock .llbox{width:min(460px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+#licLock .llhd{display:flex;align-items:center;gap:12px}#licLock .llhd b{display:block;font-size:17px}#licLock .llhd span{color:var(--muted);font-size:13px}
+#licLock .lllogo{width:48px;height:48px;border-radius:12px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-weight:800}
+#licLock .llst{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad);border-radius:10px;padding:8px 12px;font-weight:700}
+#licLock p{margin:0;font-size:14px;line-height:1.5}#licLock .llnote{color:var(--muted);font-size:12.5px}
+#licLock .llid{background:var(--chip);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}#licLock .llid span{font-size:12px;color:var(--muted)}#licLock .llid b{font-size:21px;letter-spacing:.06em;font-variant-numeric:tabular-nums;user-select:all}#licLock .llid small{color:var(--muted)}
+#licLock .llbtn{display:flex;gap:8px;margin-top:6px}#licLock .llbtn button{flex:1;min-height:40px}
+#licLock .llkey{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}#licLock .llkey input{min-height:46px;font-size:17px;letter-spacing:.04em;text-transform:uppercase;padding:0 12px}
+#licLock .llmsg{color:var(--bad);font-size:14px;min-height:1em}#licLock .llgo{min-height:48px;font-size:17px;font-weight:700;background:var(--accent);color:var(--on-accent);border:0;border-radius:10px}
 .cldsync{border:1px dashed var(--accent);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.5}.cldsync .gsiact{margin-top:6px}
 .cldhow summary{cursor:pointer;font-weight:700;padding:6px 0}.cldhow ol{margin:4px 0 8px;padding-left:20px;font-size:14px;line-height:1.5}.cldcode{max-height:220px;overflow:auto;background:var(--chip);border-radius:8px;padding:8px;font-size:11.5px;white-space:pre;user-select:all}
 .pkv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.pkv div{background:var(--chip);border-radius:8px;padding:4px 8px}.pkv i{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}.pkv b{font-size:16px;font-variant-numeric:tabular-nums}.pkv b.bad{color:var(--bad)}
@@ -800,7 +811,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.62.1</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.62.2</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -2410,7 +2421,7 @@ boot("tolbar", tolInit);
 boot("pdfset", pdsInit);
 boot("mobui", mobUiInit);
 boot("v3d", v3Init);
-boot("lic", ()=>{ licWrapExports(); licInit().catch(e=>console.error(e)); });
+boot("lic", ()=>{ licWrapExports(); licInit().then(()=>licLockShow()).catch(e=>{ console.error(e); try{ licLockShow(); }catch(_){} }); });
 boot("undo", ()=>{ UNDO.cur = undoState(); UNDO.ready = true; undoUi(); }); boot("names", namesUi); boot("feat", featInit); boot("job", jobTitle);
 window.addEventListener("error", e=>{ try{ log("⚠ Lỗi: " + e.message + (e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : "")); }catch(_){} }); $("jobName").onclick = ()=>{ if(typeof homeTab !== "undefined"){ homeTab = "in"; homeFirst = false; } homeOpen(); };
 if($("btnXlsxOut")) $("btnXlsxOut").onclick = ()=>exportXlsx();

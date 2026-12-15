@@ -4,7 +4,7 @@
    · ID thiết bị 15 ký tự XXXXX-XXXXX-XXXXX = băm thông tin máy (Windows: MachineGuid + ổ đĩa hệ thống; Android: ANDROID_ID + hãng + kiểu máy)
    · Key DCP-XXXXX-XXXXX-XXXXX-XXXXX (20 ký tự = 100 bit): 16 bit hạn dùng + 84 bit chữ ký HMAC-SHA256(ID | hạn)
      hạn dùng = số ngày tính từ 01/01/2026 (0 = vĩnh viễn). Kiểm tra không cần mạng.
-   · Chưa kích hoạt: dùng đủ chức năng LIC_TRIAL ngày; hết hạn dùng thử thì chặn lưu PDF / DXF / GSI / Excel / CSV.
+   · 1.62.2: KHÔNG còn dùng thử – chưa có key hợp lệ (chưa kích hoạt / sai / hết hạn) thì KHOÁ APP: chỉ hiện màn hình kích hoạt.
    · Công cụ tạo key: dcp-keygen.html (giữ riêng, KHÔNG đưa lên repo).
    ===================================================================== */
 const LIC_TRIAL = 15;
@@ -82,19 +82,18 @@ function licState(){
   const st = LIC.st || {}, now = Date.now();
   if(st.key){ const c = licCheck(LIC.id, st.key); if(c.ok) return {on:true, key:st.key, exp:c.exp, txt: c.exp ? "Đã kích hoạt · hết hạn " + new Date(c.exp).toLocaleDateString("vi-VN") : "Đã kích hoạt · vĩnh viễn"};
     return {on:false, trial:false, left:0, txt:c.why, bad:true}; }
-  const left = Math.ceil(LIC_TRIAL - (now - (st.first || now)) / 86400000);
-  return left > 0 ? {on:false, trial:true, left, txt:`Chưa kích hoạt · dùng thử còn ${left} ngày`} : {on:false, trial:false, left:0, txt:"Chưa kích hoạt · đã hết hạn dùng thử", bad:true};
+  return {on:false, trial:false, left:0, txt:"Chưa kích hoạt – cần key để dùng app", bad:true};
 }
 function licActivate(key){
   const c = licCheck(LIC.id, key); if(!c.ok) return c;
   LIC.st = Object.assign({}, LIC.st, {key: "DCP-" + licGroup(licNorm(key).replace(/^DCP/, ""), 5), at: Date.now()}); licStore(LIC.st);
   return c;
 }
-function licAllowed(){ const s = licState(); return s.on || s.trial; }
+function licAllowed(){ const s = licState(); return s.on; }
 // chặn lưu file khi hết hạn dùng thử
 function licGate(what){
   if(!LIC.st || licAllowed()) return true;
-  toast(`Hết hạn dùng thử – cần kích hoạt để ${what}`, 3500);
+  toast(`Chưa kích hoạt – cần key để ${what}`, 3500);
   if(typeof aboutOpen === "function") aboutOpen(true);
   return false;
 }
@@ -105,3 +104,32 @@ function licWrapExports(){
 }
 // exportXlsx nằm ở jobs.js (nạp sau) → bọc lại khi trang tải xong
 window.addEventListener("load", ()=>{ try{ licWrapExports(); }catch(e){} });
+
+/* ---------- 1.62.2: màn hình KHOÁ – chưa có key hợp lệ thì không dùng được app ---------- */
+function licLockShow(){
+  let L = document.getElementById("licLock"); const st = licState();
+  if(st.on){ if(L) L.remove(); document.body.classList.remove("lic-locked"); return; }
+  document.body.classList.add("lic-locked");
+  if(!L){ L = document.createElement("div"); L.id = "licLock"; L.setAttribute("role", "dialog"); L.setAttribute("aria-modal", "true"); L.setAttribute("aria-label", "Kích hoạt DIMENSIONAL CONTROL PRO"); document.body.appendChild(L); }
+  const inf = LIC.info || {}, ver = ((document.querySelector(".brand small") || {}).textContent || "").trim();
+  L.innerHTML = `<div class="llbox"><div class="llhd"><div class="lllogo">DCP</div><div><b>DIMENSIONAL CONTROL PRO</b><span>${esc(ver)}</span></div></div>
+    <div class="llst">${esc(st.txt)}</div>
+    <p>Gửi <b>ID thiết bị</b> dưới đây cho người cấp bản quyền để nhận key, rồi nhập key vào ô bên dưới.</p>
+    <div class="llid"><span>ID thiết bị</span><b id="llId">${esc(LIC.id || "…")}</b><small>${esc([inf.model, inf.os].filter(Boolean).join(" · "))}</small>
+      <div class="llbtn"><button type="button" id="llCopy">Chép ID</button><button type="button" id="llShare">Gửi ID…</button></div></div>
+    <label class="llkey"><span>Key kích hoạt</span><input id="llIn" placeholder="DCP-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <div class="llmsg" id="llMsg"></div>
+    <button type="button" class="llgo" id="llGo">Kích hoạt</button>
+    ${inf.platform === "web" || !inf.platform ? `<p class="llnote">Bản web: ID gắn với trình duyệt này – xoá dữ liệu trang web hoặc đổi trình duyệt sẽ ra ID mới.</p>` : ""}</div>`;
+  const go = ()=>{ const v = $("llIn").value.trim(); if(!v){ $("llMsg").textContent = "Nhập key trước"; return; }
+    const c = licActivate(v); if(!c.ok){ $("llMsg").textContent = c.why; $("llIn").focus(); return; }
+    licLockShow(); toast(c.exp ? "Đã kích hoạt · hết hạn " + new Date(c.exp).toLocaleDateString("vi-VN") : "Đã kích hoạt vĩnh viễn ✓", 3000); };
+  $("llGo").onclick = go;
+  $("llIn").addEventListener("keydown", e=>{ e.stopPropagation(); if(e.key === "Enter") go(); });
+  $("llIn").addEventListener("input", ()=>{ $("llMsg").textContent = ""; });
+  $("llCopy").onclick = async ()=>{ try{ await navigator.clipboard.writeText(LIC.id); toast("Đã chép ID thiết bị", 1500); }catch(e){ const r = document.createRange(); r.selectNodeContents($("llId")); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); toast("Đã bôi đen ID – bấm Sao chép", 2000); } };
+  $("llShare").onclick = async ()=>{ const t = `ID thiết bị DIMENSIONAL CONTROL PRO: ${LIC.id}${inf.model ? " (" + inf.model + ")" : ""}`; try{ if(navigator.share){ await navigator.share({title: "ID thiết bị DCP", text: t}); return; } }catch(e){ if(e && e.name === "AbortError") return; } $("llCopy").click(); };
+}
+// kiểm tra lại khi quay lại app (key có hạn có thể hết hạn trong lúc đang mở)
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && LIC.st) try{ licLockShow(); }catch(e){} });
+setInterval(()=>{ if(LIC.st) try{ if(!licState().on) licLockShow(); }catch(e){} }, 10*60000);
