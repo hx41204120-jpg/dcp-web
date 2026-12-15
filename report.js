@@ -368,7 +368,8 @@ function buildReportHTML1(){
   const phN = typeof photoReportPageCount === "function" ? photoReportPageCount() : 0;
   const ppN = typeof ppReportPageCount === "function" ? ppReportPageCount() : 0;      // trang độ thẳng ống ĐỈNH / HÔNG
   const cvN = typeof colReportPageCount === "function" ? colReportPageCount() : 0;     // trang độ thẳng cột
-  const total = 1 + tPages + (strOwn ? 1 : 0) + ppN + cvN + phN;
+  const piN = typeof pipeReportPageCount === "function" && REP_FLI == null ? pipeReportPageCount() : 0;     // 1.62.0: trang nội suy tâm ống
+  const total = 1 + tPages + (strOwn ? 1 : 0) + ppN + cvN + piN + phN;
   let tablePages = "";
   const footBox = "";      // 1.38.0: bỏ ô tổng hợp thống kê (tổng điểm, đạt, vượt…) ở trang bảng
   for(let i=0;i<tPages;i++){
@@ -379,7 +380,8 @@ function buildReportHTML1(){
   if(strOwn) tablePages += `<section class="page">${head(tPages+2,total)}${strT}${sign()}</section>`;
   if(ppN) tablePages += ppReportPages(head, 2 + tPages + (strOwn ? 1 : 0), total);
   if(cvN) tablePages += colReportPages(head, 2 + tPages + (strOwn ? 1 : 0) + ppN, total);
-  if(phN) tablePages += photoReportPages(head, 2 + tPages + (strOwn ? 1 : 0) + ppN + cvN, total);
+  if(piN) tablePages += pipeReportPages(head, 2 + tPages + (strOwn ? 1 : 0) + ppN + cvN, total);
+  if(phN) tablePages += photoReportPages(head, 2 + tPages + (strOwn ? 1 : 0) + ppN + cvN + piN, total);
   function sign(){ if(REP.page1 === "ptsc") return "";          // dùng form PTSC: ô ký đã có ở trang 1
     return `<div class="sign"><div><span>Người đo</span><b>${esc(REP.user||"")}</b></div><div><span>Người kiểm tra</span><b>${esc(REP.check||"")}</b></div></div>`; }
   const sum = hasDev

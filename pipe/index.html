@@ -1344,6 +1344,8 @@ load(SAMPLE,SAMPLE_NAME,true);
     status(){ return R ? {error: R.error || null, skipped: R.skipped || []} : null; },
     // giao diện theo DCP: màu, chữ lấy từ biến CSS của DCP (sáng / tối / ngoài trời)
     theme(v){ const r = document.documentElement.style; Object.keys(v || {}).forEach(k=>{ if(v[k]) r.setProperty(k, v[k]); }); document.documentElement.setAttribute("data-theme", v && v.dark ? "dark" : "light"); },
+    tolTxt(){ return R && R.o ? tolText(R.o, R.L) : ""; },
+    methTxt(){ const m = R && R.o ? R.o.meth : "ell"; const f = METHODS.find(x=>x[0] === m); return f ? f[1] : m; },
     info(o){ Object.keys(o || {}).forEach(k=>{ const e = $(k); if(e && !e.value && o[k]) e.value = o[k]; }); }
   };
   if(inDcp){

@@ -99,7 +99,7 @@ function mmRes(){ return mmPage("Kết quả", "độ lệch, độ thẳng, kí
 function dwgUnitPick(){ const sel = $("dwgUnit"); sel.value = dwgUnitVal(); mpick({title: "Tỉ lệ bản vẽ" + (DWG.loaded ? " – " + DWG.name : ""), value: sel.value, items: [...sel.options].map(o=>({val: o.value, label: o.textContent})), onPick: v=>{ sel.value = v; sel.dispatchEvent(new Event("change")); lpRefresh(); }}); }
 function mmSet(){ return mmPage("Cài đặt", "", ()=>[
   ["map", "devShow", "Cài đặt hiển thị", mmKeep(mapSetPage)], ["unit", "dwgscale", "Tỉ lệ bản vẽ", mmKeep(dwgUnitPick), false, DWG.loaded ? (({"0.001": "mm", "0.01": "cm", "1": "m"})[dwgUnitVal()] || (DWG.unitName || "tự")) : ""], ["meas", "meas", "Cài đặt đo", mmKeep(measSetPage)],
-  ["tol", "tol", "Dung sai & độ thẳng", mmKeep(()=>fpTol())], ["theme", "theme", "Sáng / Ngoài trời / Tối", mmKeep(themePick)],
+  ["tol", "tol", "Dung sai & độ thẳng", mmKeep(()=>fpTol())], ["cloud", "cloud", "Sao lưu Google Drive", mmKeep(()=>cloudPage()), false, typeof CLOUD !== "undefined" && CLOUD.url ? (CLOUD.on ? "tự động" : "tắt") : ""], ["theme", "theme", "Sáng / Ngoài trời / Tối", mmKeep(themePick)],
   ["outk", "outk", "Nét & chữ ngoài trời", mmKeep(()=>fpOutdoor())], ["snap", "snap", "Bắt điểm & kính lúp", mmKeep(()=>fpSnap())],
   ["qr", "phone", "Điện thoại (QR)", mmKeep(()=>fpQr())], ["feat", "feat", "Bật / tắt tính năng", mmKeep(()=>featPanel())],
   ["ui", "phone", "Giao diện điện thoại / máy tính", mmKeep(()=>uiPick())],

@@ -43,6 +43,8 @@ const ICONS = {
   projset: IC(`<path d="M8 26h22l6 7h34v35H8z" fill="#c9ccd0" stroke="${VK}" stroke-width="3"/><path d="M8 40h62l-7 28H8z" fill="#e8e9eb" stroke="${VK}" stroke-width="3"/><path d="M22 52h22M22 59h16" stroke="${VK}" stroke-width="3"/>`
     + `<g transform="translate(68 66)"><circle r="15" fill="${O}" stroke="${VK}" stroke-width="2.5"/>` + [0,45,90,135,180,225,270,315].map(a=>`<rect x="-3" y="-19" width="6" height="7" rx="1.5" fill="${O}" stroke="${VK}" stroke-width="2" transform="rotate(${a})"/>`).join("") + `<circle r="11.5" fill="${O}"/><circle r="5.5" fill="#fff" stroke="${VK}" stroke-width="2.5"/></g>`),
   // 1.60.0: Tỉ lệ bản vẽ – thước + tờ bản vẽ
+  // 1.62.0: Sao lưu Google Drive – đám mây + mũi tên lên
+  cloud: IC(`<path d="M24 66h40a14 14 0 0 0 2-27.9A20 20 0 0 0 27 34a16 16 0 0 0-3 32z" fill="#fff" stroke="${VK}" stroke-width="3" stroke-linejoin="round"/><path d="M46 60V42m-8 8l8-8 8 8" fill="none" stroke="${O}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`),
   dwgscale: IC(`<path d="M14 14h48l16 16v48H14z" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M62 14v16h16" stroke="${VK}" stroke-width="3"/><path d="M26 34h20M26 44h30" stroke="${G}" stroke-width="3"/><rect x="20" y="56" width="52" height="14" rx="2" fill="${O}" stroke="${VK}" stroke-width="2.5"/><path d="M28 56v6M36 56v4M44 56v6M52 56v4M60 56v6" stroke="${VK}" stroke-width="2"/>`),
   // 1.60.0: Công cụ vẽ – thước eke + bút chì
   cadtool: IC(`<path d="M14 78V24l54 54z" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M24 68V48l20 20z" fill="${F}" stroke="${VK}" stroke-width="2.5"/><path d="M50 18l24 24-26 26-10 2 2-10z" fill="${O}" stroke="${VK}" stroke-width="3"/><path d="M44 24l24 24" stroke="${VK}" stroke-width="3"/>`),
@@ -131,7 +133,7 @@ const HOME_TABS = [
   {id:"set", name:"⑤ Cài đặt", icon:"menu", tiles:[
     ["tol","Dung sai & độ thẳng", ()=>fpTol()], ["devShow","Hiển thị độ lệch", ()=>fpDev()], ["theme","Sáng / Ngoài trời / Tối", click("railTheme")], ["phone","Giao diện điện thoại / máy tính", ()=>uiPick()], ["outk","Độ dày nét & cỡ chữ ngoài trời", ()=>fpOutdoor()],
     ["names","Ẩn / hiện tên điểm", click("railNames")], ["sound","Âm báo bật / tắt", "sound"], ["snap","Bắt điểm & kính lúp", ()=>fpSnap()], ["feat","Bật / tắt tính năng", ()=>featPanel()], ["tiles","Tuỳ chỉnh Trang chủ", ()=>tilePanel()], ["menu","Tuỳ chỉnh đầy đủ", ()=>openMenu()],
-    ["sim","Giả lập bắn", click("btnSimPanel")],
+    ["cloud","Sao lưu Google Drive", ()=>cloudPage()], ["sim","Giả lập bắn", click("btnSimPanel")],
     ["guide","Hướng dẫn sử dụng", ()=>guideView()]]},
 ];
 /* Ngoài trời: chỉnh độ dày nét và cỡ chữ trên màn hình đo (lưu lại, chỉ áp dụng ở giao diện Ngoài trời) */

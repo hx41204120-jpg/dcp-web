@@ -111,6 +111,7 @@
       out.sort((a, b)=>(a.time < b.time ? 1 : -1)); return out;
     },
     jobPruneAuto: async ()=>{ try{ const fl = (await keys()).filter(k=>/^Job\/TuDong\/Auto_.*\.json$/.test(k)).sort().reverse(); for(const k of fl.slice(20)) await del(k); }catch(e){} },
+    jobPack: async (json)=>{ try{ const job = JSON.parse(json), c = await curCad(); if(c && c.u8.length < 30e6){ job.drawingName = c.name; job.drawingB64 = b64(c.u8); } return JSON.stringify(job); }catch(e){ return json; } },   // 1.62.0: sao lưu Google Drive
     jobBackup: async (json, opt)=>{
       try{ const auto = !!(opt && opt.auto), d = new Date(), z = n=>String(n).padStart(2, "0"), job = JSON.parse(json);
         let base = `Job_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;

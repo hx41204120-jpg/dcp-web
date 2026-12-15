@@ -200,3 +200,71 @@ function pipeSim(){
     pipeAdd({E: cx - u*Math.sin(az) + (Math.random() - 0.5)*0.002, N: cy + u*Math.cos(az) + (Math.random() - 0.5)*0.002, H: cz + v}); }
   pipeSecNext();
 }
+
+/* ---------- 1.62.0: trang ống trong báo cáo DCP (cùng khung, đầu trang, chân trang, đánh số trang) ----------
+   Trang 1: tổng hợp + mặt bằng (lệch ngang ↔) + mặt đứng (lệch đứng ↕) dọc trục ống, mũi tên phóng đại, số cạnh đầu mũi tên.
+   Trang 2+: bảng kết quả từng mặt cắt. Tiếp theo: bảng điểm đo từng mặt cắt (toạ độ, sai lệch so với vòng khớp, dùng / loại). */
+setTimeout(()=>{ try{ if(PIPE.list.length) pipeSheetMake(); }catch(e){} }, 1500);       // tải sẵn để báo cáo tính được kết quả ống
+function pipeRepOn(){ return REP.pipeRep !== false && PIPE.list.length && !!pipeRes(); }
+function pipeRepRows(){ const R = pipeRes(), L = []; if(!R) return L; R.secs.forEach(s=>s.names.forEach((nm, i)=>L.push({s, nm, p: s.pts[i], use: s.flags[i], res: s.resEall[i]*1000, warn: s.warn[i]}))); return L; }
+const PIPE_PER = 32;
+function pipeReportPageCount(){ if(!pipeRepOn()) return 0; const R = pipeRes(); return 1 + Math.max(1, Math.ceil(R.secs.length / PIPE_PER)) + Math.max(1, Math.ceil(pipeRepRows().length / PIPE_PER)); }
+// một dải (mặt bằng hoặc mặt đứng): ống nằm ngang theo chiều dài, mũi tên lệch vuông góc trục
+function pipeRepStrip(R, key, title, W, H){
+  const secs = R.secs, Lm = Math.max(R.L, 0.01), D = Math.max(...secs.map(x=>x.dnom)), padL = 18, padR = 18, ax = H/2 + 1;
+  const sc = Math.min((W - padL - padR) / Lm, (H*0.42) / D), x0 = padL + ((W - padL - padR) - Lm*sc)/2, X = t=>x0 + t*sc, r = D/2*sc;
+  const mx = Math.max(0.5, ...secs.map(x=>Math.max(Math.abs(x[key]), x.allow || 0))), ka = (H*0.29) / mx;      // đơn vị vẽ / mm – lớn nhất (lệch hoặc dung sai) chạm gần 1/3 dải
+  let g = `<text x="4" y="7" font-size="5" font-weight="bold" fill="#0f4c5c">${title}</text>`;
+  g += `<rect x="${X(0)}" y="${ax - r}" width="${Lm*sc}" height="${2*r}" fill="#f4f7f9" stroke="#6e7378" stroke-width="0.35"/>`;
+  g += `<line x1="${X(0) - 8}" y1="${ax}" x2="${X(Lm) + 8}" y2="${ax}" stroke="#d81b1b" stroke-width="0.3" stroke-dasharray="6 1.5 1 1.5"/>`;
+  g += `<text x="${X(Lm) + 9}" y="${ax + 1.3}" font-size="3.6" fill="#d81b1b">CL</text>`;
+  // đường giới hạn dung sai ±cho phép (cam đứt)
+  const env = sgn=>secs.map((s, i)=>`${i ? "L" : "M"}${X(s.s).toFixed(2)} ${(ax - sgn*s.allow*ka).toFixed(2)}`).join(" ");
+  g += `<path d="${env(1)}" fill="none" stroke="#e8862a" stroke-width="0.35" stroke-dasharray="2 1.2"/><path d="${env(-1)}" fill="none" stroke="#e8862a" stroke-width="0.35" stroke-dasharray="2 1.2"/>`;
+  { const s0 = secs[0]; g += `<text x="${X(s0.s) - 2}" y="${ax - s0.allow*ka + 1}" font-size="3.2" text-anchor="end" fill="#e8862a">+${s0.allow.toFixed(1)}</text><text x="${X(s0.s) - 2}" y="${ax + s0.allow*ka + 1}" font-size="3.2" text-anchor="end" fill="#e8862a">−${s0.allow.toFixed(1)}</text>`; }
+  const yl = ax + Math.max(r, ...secs.map(s=>s.allow*ka)) + 5;      // nhãn mặt cắt nằm dưới ống và đường dung sai
+  secs.forEach(s=>{
+    const x = X(s.s), col = s.ref ? "#1d4ed8" : (Math.abs(s[key]) <= s.allow ? "#1d7f3f" : "#c0261e");
+    g += `<line x1="${x}" y1="${ax - r - 3}" x2="${x}" y2="${yl - 3.5}" stroke="#9aa6b1" stroke-width="0.25" stroke-dasharray="1.2 0.8"/>`;
+    g += `<text x="${x}" y="${yl}" font-size="3.8" text-anchor="middle" font-weight="bold" fill="#33424d">MC ${esc(s.name)}</text><text x="${x}" y="${yl + 4.3}" font-size="3.2" text-anchor="middle" fill="#6b7782">${(s.s*1000).toFixed(0)}</text>`;
+    if(s.ref){ g += `<circle cx="${x}" cy="${ax}" r="1.4" fill="#1d4ed8"/><text x="${x + 2.2}" y="${ax - 2.2}" font-size="3.6" fill="#1d4ed8">mốc</text>`; return; }
+    const v = s[key], L = Math.max(2.5, Math.abs(v)*ka), dir = v >= 0 ? -1 : 1, y1 = ax + dir*L;   // + lên trên (trái tuyến / lên)
+    g += `<line x1="${x}" y1="${ax}" x2="${x}" y2="${y1 - dir*1.8}" stroke="${col}" stroke-width="0.55"/><path d="M${x} ${y1} L${x - 1.1} ${y1 - dir*2.6} L${x + 1.1} ${y1 - dir*2.6} Z" fill="${col}"/>`;
+    g += `<text x="${x + 1.6}" y="${y1 + (dir < 0 ? 1.2 : 2.2)}" font-size="4" font-weight="bold" fill="${col}">${(v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1)}</text>`;
+  });
+  g += `<text x="${W - 4}" y="7" font-size="3.4" text-anchor="end" fill="#6b7782">mũi tên phóng đại · ${key === "dH" ? "+ = lệch phải tuyến (nhìn theo chiều đầu → cuối ống)" : "+ = cao hơn trục"}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}mm;display:block;border:0.3mm solid #8fb3bb;margin-bottom:3mm">${g}</svg>`;
+}
+function pipeReportPages(head, start, total){
+  const R = pipeRes(); if(!R) return ""; const w = pipeW(), f1 = v=>v.toFixed(1), f2 = v=>v.toFixed(2), sg = v=>(v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2);
+  let pg = start, html = "";
+  const kp = (l, v, c, i)=>`<div${c ? ` class="${c}"` : ""}><span>${l}</span><b${String(v).length > 14 ? ' class="sm"' : ""}>${v}</b>${i ? `<i>${i}</i>` : ""}</div>`;
+  const nPts = R.secs.reduce((a, x)=>a + x.nAll, 0), nUse = R.secs.reduce((a, x)=>a + x.nUsed, 0);
+  const kpi = `<div class="kpi" style="margin-bottom:3mm">${kp("Kết luận", R.allok ? "ĐẠT" : "KHÔNG ĐẠT", R.allok ? "ok" : "bad")}${kp("Mặt cắt / điểm", R.secs.length + " / " + nPts, "", nUse + " điểm dùng")}${kp("Chiều dài ống", (R.L*1000).toFixed(0) + " mm")}
+    ${kp("Phương vị trục", R.az.toFixed(4) + "°", "", "độ dốc " + R.slope.toFixed(3) + " %")}${kp("Lệch tâm lớn nhất", f2(R.maxdev) + " mm", R.devAllOk ? "ok" : "bad")}${kp("Ovality lớn nhất", f2(R.ovMax.ovPct) + " %", R.ovAllOk ? "ok" : "bad", "MC " + esc(R.ovMax.name))}
+    ${kp("Trục dựng theo", R.o.axis === "ends" ? "Nối mốc " + esc(R.refNames.join(", ")) : "Khớp nhất mọi tâm", "")}${kp("Dung sai lệch tâm", esc(w && w.tolTxt ? w.tolTxt() : ""), "")}</div>`;
+  const note = `<div style="font-size:8.5pt;color:#33424d;margin:-1mm 0 3mm">Phương pháp nội suy tâm: <b>${esc(w && w.methTxt ? w.methTxt() : "")}</b>${R.o.ovTol > 0 ? ` · dung sai ovality ${R.o.ovTol} %` : ""} · lệch ngang ↔ đo vuông góc trục trên mặt bằng, lệch đứng ↕ đo theo phương thẳng đứng · gốc chiều dài = mặt cắt đầu tiên.</div>`;
+  html += `<section class="page">${head(pg++, total)}<h2>Nội suy tâm ống – tổng hợp, mặt bằng và mặt đứng trục ống</h2>${kpi}${note}
+    ${pipeRepStrip(R, "dH", "MẶT BẰNG – LỆCH NGANG ↔ (mm)", 400, 92)}${pipeRepStrip(R, "dV", "MẶT ĐỨNG – LỆCH ĐỨNG ↕ (mm)", 400, 92)}
+    <div class="legend" style="grid-template-columns:repeat(4,1fr)"><div><i style="background:#1d4ed8"></i>Mặt cắt mốc (dựng trục)</div><div><i style="background:#1d7f3f"></i>Đạt dung sai</div><div><i style="background:#c0261e"></i>Vượt dung sai</div><div><span style="display:inline-block;width:7mm;border-top:0.4mm dashed #e8862a;vertical-align:middle;margin-right:1.5mm"></span>Giới hạn dung sai ±cho phép</div></div><div style="font-size:8pt;color:#6b7782;margin-top:1.5mm">Số dưới mặt cắt: khoảng cách tới đầu ống (mm). Ống vẽ theo tỉ lệ thật; mũi tên lệch và đường dung sai phóng đại cùng một tỉ lệ.</div></section>`;
+  // bảng mặt cắt
+  const th1 = `<tr><th rowspan="2">MC</th><th rowspan="2">Cách đầu<br>ống (mm)</th><th rowspan="2">Điểm<br>dùng/tổng</th><th colspan="4">Đường kính (mm)</th><th colspan="3">Toạ độ tâm (m)</th><th colspan="4">Lệch tâm so với trục (mm)</th><th rowspan="2">Sai số<br>khớp (mm)</th><th rowspan="2">Kết quả</th></tr>
+    <tr><th>Ø TB</th><th>Ø max</th><th>Ø min</th><th>Ovality %</th><th>E</th><th>N</th><th>Z</th><th>Ngang ↔</th><th>Đứng ↕</th><th>Tổng</th><th>Cho phép</th></tr>`;
+  for(let i = 0; i < R.secs.length; i += PIPE_PER){
+    const trs = R.secs.slice(i, i + PIPE_PER).map(s=>`<tr${!s.ok ? ' class="bad"' : ""}><td class="l"><b>${esc(s.name)}</b>${s.ref ? ' <span class="k">· mốc</span>' : ""}</td><td>${(s.s*1000).toFixed(0)}</td><td>${s.nUsed}/${s.nAll}</td>
+      <td>${f1(s.dnom*1000)}</td><td>${f1(s.dmax*1000)}</td><td>${f1(s.dmin*1000)}</td><td${s.ovOk ? "" : ' style="color:#c0261e;font-weight:bold"'}>${f2(s.ovPct)}</td>
+      <td>${s.ctr[0].toFixed(4)}</td><td>${s.ctr[1].toFixed(4)}</td><td>${s.ctr[2].toFixed(4)}</td>
+      <td>${s.ref ? "0 (mốc)" : sg(s.dH)}</td><td>${s.ref ? "0 (mốc)" : sg(s.dV)}</td><td><b>${s.ref ? "—" : f2(s.total)}</b></td><td>${s.ref ? "—" : "±" + f2(s.allow)}</td><td>${f2(s.rms*1000)}</td>
+      <td class="${s.ok ? "ok" : "bad"}">${s.ref ? "Mốc" : s.ok ? "Đạt" : !s.devOk ? "Vượt lệch" : "Vượt ovality"}</td></tr>`).join("");
+    html += `<section class="page">${head(pg++, total)}<h2>Nội suy tâm ống – kết quả từng mặt cắt${R.secs.length > PIPE_PER ? ` (${i/PIPE_PER + 1})` : ""}</h2><table><thead>${th1}</thead><tbody>${trs}</tbody></table>
+      <div style="font-size:8pt;color:#6b7782;margin-top:2mm">Ø max / Ø min / ovality theo elip khớp; sai số khớp = RMS khoảng cách các điểm dùng tới đường khớp; cho phép = dung sai lệch tâm tại vị trí mặt cắt.</div></section>`;
+  }
+  // bảng điểm đo
+  const P = pipeRepRows(), th2 = `<tr><th>MC</th><th>Điểm</th><th>E (m)</th><th>N (m)</th><th>Z (m)</th><th>Sai lệch so với đường khớp (mm)</th><th>Trạng thái</th></tr>`;
+  for(let i = 0; i < Math.max(1, P.length); i += PIPE_PER){
+    const trs = P.slice(i, i + PIPE_PER).map(o=>`<tr${!o.use ? ' class="bad"' : ""}><td class="l">${esc(o.s.name)}</td><td class="l">${esc(o.nm)}</td><td>${o.p[0].toFixed(4)}</td><td>${o.p[1].toFixed(4)}</td><td>${o.p[2].toFixed(4)}</td><td>${(o.res >= 0 ? "+" : "−") + Math.abs(o.res).toFixed(2)}</td>
+      <td class="l">${!o.use ? "Loại (sai số thô)" : o.warn ? "Dùng · cần xem lại" : "Dùng"}</td></tr>`).join("");
+    html += `<section class="page">${head(pg++, total)}<h2>Nội suy tâm ống – điểm đo từng mặt cắt${P.length > PIPE_PER ? ` (${i/PIPE_PER + 1})` : ""}</h2><table><thead>${th2}</thead><tbody>${trs}</tbody></table></section>`;
+  }
+  return html;
+}
