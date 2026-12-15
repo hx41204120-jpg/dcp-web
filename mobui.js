@@ -50,7 +50,9 @@ function mmPage(title, sub, itemsFn){
     html: ()=>{ const L = mmSorted(title, itemsFn());
       if(MM_ARR !== title) return mmGrid(L) + `<button type="button" class="mtile msort" data-k="_sort">${MM_SORT_IC}<span>Sắp xếp</span></button>`;
       L.forEach(([k, , , fn])=>MM_ACT[k] = fn);
-      return `<p class="mmhint">Bấm ◀ ▶ để dời ô · xong bấm ✓ Xong</p>` + L.map(([k, ic, lab], i)=>`<div class="mtile marr" data-k="_noop">${ICONS[ic] || ""}<span>${esc(lab)}</span><span class="mvb"><button type="button" data-k="_mv:${i}:-1"${i ? "" : " disabled"} aria-label="Dời lên trước">◀</button><button type="button" data-k="_mv:${i}:1"${i < L.length - 1 ? "" : " disabled"} aria-label="Dời ra sau">▶</button></span></div>`).join(""); },
+      // 1.62.4: kéo thả như màn hình điện thoại – giữ ô và kéo tới chỗ mới (vẫn còn ◀ ▶ nhỏ cho ai khó kéo)
+      return `<p class="mmhint">Giữ và kéo ô tới vị trí mới · xong bấm ✓ Xong</p>` + L.map(([k, ic, lab], i)=>`<div class="mtile marr" data-k="_noop" data-ak="${esc(k)}">${ICONS[ic] || ""}<span>${esc(lab)}</span><span class="mvb"><button type="button" data-k="_mv:${i}:-1"${i ? "" : " disabled"} aria-label="Dời lên trước">◀</button><button type="button" data-k="_mv:${i}:1"${i < L.length - 1 ? "" : " disabled"} aria-label="Dời ra sau">▶</button></span></div>`).join(""); },
+    onShow: ()=>mmDragInit(title),
     act: k=>{
       if(k === "_sort"){ MM_ARR = title; lpRender(); return; }
       if(k === "_done"){ MM_ARR = null; lpRender(); toast("Đã lưu thứ tự " + title, 1400); return; }
@@ -62,6 +64,43 @@ function mmPage(title, sub, itemsFn){
       const f = MM_ACT[k]; if(f) f(); } };
   Object.defineProperty(p, "btm", { get: ()=>MM_ARR === title ? [["_done", "✓ Xong", true], ["_def", "Mặc định"]] : null });
   return p;
+}
+/* 1.62.4: kéo thả ô menu (chế độ Sắp xếp) + giữ lâu một ô ở menu thường để vào Sắp xếp (như điện thoại) */
+let MM_LP_EAT = 0;
+function mmDragInit(title){
+  const B = $("lpBody"); if(!B) return;
+  if(MM_ARR !== title){       // menu thường: giữ lâu 0,55 s vào chế độ sắp xếp
+    B.querySelectorAll(".mtile[data-k]:not(.msort)").forEach(t=>{ let tm = null, x0 = 0, y0 = 0;
+      t.addEventListener("pointerdown", e=>{ x0 = e.clientX; y0 = e.clientY; clearTimeout(tm);
+        tm = setTimeout(()=>{ MM_LP_EAT = Date.now(); try{ navigator.vibrate && navigator.vibrate(30); }catch(_){ } MM_ARR = title; lpRender(); }, 550); });
+      const cancel = ()=>clearTimeout(tm);
+      t.addEventListener("pointermove", e=>{ if(Math.hypot(e.clientX - x0, e.clientY - y0) > 10) cancel(); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(ev=>t.addEventListener(ev, cancel));
+      t.addEventListener("contextmenu", e=>e.preventDefault()); });
+    return; }
+  let drag = null;
+  const save = ()=>{ const o = mmOrdGet(); o[title] = Array.from(B.querySelectorAll(".mtile.marr[data-ak]")).map(t=>t.dataset.ak); mmOrdSet(o); };
+  B.querySelectorAll(".mtile.marr[data-ak]").forEach(t=>{
+    t.addEventListener("pointerdown", e=>{ if(e.target.closest(".mvb") || (e.button != null && e.button > 0)) return;
+      drag = {t, id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false}; });
+  });
+  const mv = e=>{ if(!drag || e.pointerId !== drag.id) return;
+    if(!drag.on){ if(Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+      const r = drag.t.getBoundingClientRect(), g = drag.t.cloneNode(true); g.classList.add("mmghost"); g.classList.remove("marr"); g.removeAttribute("data-ak"); g.removeAttribute("data-k"); g.style.width = r.width + "px"; g.style.height = r.height + "px";
+      B.appendChild(g); /* trong lpBody để giữ kiểu ô */ drag.g = g; drag.dx = drag.x0 - r.left; drag.dy = drag.y0 - r.top; drag.t.classList.add("mmhole"); drag.on = true;
+      try{ drag.t.setPointerCapture && drag.t.setPointerCapture(e.pointerId); }catch(_){ } try{ navigator.vibrate && navigator.vibrate(20); }catch(_){ } }
+    e.preventDefault();
+    drag.g.style.transform = `translate(${e.clientX - drag.dx}px,${e.clientY - drag.dy}px) scale(1.06)`;
+    // ô dưới ngón tay → đổi chỗ ngay (các ô khác tự dồn)
+    drag.g.style.display = "none"; const el = document.elementFromPoint(e.clientX, e.clientY); drag.g.style.display = "";
+    const o = el && el.closest && el.closest(".mtile.marr[data-ak]");
+    if(o && o !== drag.t){ const T = Array.from(B.querySelectorAll(".mtile.marr[data-ak]")), a = T.indexOf(drag.t), b = T.indexOf(o);
+      if(a < b) o.after(drag.t); else o.before(drag.t); }
+    // cuộn khi kéo sát mép trên / dưới
+    const br = B.getBoundingClientRect(); if(e.clientY < br.top + 40) B.scrollTop -= 12; else if(e.clientY > br.bottom - 40) B.scrollTop += 12; };
+  const up = e=>{ if(!drag || e.pointerId !== drag.id) return; const d = drag; drag = null;
+    if(d.on){ d.g.remove(); d.t.classList.remove("mmhole"); save(); MM_LP_EAT = Date.now(); lpRender(); } };
+  B.onpointermove = mv; B.onpointerup = up; B.onpointercancel = up;
 }
 const mmGo = fn=>()=>{ lpClose(); setTimeout(fn, 0); };          // đóng menu rồi chạy (về màn hình đo)
 const mmKeep = fn=>()=>fn();                                       // giữ menu bên dưới (bảng mở đè lên, đóng là quay lại menu)
@@ -369,7 +408,7 @@ function shotAlert(dv){
 function mobUiInit(){
   if(!$("lp")) return;
   $("lpBack").onclick = lpBack;
-  $("lpBody").addEventListener("click", e=>{ const r = e.target.closest("[data-k]"); if(!r || r.classList.contains("nobtn") || !LP.cur) return; if(r.closest(".plt") || r.closest(".plflt")) return; LP.cur.act && LP.cur.act(r.dataset.k, r); });
+  $("lpBody").addEventListener("click", e=>{ if(Date.now() - MM_LP_EAT < 400){ e.stopPropagation(); return; } const r = e.target.closest("[data-k]"); if(!r || r.classList.contains("nobtn") || !LP.cur) return; if(r.closest(".plt") || r.closest(".plflt")) return; LP.cur.act && LP.cur.act(r.dataset.k, r); });
   $("lpBtm").addEventListener("click", e=>{ const r = e.target.closest("[data-k]"); if(r && LP.cur && LP.cur.act) LP.cur.act(r.dataset.k, r); });
   // điện thoại: nút Trang chủ / ☰ → menu chính dạng lưới
   const ho = homeOpen;

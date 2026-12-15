@@ -635,7 +635,11 @@ body.mob-ui .pvmstat b{color:var(--accent);white-space:nowrap}
 #lp{z-index:48}#lp[hidden]{display:none!important}
 .lpgrid .mmhint{grid-column:1/-1;margin:0;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--accent) 14%,transparent);font-size:13px;text-align:center}
 .lpgrid .mtile.marr{outline:2px dashed var(--accent);outline-offset:-3px;cursor:default}
-.lpgrid .mvb{display:flex;gap:8px;margin-top:4px}.lpgrid .mvb button{width:38px;height:30px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--accent);font-size:15px;font-weight:700}.lpgrid .mvb button:disabled{opacity:.3}
+.lpgrid .mtile.marr{touch-action:none;user-select:none;-webkit-user-select:none;animation:mmjig .28s ease-in-out infinite alternate}.lpgrid .mtile.marr:nth-child(2n){animation-delay:-.14s}
+@keyframes mmjig{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}@media (prefers-reduced-motion:reduce){.lpgrid .mtile.marr{animation:none}}
+.lpgrid .mtile.mmhole{opacity:.25;animation:none}.lpgrid .mtile.mmghost,.mmghost{position:fixed;left:0;top:0;z-index:100002;animation:none;pointer-events:none;margin:0;box-shadow:0 14px 34px rgba(0,0,0,.35);opacity:.95;outline:2px solid var(--accent);border-radius:14px}
+.lpgrid .mtile[data-k]:not(.marr){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.lpgrid .mvb{display:flex;gap:8px;margin-top:4px}.lpgrid .mvb button{width:34px;height:26px;opacity:.75;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--accent);font-size:15px;font-weight:700}.lpgrid .mvb button:disabled{opacity:.3}
 .lpgrid .mtile.msort{opacity:.85}
 .lpgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start;padding:10px!important;background:var(--bg)}
 .mtile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:118px;padding:8px 4px!important;background:var(--panel)!important;border:0!important;border-radius:10px!important;box-shadow:0 1px 3px rgba(0,0,0,.18);color:var(--fg)!important;font:600 14px var(--sans);text-align:center;line-height:1.2}
