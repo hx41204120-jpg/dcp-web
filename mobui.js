@@ -123,26 +123,24 @@ function mmCal(){ return mmPage("Chọn chế độ", "Reference Line · 4 Point
   ["ref", "refline", "Reference Line", mmGo(()=>$("btnCal2").click())], ["c4", "cal4", "4 Point", mmGo(()=>$("btnCal4").click())],
   ["res", "resect", "Giao hội nghịch", mmGo(()=>$("btnResPanel").click())], ["st", "station", "Trạm máy", mmKeep(()=>fpStation())],
   ["ctr", "ctr", "Nội suy tâm", mmKeep(()=>ctrPage()), false, CTR.on ? "●" : ""], ["pipe", "pipeAx", "Nội suy tâm ống", mmGo(()=>pipeOpen()), false, PIPE.list.length ? String(PIPE.list.length) : ""],
-  ["mem", "member", "Cấu kiện hộp", mmGo(()=>$("btnMemPanel").click())], ["prism", "prism", "Gương & offset", mmGo(()=>$("btnMemPanel").click())]]); }
+  ["mem", "member", "Gương, offset & cấu kiện", mmGo(()=>$("btnMemPanel").click())]]); }
 function mmDwg(){ return mmPage("Bản vẽ & dữ liệu", DWG.loaded ? DWG.name : "chưa mở bản vẽ", ()=>[
   ["dwg", "dwg", "Mở DXF / DWG", mmGo(()=>$("btnDwgOpen").click())], ["grid", "grid", "Khung lưới trục", mmKeep(()=>fpGrid())],
   ["pdraw", "pdraw", "Vẽ ống", mmGo(()=>plNew("pipe"))], ["pfree", "pfree", "Bắn ống không vẽ", mmGo(()=>ppStart("free", "top"))], ["colv", "colv", "Độ thẳng cột", mmKeep(()=>colStart())], ["ptrap", "ptrap", "Vẽ hình thang", mmGo(()=>plNew("trap"))], ["pdel", "pdel", "Chọn đối tượng", mmGo(()=>pickDelete())], ["ctool", "ctool", "Công cụ vẽ", mmGo(()=>ctOpen())], ["mlin", "mlin", "Đo thẳng", mmGo(()=>meNew("lin"))], ["mali", "mali", "Đo xiên", mmGo(()=>meNew("ali"))], ["dpt", "dpt", "Điểm thiết kế", mmKeep(()=>dpPage()), false, DPT.list.length ? String(DPT.list.length) : ""],
-  ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())], ["gsi", "gsi", "Nhập dữ liệu", mmGo(()=>gsiImportOpen())], ["doff", "doff", "Offset điểm", mmKeep(()=>doffDlg()), false, pts.some(p=>p.doff) ? String(pts.filter(p=>p.doff).length) : ""], ["rxf", "rxf", "Nhận file từ máy", mmKeep(()=>rxfPage()), false, rxfList().length ? String(rxfList().length) : ""],
+  ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())], ["gsi", "gsi", "Nhập dữ liệu", mmGo(()=>gsiImportOpen())], ["doff", "doff", "Dời điểm đo (offset)", mmKeep(()=>doffDlg()), false, pts.some(p=>p.doff) ? String(pts.filter(p=>p.doff).length) : ""], ["rxf", "rxf", "Nhận file từ máy", mmKeep(()=>rxfPage()), false, rxfList().length ? String(rxfList().length) : ""],
   ["photo", "photo", "Dữ liệu ảnh", mmKeep(()=>photoPanel())]]); }
 function mmRes(){ return mmPage("Kết quả", "độ lệch, độ thẳng, kích thước", ()=>[
   ["plan", "plan", "Mặt bằng sai số", mmGo(()=>planFull(true)), true], ["v3", "frame", "Xem 3D", mmGo(()=>{ if(typeof v3Toggle === "function") v3Toggle(true); })],
-  ["data", "data", "Số liệu điểm đo", mmKeep(()=>fsvOpen("data"))], ["coords", "coords", "Toạ độ trước / sau", mmKeep(()=>fsvOpen("coords"))],
   ["str", "straight", "Độ thẳng trục", mmKeep(()=>fsvOpen("straight"))], ["diag", "diag", "Đường chéo", mmKeep(diagPage)],
   ["lab", "devShow", "Chỉnh nhãn độ lệch", mmGo(()=>labEdit(true))], ["last", "lastCard", "Điểm mới nhất", mmGo(()=>mobLastOpen())]]); }
 // 1.60.0: Tỉ lệ (đơn vị) bản vẽ – chuyển từ Cài đặt hiển thị sang Cài đặt
 function dwgUnitPick(){ const sel = $("dwgUnit"); sel.value = dwgUnitVal(); mpick({title: "Tỉ lệ bản vẽ" + (DWG.loaded ? " – " + DWG.name : ""), value: sel.value, items: [...sel.options].map(o=>({val: o.value, label: o.textContent})), onPick: v=>{ sel.value = v; sel.dispatchEvent(new Event("change")); lpRefresh(); }}); }
 function mmSet(){ return mmPage("Cài đặt", "", ()=>[
   ["map", "devShow", "Cài đặt hiển thị", mmKeep(mapSetPage)], ["unit", "dwgscale", "Tỉ lệ bản vẽ", mmKeep(dwgUnitPick), false, DWG.loaded ? (({"0.001": "mm", "0.01": "cm", "1": "m"})[dwgUnitVal()] || (DWG.unitName || "tự")) : ""], ["meas", "meas", "Cài đặt đo", mmKeep(measSetPage)],
-  ["tol", "tol", "Dung sai & độ thẳng", mmKeep(()=>fpTol())], ["cloud", "cloud", "Sao lưu Google Drive", mmKeep(()=>cloudPage()), false, typeof CLOUD !== "undefined" && CLOUD.url ? (CLOUD.on ? "tự động" : "tắt") : ""], ["theme", "theme", "Sáng / Ngoài trời / Tối", mmKeep(themePick)],
-  ["outk", "outk", "Nét & chữ ngoài trời", mmKeep(()=>fpOutdoor())], ["snap", "snap", "Bắt điểm & kính lúp", mmKeep(()=>fpSnap())],
-  ["qr", "phone", "Điện thoại (QR)", mmKeep(()=>fpQr())], ["feat", "feat", "Bật / tắt tính năng", mmKeep(()=>featPanel())],
-  ["ui", "phone", "Giao diện điện thoại / máy tính", mmKeep(()=>uiPick())],
-  ["guide", "guide", "Hướng dẫn sử dụng", mmKeep(()=>guideView())]]); }
+  ["tol", "tol", "Dung sai & độ thẳng", mmKeep(()=>fpTol())],
+  ["snap", "snap", "Bắt điểm & kính lúp", mmKeep(()=>fpSnap())],
+  ["qr", "qrphone", "Điện thoại (QR)", mmKeep(()=>fpQr())], ["feat", "feat", "Bật / tắt tính năng", mmKeep(()=>featPanel())],
+  ["ui", "phone", "Giao diện điện thoại / máy tính", mmKeep(()=>uiPick())]]); }
 function mmOpen(){ lpClose(); lpOpen(mmMain()); }
 
 /* ---------- Cài đặt hiển thị (trước: Cài đặt bản đồ) ---------- */
@@ -186,10 +184,8 @@ function mapSetPage(){
         lpRow("diag", "Đường chéo", LP_V(DEVSET.diagOn === false ? "Tắt" : (DEVSET.diagMode || "k") === "k" ? "4 mốc K" : DEVSET.diagMode === "grid" ? "4 góc lưới" : "chỉ tuỳ chọn"), (DEVSET.diagX || []).length ? `+ ${(DEVSET.diagX || []).length} đường chéo tuỳ chọn` : "thêm đường chéo 2 điểm bất kỳ"),
         lpRow("tol:str", "Độ thẳng trục", LP_CB(tolGet("str"))),
         lpRow("tol:cloud", "Mây bao số vượt", LP_CB(tolGet("cloud"))),
-        lpRow("tolp", "Dung sai & độ thẳng", LP_CH),
         lpRow("devp", "Kiểu & cỡ mũi tên, chữ số", LP_CH)])
       + lpGrp("Thao tác", [
-        lpRow("snap", "Bắt điểm & kính lúp", LP_CH),
         lpRow("v3", "Xem 3D", LP_CH, "xoay, phóng đại ΔZ")]);
   }, act: k=>{
     if(k.startsWith("tol:")){ const t = k.slice(4); tolSet(t, !tolGet(t)); lpRefresh(); return; }

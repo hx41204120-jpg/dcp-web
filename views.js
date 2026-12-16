@@ -47,6 +47,8 @@ const ICONS = {
   // 1.62.6: Quản lý dự án – Tạo job mới (tờ giấy + dấu cộng), Job đã lưu (chồng thư mục)
   jobnew: IC(`<path d="M24 14h30l14 14v50H24z" fill="#fff" stroke="${VK}" stroke-width="3" stroke-linejoin="round"/><path d="M54 14v14h14" fill="${F}" stroke="${VK}" stroke-width="3" stroke-linejoin="round"/><path d="M33 40h20M33 49h14" stroke="${G}" stroke-width="3" stroke-linecap="round"/><circle cx="64" cy="66" r="15" fill="${O}"/><path d="M64 58v16M56 66h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`),
   jobs: IC(`<path d="M18 30h18l6 6h32v8H18z" fill="${F}" stroke="${VK}" stroke-width="3" stroke-linejoin="round"/><path d="M14 40h20l6 6h38v32H14z" fill="#fff" stroke="${VK}" stroke-width="3" stroke-linejoin="round"/><path d="M14 52h64v26H14z" fill="${O}" opacity=".9"/><path d="M28 64h36" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`),
+  // 1.62.7: Điện thoại (QR) – mã QR + điện thoại (khác biểu tượng "Giao diện điện thoại / máy tính")
+  qrphone: IC(`<rect x="30" y="10" width="34" height="62" rx="6" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M42 64h10" stroke="${VK}" stroke-width="3" stroke-linecap="round"/><g fill="${VK}"><rect x="36" y="18" width="9" height="9"/><rect x="49" y="18" width="9" height="9"/><rect x="36" y="31" width="9" height="9"/></g><g fill="${O}"><rect x="49" y="31" width="4" height="4"/><rect x="54" y="36" width="4" height="4"/><rect x="36" y="44" width="4" height="4"/><rect x="44" y="44" width="4" height="4"/><rect x="52" y="44" width="6" height="6"/></g><circle cx="70" cy="66" r="12" fill="${O}"/><path d="M64 66h12M70 60v12" stroke="#fff" stroke-width="0"/><path d="M65 61a7 7 0 0 1 10 0M67 64a4 4 0 0 1 6 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="70" cy="68" r="2" fill="#fff"/>`),
   cloud: IC(`<path d="M24 66h40a14 14 0 0 0 2-27.9A20 20 0 0 0 27 34a16 16 0 0 0-3 32z" fill="#fff" stroke="${VK}" stroke-width="3" stroke-linejoin="round"/><path d="M46 60V42m-8 8l8-8 8 8" fill="none" stroke="${O}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`),
   dwgscale: IC(`<path d="M14 14h48l16 16v48H14z" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M62 14v16h16" stroke="${VK}" stroke-width="3"/><path d="M26 34h20M26 44h30" stroke="${G}" stroke-width="3"/><rect x="20" y="56" width="52" height="14" rx="2" fill="${O}" stroke="${VK}" stroke-width="2.5"/><path d="M28 56v6M36 56v4M44 56v6M52 56v4M60 56v6" stroke="${VK}" stroke-width="2"/>`),
   // 1.60.0: Công cụ vẽ – thước eke + bút chì
@@ -112,11 +114,11 @@ const HOME_TABS = [
     ["jobNew","Job mới", click("railJob")], ["jobOpen","Mở job", click("railJobOpen")],
     H_("Từ máy toàn đạc"),
     ["meas","Đo & Ghi (F9)", ()=>fpMeasure()], ["station","Trạm máy", ()=>fpStation()],
-    ["prism","Gương & offset", click("btnMemPanel")], ["phone","Điện thoại (QR)", ()=>fpQr()],
+    ["prism","Gương & offset", click("btnMemPanel")], ["qrphone","Điện thoại (QR)", ()=>fpQr()],
     H_("Màn hình đo"),
     ["lastCard","Điểm mới nhất", ()=>mobLastOpen(), false, "phone"], ["chipsBar","Hàng thông tin trên", ()=>mobToggle("chipsOff"), false, "phone"], ["shotBar","Thanh bắn điểm", ()=>mobToggle("barOff"), false, "phone"],
     H_("Từ file & bản vẽ"),
-    ["dwg","Bản vẽ DXF / DWG", click("btnDwgOpen")], ["gsi","Nhập dữ liệu", ()=>gsiImportOpen()], ["rxf","Nhận file từ máy", ()=>rxfPage()], ["doff","Offset điểm", ()=>doffDlg()],
+    ["dwg","Bản vẽ DXF / DWG", click("btnDwgOpen")], ["gsi","Nhập dữ liệu", ()=>gsiImportOpen()], ["rxf","Nhận file từ máy", ()=>rxfPage()], ["doff","Dời điểm đo (offset)", ()=>doffDlg()],
     ["grid","Khung lưới trục", ()=>fpGrid()], ["pfree","Bắn ống không vẽ", ()=>ppStart("free","top")], ["colv","Độ thẳng cột", ()=>colStart()], ["pdraw","Vẽ ống", ()=>plNew("pipe")], ["ptrap","Vẽ hình thang", ()=>plNew("trap")], ["pdel","Chọn đối tượng", ()=>pickDelete()], ["ctool","Công cụ vẽ", ()=>ctOpen()], ["dpt","Điểm thiết kế", ()=>dpPage()], ["mlin","Đo thẳng", ()=>meNew("lin")], ["mali","Đo xiên", ()=>meNew("ali")], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
   {id:"cal", name:"② Chọn chế độ", icon:"refline", tiles:[
     ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["ctr","Nội suy tâm", ()=>ctrPage()], ["pipeAx","Nội suy tâm ống", ()=>pipeOpen()], ["resect","Giao hội nghịch", click("btnResPanel")],
@@ -136,7 +138,7 @@ const HOME_TABS = [
   {id:"set", name:"⑤ Cài đặt", icon:"menu", tiles:[
     ["tol","Dung sai & độ thẳng", ()=>fpTol()], ["devShow","Hiển thị độ lệch", ()=>fpDev()], ["theme","Sáng / Ngoài trời / Tối", click("railTheme")], ["phone","Giao diện điện thoại / máy tính", ()=>uiPick()], ["outk","Độ dày nét & cỡ chữ ngoài trời", ()=>fpOutdoor()],
     ["names","Ẩn / hiện tên điểm", click("railNames")], ["sound","Âm báo bật / tắt", "sound"], ["snap","Bắt điểm & kính lúp", ()=>fpSnap()], ["feat","Bật / tắt tính năng", ()=>featPanel()], ["tiles","Tuỳ chỉnh Trang chủ", ()=>tilePanel()], ["menu","Tuỳ chỉnh đầy đủ", ()=>openMenu()],
-    ["cloud","Sao lưu Google Drive", ()=>cloudPage()], ["sim","Giả lập bắn", click("btnSimPanel")],
+    ["sim","Giả lập bắn", click("btnSimPanel")],
     ["guide","Hướng dẫn sử dụng", ()=>guideView()]]},
 ];
 /* Ngoài trời: chỉnh độ dày nét và cỡ chữ trên màn hình đo (lưu lại, chỉ áp dụng ở giao diện Ngoài trời) */

@@ -199,7 +199,6 @@ function pvmStat(){
 function exportMenu(){
   const I = k=>(typeof ICONS !== "undefined" && ICONS[k]) || "";
   mpick({menu:true, title:"Vui lòng chọn file để Xuất", items:[
-    {val:"pdf",  ic:I("pdf"),    label:"Báo cáo PDF", sub:"mặt bằng độ lệch + bảng toạ độ"},
     {val:"dxf",  ic:I("csv"),    label:"DXF hoàn công", sub:"mở bằng AutoCAD"},
     {val:"xlsx", ic:I("xlsx"),   label:"Excel (.xlsx)"},
     {val:"csv",  ic:I("csv"),    label:"CSV toạ độ"},

@@ -12,7 +12,8 @@ async function jobListPanel(){
   const top = `<div class="jl"><div class="jlbar"><input id="jlQ" type="search" placeholder="Tìm theo dự án, hạng mục, bản vẽ, ngày…" autocomplete="off">
       <label class="chk"><input type="checkbox" id="jlAuto"> Hiện bản tự động</label><button id="jlOther">Mở file khác…</button></div>
     <div id="jlList" class="jllist"><p class="fpnote">Đang đọc danh sách job…</p></div>
-    <h4 class="jlh">Bản sao lưu trên Google Drive</h4><div id="jlCloud" class="jllist"><p class="fpnote">Đang đọc Google Drive…</p></div></div>`;
+    <h4 class="jlh">Bản sao lưu trên Google Drive</h4><div id="jlCloud" class="jllist"><p class="fpnote">Đang đọc Google Drive…</p></div>
+    <div class="gsiact"><button id="jlClNow">Sao lưu job hiện tại ngay</button><button id="jlClSet">Cài đặt sao lưu Google Drive</button></div></div>`;
   fpanOpen("Mở job", "jobOpen", [], {cls:"jl", top});
   const list = await bridge.jobList().catch(()=>[]);
   const fmtT = t=>{ const d = new Date(t); return isNaN(d) ? t : d.toLocaleString("vi-VN", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"}); };
@@ -45,6 +46,8 @@ async function jobListPanel(){
       if(!b.dataset.arm){ E.querySelectorAll(".jlrow").forEach(x=>{ delete x.dataset.arm; x.classList.remove("arm"); }); b.dataset.arm = "1"; b.classList.add("arm"); toast(`Bấm lần nữa để mở bản sao lưu "${cloudFmt(it).nm}"`); return; }
       fpanClose(true); await cloudOpen(it); }); };
   $("jlQ").addEventListener("input", renderCl);
+  $("jlClSet").onclick = ()=>{ fpanClose(true); cloudPage(); };
+  $("jlClNow").onclick = async ()=>{ if(await cloudUpload(true)){ CLOUD_V = null; $("jlCloud").innerHTML = `<p class="fpnote">Đang đọc Google Drive…</p>`; cl = await cloudList(); renderCl(); } };
   if(typeof cloudList === "function"){ cl = await cloudList(); renderCl(); }
 }
 
