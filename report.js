@@ -368,26 +368,28 @@ function buildReportHTML1(){
   for(let i = 0; i < NR || !PG.length; ){ let e = Math.min(NR, i + (PG.length ? perPage : firstN));
     while(e < NR && e - 1 > i && rowArr[e-1].startsWith('<tr class="grp"')) e--;
     PG.push([i, e]); if(e >= NR) break; i = e; }
-  if(!TAB) PG.length = 0;                     // tắt trang bảng kết quả: chỉ còn mặt bằng (+ các trang ống / cột / ảnh nếu có)
+  const NOPL = !rows.length && !DWG.loaded;   // 1.64.3: job chỉ có ống / ảnh (không điểm, không bản vẽ) → bỏ trang mặt bằng trống + bảng trống
+  if(!TAB || NOPL) PG.length = 0;                     // tắt trang bảng kết quả: chỉ còn mặt bằng (+ các trang ống / cột / ảnh nếu có)
   const tPages = PG.length, pgStart = i=>PG[i][0], pgEnd = i=>PG[i][1];
   const lastN = tPages ? NR - pgStart(tPages-1) : 0, strOwn = !!strT && tPages && lastN > (tPages === 1 ? 8 : 16);
   const phN = typeof photoReportPageCount === "function" ? photoReportPageCount() : 0;
   const ppN = typeof ppReportPageCount === "function" ? ppReportPageCount() : 0;      // trang độ thẳng ống ĐỈNH / HÔNG
   const cvN = typeof colReportPageCount === "function" ? colReportPageCount() : 0;     // trang độ thẳng cột
   const piN = typeof pipeReportPageCount === "function" && REP_FLI == null ? pipeReportPageCount() : 0;     // 1.62.0: trang nội suy tâm ống
-  const total = 1 + tPages + (strOwn ? 1 : 0) + ppN + cvN + piN + phN;
+  const P1 = NOPL && (ppN + cvN + piN + phN) > 0 ? 0 : 1;      // có trang mặt bằng (trang 1) không
+  const total = P1 + tPages + (strOwn ? 1 : 0) + ppN + cvN + piN + phN;
   let tablePages = "";
   const footBox = "";      // 1.38.0: bỏ ô tổng hợp thống kê (tổng điểm, đạt, vượt…) ở trang bảng
   for(let i=0;i<tPages;i++){
-    tablePages += `<section class="page">${head(i+2,total)}${i === 0 ? footBox : ""}<h2>Bảng toạ độ và độ lệch</h2>
+    tablePages += `<section class="page">${head(i+1+P1,total)}${i === 0 ? footBox : ""}<h2>Bảng toạ độ và độ lệch</h2>
       <table><thead>${thead}</thead><tbody>${rowArr.slice(pgStart(i), pgEnd(i)).join("") || `<tr><td colspan="${nCols}" class="l">${REP.onlyBadRows ? "Không có điểm vượt dung sai." : "—"}</td></tr>`}</tbody></table>
       ${i===tPages-1 && !strOwn ? strT + sign() : ""}</section>`;
   }
-  if(strOwn) tablePages += `<section class="page">${head(tPages+2,total)}${strT}${sign()}</section>`;
-  if(ppN) tablePages += ppReportPages(head, 2 + tPages + (strOwn ? 1 : 0), total);
-  if(cvN) tablePages += colReportPages(head, 2 + tPages + (strOwn ? 1 : 0) + ppN, total);
-  if(piN) tablePages += pipeReportPages(head, 2 + tPages + (strOwn ? 1 : 0) + ppN + cvN, total);
-  if(phN) tablePages += photoReportPages(head, 2 + tPages + (strOwn ? 1 : 0) + ppN + cvN + piN, total);
+  if(strOwn) tablePages += `<section class="page">${head(tPages+1+P1,total)}${strT}${sign()}</section>`;
+  if(ppN) tablePages += ppReportPages(head, 1 + P1 + tPages + (strOwn ? 1 : 0), total);
+  if(cvN) tablePages += colReportPages(head, 1 + P1 + tPages + (strOwn ? 1 : 0) + ppN, total);
+  if(piN) tablePages += pipeReportPages(head, 1 + P1 + tPages + (strOwn ? 1 : 0) + ppN + cvN, total);
+  if(phN) tablePages += photoReportPages(head, 1 + P1 + tPages + (strOwn ? 1 : 0) + ppN + cvN + piN, total);
   function sign(){ if(REP.page1 === "ptsc") return "";          // dùng form PTSC: ô ký đã có ở trang 1
     return `<div class="sign"><div><span>Người đo</span><b>${esc(REP.user||"")}</b></div><div><span>Người kiểm tra</span><b>${esc(REP.check||"")}</b></div></div>`; }
   const sum = hasDev
@@ -448,7 +450,7 @@ tr.grp td{background:#eef2f5;color:#0f3f6e;font-weight:bold;text-align:left;font
 .fside .lg div{display:flex;align-items:center;gap:1.5mm;margin:0.3mm 0;line-height:1.15}.fside .lg svg{flex:0 0 9mm}
 ${typeof PHOTO_REPORT_CSS !== "undefined" ? PHOTO_REPORT_CSS : ""}
 </style></head><body>
-${FORM1 ? formPage1(plot, rows.filter(x=>x.dv && !x.dv.ok).length + repStrBad(), total, "", SIDE_W) : `<section class="page">${head(1,total)}
+${!P1 ? "" : FORM1 ? formPage1(plot, rows.filter(x=>x.dv && !x.dv.ok).length + repStrBad(), total, "", SIDE_W) : `<section class="page">${head(1,total)}
   <div class="plot">${plot.svg}</div>
   <div class="scale">Tỉ lệ 1:${plot.scale} (khổ A3)</div>
 </section>`}
