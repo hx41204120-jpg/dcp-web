@@ -1583,3 +1583,22 @@ function calPartClear(){
 }
 // nhãn phần trong cột "So với" (chỉ khi job có từ 2 phần)
 function devPartTag(p){ const k = p.pT ? +p.part || 0 : (+CAL.part > 1 ? +CAL.part : 0); return k ? ` · phần ${k}` : ""; }
+
+// 1.64.1: màu theo PHẦN trên màn hình đo – 2 phần liền kề luôn khác màu (xanh dương · cam · xanh lá · tím, lặp lại)
+const PART_COLS = ["#2563eb", "#ea580c", "#16a34a", "#9333ea", "#0891b2", "#db2777"];
+function ptPart(p){ return p.pT ? (+p.part || 1) : (+CAL.part || 1); }
+function partsOn(){ return +CAL.part > 1 || pts.some(p=>p.pT); }
+function partCol(k){ return PART_COLS[((+k || 1) - 1) % PART_COLS.length]; }
+// khung nét đứt bao các điểm của từng phần + nhãn "Phần k" (vẽ dưới điểm và mũi tên)
+function partsDraw2D(){
+  if(!partsOn()) return; const B = {};
+  pts.forEach(p=>{ const q = disp(p), [x, y] = toPx(q.x, q.y); if(!isFinite(x) || !isFinite(y)) return; const k = ptPart(p);
+    const b = B[k] = B[k] || {x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, n: 0}; b.x0 = Math.min(b.x0, x); b.y0 = Math.min(b.y0, y); b.x1 = Math.max(b.x1, x); b.y1 = Math.max(b.y1, y); b.n++; });
+  ctx.save(); ctx.setLineDash([7, 5]); ctx.lineWidth = 1.6; ctx.font = "bold 12px " + css("--sans");
+  Object.keys(B).sort((a, b)=>a - b).forEach(k=>{ const b = B[k], c = partCol(k), pd = 22;
+    ctx.strokeStyle = c; ctx.fillStyle = c + "12"; const x = b.x0 - pd, y = b.y0 - pd, w = b.x1 - b.x0 + 2*pd, h = b.y1 - b.y0 + 2*pd;
+    ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
+    const t = `Phần ${k} · ${b.n} điểm`, tw = ctx.measureText(t).width + 10; ctx.setLineDash([]); ctx.fillStyle = c; ctx.fillRect(x, y - 17, tw, 17);
+    ctx.fillStyle = "#fff"; ctx.fillText(t, x + 5, y - 4); ctx.setLineDash([7, 5]); });
+  ctx.restore();
+}
