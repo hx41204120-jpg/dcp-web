@@ -306,15 +306,17 @@ function devGeometry(g){
   (g.prims || []).forEach(p=>{ if(!use(p)) return; const P = p.pts; for(let i=1;i<P.length;i++) segs.push(P[i-1][0], P[i-1][1], P[i][0], P[i][1]); });
   DWG.dvAxis = src !== "all" && segs.length > 0;
   if(!segs.length){ DWG.dvInts = null; DWG.dvSegs = DWG.segs; DWG.dvVerts = DWG.verts; DWG.dvCents = DWG.cents; DWG.dvInfo = "Không thấy đường tâm trục – đang dùng mọi nét"; return; }
-  // giao điểm các đường trục (đoạn dài ≥ 0.5 m)
-  const L = []; for(let i=0;i<segs.length;i+=4){ if(Math.hypot(segs[i+2]-segs[i], segs[i+3]-segs[i+1]) >= 0.5) L.push(i); if(L.length >= 4000) break; }
+  // giao điểm các đường trục. 1.62.9: tính cả đoạn tâm NGẮN (≥ 5 cm, vd đoạn tâm trục ở mép ngoài) và đoạn tâm dừng HỤT trước trục kia
+  // ≤ 0,3 m (kéo dài thẳng) → điểm ngoài cùng vẫn bắt được giao trục, có đủ ΔX và ΔY
+  const EXT = 0.3, L = [], LEN = []; for(let i=0;i<segs.length;i+=4){ const l = Math.hypot(segs[i+2]-segs[i], segs[i+3]-segs[i+1]); if(l >= 0.05){ L.push(i); LEN.push(l); } if(L.length >= 4000) break; }
   const ints = [];
-  for(let a=0;a<L.length;a++){ const i = L[a], x1=segs[i],y1=segs[i+1],x2=segs[i+2],y2=segs[i+3], ax0=Math.min(x1,x2), ax1=Math.max(x1,x2), ay0=Math.min(y1,y2), ay1=Math.max(y1,y2);
+  for(let a=0;a<L.length;a++){ const i = L[a], x1=segs[i],y1=segs[i+1],x2=segs[i+2],y2=segs[i+3], ax0=Math.min(x1,x2)-EXT, ax1=Math.max(x1,x2)+EXT, ay0=Math.min(y1,y2)-EXT, ay1=Math.max(y1,y2)+EXT, ea = EXT/LEN[a];
     for(let b=a+1;b<L.length;b++){ const j = L[b], x3=segs[j],y3=segs[j+1],x4=segs[j+2],y4=segs[j+3];
-      if(Math.max(x3,x4) < ax0-1e-6 || Math.min(x3,x4) > ax1+1e-6 || Math.max(y3,y4) < ay0-1e-6 || Math.min(y3,y4) > ay1+1e-6) continue;
-      const den = (x1-x2)*(y3-y4)-(y1-y2)*(x3-x4); if(Math.abs(den) < 1e-9) continue;
-      const t = ((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/den, u = -((x1-x2)*(y1-y3)-(y1-y2)*(x1-x3))/den;
-      if(t < -1e-6 || t > 1+1e-6 || u < -1e-6 || u > 1+1e-6) continue;
+      if(Math.max(x3,x4) < ax0 || Math.min(x3,x4) > ax1 || Math.max(y3,y4) < ay0 || Math.min(y3,y4) > ay1) continue;
+      const den = (x1-x2)*(y3-y4)-(y1-y2)*(x3-x4); if(Math.abs(den) < 1e-9*LEN[a]*LEN[b]) continue;
+      if(Math.abs(den)/(LEN[a]*LEN[b]) < 0.26) continue;                               // gần song song (< 15°): không phải giao trục
+      const t = ((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/den, u = -((x1-x2)*(y1-y3)-(y1-y2)*(x1-x3))/den, eb = EXT/LEN[b];
+      if(t < -ea || t > 1+ea || u < -eb || u > 1+eb) continue;
       ints.push(x1+t*(x2-x1), y1+t*(y2-y1)); } }
   // tâm cột: tâm tròn / block / point nằm trên đường trục (≤ 0.3 m), hoặc thuộc layer đã chọn
   const onAxis = (x,y)=>{ for(let i=0;i<segs.length;i+=4){ const x1=segs[i], y1=segs[i+1], dx=segs[i+2]-x1, dy=segs[i+3]-y1, LL=dx*dx+dy*dy;
