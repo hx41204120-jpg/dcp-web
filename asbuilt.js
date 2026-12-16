@@ -494,11 +494,15 @@ function asBuiltDXF(g, line, text, U, u, tm){
     const len = sg=> ch.dir === "h" ? Math.abs(sg.b.tx - sg.a.tx) : Math.abs(sg.b.ty - sg.a.ty);
     const stag = ch.spans.some(sg=>{ const tt = abTxt(sg); return Math.max(String(tt.m).length, String(tt.d).length)*tm*0.62 + tm > len(sg); });
     const out = ch.dir === "h" ? (ch.side === "top" ? 1 : -1) : (ch.side === "left" ? -1 : 1);
+    // 1.62.8: đường gióng như báo cáo – vượt qua đường kích thước 1,2 mm giấy, dừng cách nút > chiều dài mũi tên độ lệch (không chạm mũi tên)
+    const kq = (typeof REP_DXF_K !== "undefined" && REP_DXF_K) || 20, GAPW = (8.6*ARW_L*MKd + 1.5)/kq, gpw = d=>Math.min(GAPW, Math.abs(d)*0.75), ov = 1.2/kq;
     const run = (list, off, canStag)=>list.forEach((sg, i)=>{ const tt = abTxt(sg), k = tm*0.5, sh = canStag && stag && i % 2 ? out*stagH : 0;
-      if(ch.dir === "h"){ const y = ch.side === "top" ? yT + off : yB - off;
+      if(ch.dir === "h"){ const y = ch.side === "top" ? yT + off : yB - off, e = ch.side === "top" ? 1 : -1;
+        [sg.a, sg.b].forEach(q=>line("KT_GIONG", q.tx, y + e*ov, q.tx, q.ty + e*gpw(y - q.ty)));
         line("KT_DUONG", sg.a.tx, y, sg.b.tx, y); line("KT_DUONG", sg.a.tx-k, y-k, sg.a.tx+k, y+k); line("KT_DUONG", sg.b.tx-k, y-k, sg.b.tx+k, y+k);
         ctext("KT_DO", (sg.a.tx+sg.b.tx)/2, y + tm*0.4 + sh, tt.m); ctext("KT_THIETKE", (sg.a.tx+sg.b.tx)/2, y - tm*1.4 + sh, tt.d); }
-      else { const x = ch.side === "left" ? xL - off : xR + off;
+      else { const x = ch.side === "left" ? xL - off : xR + off, e = ch.side === "left" ? -1 : 1;
+        [sg.a, sg.b].forEach(q=>line("KT_GIONG", x + e*ov, q.ty, q.tx + e*gpw(x - q.tx), q.ty));
         line("KT_DUONG", x, sg.a.ty, x, sg.b.ty); line("KT_DUONG", x-k, sg.a.ty-k, x+k, sg.a.ty+k); line("KT_DUONG", x-k, sg.b.ty-k, x+k, sg.b.ty+k);
         ctext("KT_DO", x - tm*0.4 + sh, (sg.a.ty+sg.b.ty)/2, tt.m, true); ctext("KT_THIETKE", x + tm*1.4 + sh, (sg.a.ty+sg.b.ty)/2, tt.d, true); } });
     run(ch.spans, off1, true); if(ch.total) run([ch.total], off1 + tm*4 + (stag ? stagH : 0), false);

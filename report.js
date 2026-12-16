@@ -109,6 +109,7 @@ function planSVG(rows, Wmm, Hmm){
   else if(mode === "fit"){ let lo = 1, hi = 1e6; for(let it=0; it<60; it++){ const m = (lo+hi)/2; if(fits(m)) hi = m; else lo = m; } N = Math.ceil(hi); }
   else N = NICE.find(fits) || 100000;
   const k = 1000/N;                                         // mm giấy / m thực
+  if(REP_DXF) REP_DXF.k = k;                                // 1.62.8: DXF dùng lại vị trí số / vòng ΔZ của báo cáo
   // cửa sổ giấy: căn hộp nội dung vào giữa vùng vẽ
   const q = box(k), ox = (Wmm - q.w)/2 - q.L + (+REP.pdx || 0), oy = (Hmm - q.h)/2 - q.T + (+REP.pdy || 0);   // pdx/pdy: dời khung trong màn xem trước
   a = -ox/k; b = a + Wmm/k; d = oy/k; c = d - Hmm/k;
@@ -221,6 +222,7 @@ function planSVG(rows, Wmm, Hmm){
       const fixT = (kk, w, cl)=>{ const c = labR[kk] ? [ox + labR[kk][0], oy + labR[kk][1]] : [ox + lab[kk][0]*LU, oy + lab[kk][1]*LU]; placed.push(tbox(c[0], c[1], w, cl)); return c; };
       const has = kk=>!!(labR[kk] || lab[kk]);
       const pX = shX ? (has("x") ? fixT("x", wX, cloudOn && dv.ox) : pickT("x", wX, cloudOn && dv.ox)) : null, pY = shY ? (has("y") ? fixT("y", wY, cloudOn && dv.oy) : pickT("y", wY, cloudOn && dv.oy)) : null;
+      if(REP_DXF) REP_DXF[IDX] = { L, fsN, x: pX && [pX[0]-ox, pX[1]-oy, wX, cr(wX)], y: pY && [pY[0]-ox, pY[1]-oy, wY, cr(wY)] };
       const gO = (kk, p, v)=>`<g data-lab="${IDX}:${kk}" data-rel="${(p[0]-ox).toFixed(2)},${(p[1]-oy).toFixed(2)}" data-val="${v}"${LT[kk] != null ? ' data-ed="1"' : ""}>`;   // nhóm kéo được trong màn xem trước
       const nbg = (p, w)=>`<rect x="${(p[0]-0.3).toFixed(2)}" y="${(p[1]-fsN*0.84).toFixed(2)}" width="${(w+0.6).toFixed(2)}" height="${(fsN*1.02).toFixed(2)}" fill="#fff"/>`;   // nền che dưới số độ lệch
       if(shX) TOP += gO("x", pX, tX) + nbg(pX, wX) + `<text x="${pX[0].toFixed(2)}" y="${pX[1].toFixed(2)}" font-family="Arial" font-size="${fsN.toFixed(2)}" fill="${cX}"${bwX}>${tX}</text>` + (cloudOn && dv.ox ? cloudD(pX[0] + wX/2, pX[1] - fsN*0.35, cr(wX)) : "") + `</g>`;
@@ -231,6 +233,7 @@ function planSVG(rows, Wmm, Hmm){
         const zo = zR*0.8 + 0.6*MK;   // 1.57.7: xa điểm hơn                    // sát điểm hơn; vướng thì đổi góc rồi mới lùi ra
         const zp = labR.z ? [ox + labR.z[0], oy + labR.z[1]] : lab.z ? [ox + lab.z[0]*LU, oy + lab.z[1]*LU] : devZPickNear(ox, oy, sx, sy, zo, zR, placed);
         placed.push([zp[0]-zR, zp[1]-zR, 2*zR, 2*zR]);
+        if(REP_DXF && REP_DXF[IDX]) REP_DXF[IDX].z = [zp[0]-ox, zp[1]-oy, zr, zf, zr + 1.1*MN];
         const zx = zp[0], zy = zp[1];
         // vòng ΔZ: đạt = viền xanh mảnh, chữ thường; vượt = viền đỏ dày, chữ đậm (cỡ vòng cố định)
         const zc = "#d01c1c";
@@ -286,7 +289,7 @@ function planSVG(rows, Wmm, Hmm){
 
 /* ---------- HTML báo cáo ---------- */
 // khung nhiều sàn: báo cáo tách riêng từng sàn – các trang MẶT BẰNG của mọi sàn đặt trước, các trang BẢNG TOẠ ĐỘ đặt sau; đánh số trang liên tục
-let REP_ALL = null, REP_FLI = null;
+let REP_ALL = null, REP_FLI = null, REP_DXF = null, REP_DXF_K = 0;   // REP_DXF: vị trí nhãn báo cáo cho DXF; REP_DXF_K: mm giấy / m thực của báo cáo
 function repIdx(p){ return (REP_ALL || pts).indexOf(p); }
 // chữ sửa tay trên màn xem trước (REP.edt[key]); key: fl:i tên sàn · co:i:cột toạ độ / độ lệch trong bảng · dm:/dd: chữ kích thước
 function repTx(key, def){ const o = REP.edt && REP.edt[key]; return o != null && o !== "" ? esc(o) : def; }
@@ -502,26 +505,38 @@ function repSideHTML(rows, st){
 
 /* ---------- DXF (R12, mở được trong mọi bản AutoCAD) ---------- */
 function buildDXF(){
+  // 1.62.8: dựng báo cáo một lần để lấy đúng vị trí số độ lệch / vòng ΔZ đã né chồng chữ (giống xem trước PDF) → DXF không còn số đè lên nhau
+  let RD = null; REP_DXF = {}; try{ buildReportHTML(); RD = REP_DXF.k ? REP_DXF : null; }catch(e){} REP_DXF = null;
+  REP_DXF_K = RD ? RD.k : 0;
   const u = DWG.loaded ? DWG.unitF : 1, U = v => (v/u).toFixed(4);
   const th = (REP.txt || 0.15)/u;
   const L = [];
   const g = (c,v)=>{ L.push(String(c)); L.push(String(v)); };
   const kname = DEVSET.kmode==="k3d" ? "K3D" : "K2D";
-  const layers = [["BAN_VE",8,"CONTINUOUS"],["DIEM_DO",4,"CONTINUOUS"],["TEN_DIEM",7,"CONTINUOUS"],["LECH_DAT",3,"CONTINUOUS"],["LECH_VUOT",1,"CONTINUOUS"],["DINH_VI",30,"CONTINUOUS"],[kname,1,"CENTER"],["TOADO_MAY",8,"CONTINUOUS"],["LECH_Z",1,"CONTINUOUS"],["GOC_TRUC",2,"CONTINUOUS"],["KT_DO",3,"CONTINUOUS"],["KT_THIETKE",5,"CONTINUOUS"],["KT_DUONG",5,"CONTINUOUS"],["DUONG_CHEO",6,"CONTINUOUS"],["MAY_VUOT",1,"CONTINUOUS"],["DO_THANG",1,"CONTINUOUS"],["DO_THANG_DAT",3,"CONTINUOUS"]];
+  const layers = [["BAN_VE",8,"CONTINUOUS"],["TAM_TRUC",1,"TAMTRUC"],["DIEM_DO",4,"CONTINUOUS"],["TEN_DIEM",7,"CONTINUOUS"],["LECH_DAT",3,"CONTINUOUS"],["LECH_VUOT",1,"CONTINUOUS"],["DINH_VI",30,"CONTINUOUS"],[kname,1,"CENTER"],["TOADO_MAY",8,"CONTINUOUS"],["LECH_Z",1,"CONTINUOUS"],["GOC_TRUC",2,"CONTINUOUS"],["KT_DO",3,"CONTINUOUS"],["KT_THIETKE",5,"CONTINUOUS"],["KT_DUONG",5,"CONTINUOUS"],["KT_GIONG",5,"CONTINUOUS"],["DUONG_CHEO",6,"CONTINUOUS"],["MAY_VUOT",1,"CONTINUOUS"],["DO_THANG",1,"CONTINUOUS"],["DO_THANG_DAT",3,"CONTINUOUS"]];
   g(0,"SECTION"); g(2,"HEADER"); g(9,"$ACADVER"); g(1,"AC1009"); g(9,"$INSUNITS"); g(70, u===0.001?4:u===0.01?5:6); g(0,"ENDSEC");
   g(0,"SECTION"); g(2,"TABLES");
   const cl = [0.05,-0.01,0.01,-0.01].map(v=>v/u);   // nét center: 50 · 10 · 10 · 10 mm thực
-  g(0,"TABLE"); g(2,"LTYPE"); g(70,2);
+  g(0,"TABLE"); g(2,"LTYPE"); g(70,3);
   g(0,"LTYPE"); g(2,"CONTINUOUS"); g(70,0); g(3,"Solid line"); g(72,65); g(73,0); g(40,0);
   g(0,"LTYPE"); g(2,"CENTER"); g(70,0); g(3,"Center ____ _ ____ _"); g(72,65); g(73,4); g(40,cl.reduce((a,b)=>a+Math.abs(b),0).toFixed(4)); cl.forEach(v=>g(49,v.toFixed(4)));
+  // đường tâm trục (lớp TAM_TRUC, đỏ): chu kỳ nét ≈ 14 mm trên giấy theo tỉ lệ báo cáo (như PDF)
+  { const kq = RD ? RD.k : 20, tc = [8, -2.2, 1.6, -2.2].map(v=>v/kq/u);
+    g(0,"LTYPE"); g(2,"TAMTRUC"); g(70,0); g(3,"Tam truc ____ _ ____"); g(72,65); g(73,4); g(40,tc.reduce((a,b)=>a+Math.abs(b),0).toFixed(4)); tc.forEach(v=>g(49,v.toFixed(4))); }
   g(0,"ENDTAB");
   g(0,"TABLE"); g(2,"LAYER"); g(70,layers.length);
-  layers.forEach(([n,c,lt])=>{ g(0,"LAYER"); g(2,n); g(70,0); g(62,c); g(6,lt); });
+  // 1.62.8: tên điểm + toạ độ máy để TẮT sẵn (báo cáo không in, bật lại trong Layer của CAD) – tránh đè lên số độ lệch
+  const OFF = {TEN_DIEM: 1, TOADO_MAY: 1};
+  layers.forEach(([n,c,lt])=>{ g(0,"LAYER"); g(2,n); g(70,0); g(62, OFF[n] ? -c : c); g(6,lt); });
   g(0,"ENDTAB"); g(0,"ENDSEC");
   g(0,"SECTION"); g(2,"ENTITIES");
   const line = (lay,x1,y1,x2,y2)=>{ g(0,"LINE"); g(8,lay); g(10,U(x1)); g(20,U(y1)); g(30,0); g(11,U(x2)); g(21,U(y2)); g(31,0); };
   const text = (lay,x,y,h,s)=>{ g(0,"TEXT"); g(8,lay); g(10,U(x)); g(20,U(y)); g(30,0); g(40,h.toFixed(4)); g(1,s); };
-  if(DWG.loaded && DWG.polys) DWG.polys.forEach(p=>{ for(let i=1;i<p.length;i++) line("BAN_VE",p[i-1][0],p[i-1][1],p[i][0],p[i][1]); });
+  // nét bản vẽ: nét có kiểu đường đứt (CENTER, DASHED… – đường tâm trục) → lớp TAM_TRUC màu đỏ như báo cáo; còn lại → BAN_VE
+  if(DWG.loaded && DWG.lastG && DWG.lastG.prims){ const LTt = DWG.ltypes || {};
+    DWG.lastG.prims.forEach(p=>{ if(p.fill || !p.pts || p.pts.length < 2) return; const pat = LTt[String(p.lt || "").toUpperCase()], lay = pat && pat.some(v=>v < 0) ? "TAM_TRUC" : "BAN_VE";
+      for(let i=1;i<p.pts.length;i++) line(lay, p.pts[i-1][0], p.pts[i-1][1], p.pts[i][0], p.pts[i][1]); }); }
+  else if(DWG.loaded && DWG.polys) DWG.polys.forEach(p=>{ for(let i=1;i<p.length;i++) line(/CENTER|DASH|HIDDEN|DOT|PHANTOM/i.test(p.lt || "") ? "TAM_TRUC" : "BAN_VE",p[i-1][0],p[i-1][1],p[i][0],p[i][1]); });
   CAL.pairs.forEach((pr,i)=>{ if(pr.X==null) return; text("DINH_VI", pr.X, pr.Y - (REP.txt||0.15)*2.2, th, "K"+(i+1)); });
   const tm = REP.txt || 0.15;
   repRows().forEach(r=>{
@@ -540,6 +555,22 @@ function buildDXF(){
     }
     if(r.dv && (!r.k || showK()) && DEVSET.style !== "line" && !dvHidden(r.dv)){
       // kiểu DIM PRO: mũi tên ΔX, ΔY tại giao điểm trục + vòng ΔZ (theo menu dung sai: Vị trí / Cao độ / Chỉ điểm vượt)
+      const rd = RD && RD[repIdx(r.p)];
+      if(rd){ // 1.62.8: đúng như báo cáo – mũi tên, số (cạnh đầu mũi tên, đã né chồng), mây, vòng ΔZ; đổi mm giấy → m thực (Y giấy hướng xuống)
+        const kq = RD.k, W = v=>v/kq, dv = r.dv, ox = dv.tx, oy = dv.ty, L = W(rd.L), cloudOn = DEVSET.cloud !== false, lay = "LECH_DAT";
+        const dx = Math.round(dv.dx*1000), dy = Math.round(dv.dy*1000), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1, LT = r.p.labTxt || {};
+        const arr = (x2, y2)=>{ const a = Math.atan2(y2-oy, x2-ox), h = L*ARW_HEAD, w = ARW_WR; line(lay, ox - Math.cos(a)*L*0.2, oy - Math.sin(a)*L*0.2, x2 - Math.cos(a)*h*0.85, y2 - Math.sin(a)*h*0.85);
+          g(0,"SOLID"); g(8,lay); g(10,U(x2)); g(20,U(y2)); g(30,0); g(11,U(x2-h*Math.cos(a-w))); g(21,U(y2-h*Math.sin(a-w))); g(31,0);
+          g(12,U(x2-h*Math.cos(a+w))); g(22,U(y2-h*Math.sin(a+w))); g(32,0); g(13,U(x2-h*Math.cos(a+w))); g(23,U(y2-h*Math.sin(a+w))); g(33,0); };
+        const num = (q, t, ol)=>{ const x = ox + W(q[0]), y = oy - W(q[1]); text(lay, x, y, W(rd.fsN)/u, t);
+          if(cloudOn && ol) cloudDXFput(g, U, x + W(q[2])/2, y + W(rd.fsN)*0.35, W(q[3])); };
+        if(rd.x){ arr(ox + sx*L, oy); num(rd.x, LT.x != null ? String(LT.x) : String(Math.abs(dx)), dv.ox); }
+        if(rd.y){ arr(ox, oy + sy*L); num(rd.y, LT.y != null ? String(LT.y) : String(Math.abs(dy)), dv.oy); }
+        if(rd.z && dv.dh != null){ const dz = Math.round(dv.dh*1000), t = LT.z != null ? String(LT.z) : (dz > 0 ? "+" : "") + dz, zx = ox + W(rd.z[0]), zy = oy - W(rd.z[1]);
+          g(0,"CIRCLE"); g(8,"LECH_Z"); g(10,U(zx)); g(20,U(zy)); g(30,0); g(40,(W(rd.z[2])/u).toFixed(4));
+          g(0,"TEXT"); g(8,"LECH_Z"); g(10,U(zx)); g(20,U(zy)); g(30,0); g(40,(W(rd.z[3])/u).toFixed(4)); g(1,t); g(72,1); g(11,U(zx)); g(21,U(zy)); g(31,0); g(73,2);
+          if(cloudOn && dv.oz) cloudDXFput(g, U, zx, zy, W(rd.z[4])); }
+        return; }
       const MK = repMK(), shX = tolPos() && dvS(r.dv,"x"), shY = tolPos() && dvS(r.dv,"y"), thm = th*MK;
       const dv = r.dv, ox = dv.tx, oy = dv.ty, tol = +DEVSET.tol || 10, L = tm*4.6*ARW_L*MK, cloudOn = DEVSET.cloud !== false;
       const dx = Math.round(dv.dx*1000), dy = Math.round(dv.dy*1000), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
