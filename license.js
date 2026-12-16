@@ -122,10 +122,11 @@ function licLockShow(){
     <div class="llmsg" id="llMsg"></div>
     <div class="llbtn2">${typeof qrCanScan === "function" && qrCanScan() ? `<button type="button" id="llScan">📷 Quét QR key</button>` : ""}<button type="button" class="llgo" id="llGo">Kích hoạt</button></div>
     <p class="llnote">Tác giả: P.Q. Tuan · Hotline <a href="tel:0898679769">0898 679 769</a></p>
-    ${inf.platform === "web" || !inf.platform ? `<p class="llnote">Bản web: ID gắn với trình duyệt này – xoá dữ liệu trang web hoặc đổi trình duyệt sẽ ra ID mới.</p>` : ""}</div>`;
+    ${inf.platform === "web" || !inf.platform ? `<p class="llnote">Bản web: ID gắn với trình duyệt này – trình duyệt xoá dữ liệu (tab tạm từ Zalo, tab riêng tư…) sẽ ra ID mới. Đã kích hoạt rồi thì mở bằng <b>link kích hoạt</b> đã lưu (Về &amp; kích hoạt → Link kích hoạt) để khỏi nhập lại.</p>` : ""}</div>`;
   const go = ()=>{ const v = $("llIn").value.trim(); if(!v){ $("llMsg").textContent = "Nhập key trước"; return; }
     const c = licActivate(v); if(!c.ok){ $("llMsg").textContent = c.why; $("llIn").focus(); return; }
-    licLockShow(); toast(c.exp ? "Đã kích hoạt · hết hạn " + new Date(c.exp).toLocaleDateString("vi-VN") : "Đã kích hoạt vĩnh viễn ✓", 3000); };
+    licLockShow(); toast(c.exp ? "Đã kích hoạt · hết hạn " + new Date(c.exp).toLocaleDateString("vi-VN") : "Đã kích hoạt vĩnh viễn ✓", 3000);
+    if((LIC.info || {}).platform === "web") setTimeout(()=>mpick({menu: true, title: "Lưu link kích hoạt để lần sau khỏi nhập key?", items: [{val: "y", label: "Gửi / chép link kích hoạt", sub: "lưu vào Zalo Cloud của tôi hoặc dấu trang – mở bằng link này là tự kích hoạt"}, {val: "", label: "Để sau", sub: "Về & kích hoạt → Link kích hoạt"}], onPick: v=>{ if(v === "y") licWebLinkShare(); }}), 600); };
   $("llGo").onclick = go;
   if($("llScan")) $("llScan").onclick = ()=>qrScan("Quét QR key kích hoạt", t=>{ const k = licQrKey(t); if(!k){ $("llMsg").textContent = /DCP-ID/i.test(t) ? "Đây là mã ID thiết bị, không phải key" : "Mã QR không chứa key DCP"; return; } $("llIn").value = k; go(); });
   $("llIn").addEventListener("keydown", e=>{ e.stopPropagation(); if(e.key === "Enter") go(); });
@@ -139,3 +140,23 @@ setInterval(()=>{ if(LIC.st) try{ if(!licState().on) licLockShow(); }catch(e){} 
 
 // lấy key từ nội dung QR (công cụ cấp key mã hoá "DCP-XXXXX-XXXXX-XXXXX-XXXXX")
 function licQrKey(t){ const m = String(t || "").toUpperCase().match(/DCP[-\s]?[0-9A-Z]{5}[-\s]?[0-9A-Z]{5}[-\s]?[0-9A-Z]{5}[-\s]?[0-9A-Z]{5}(?![0-9A-Z])/); return m && !/DCP-ID/.test(String(t).toUpperCase()) ? m[0] : null; }
+
+/* ---------- 1.62.5: LINK KÍCH HOẠT cho bản web (trình duyệt xoá dữ liệu khi đóng → ID đổi → phải nhập key lại) ----------
+   https://…/dcp-web/#dcp=<ID gốc>.<key>: web-bridge dùng lại ID gốc, ở đây tự kích hoạt bằng key trong link rồi xoá phần # khỏi thanh địa chỉ. */
+function licHashApply(){
+  const m = /[#&]dcp=(web-[0-9a-f]{8,64})\.([0-9A-Za-z-]{20,40})/.exec(location.hash || ""); if(!m) return;
+  try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+  if(licState().on) return;
+  const r = licActivate(m[2]); if(r.ok) toast("Đã kích hoạt từ link kích hoạt ✓", 2200); else toast("Link kích hoạt không khớp máy này: " + r.why, 3500);
+}
+function licWebLink(){
+  const raw = (()=>{ try{ return localStorage.getItem("ts16_devraw") || ""; }catch(e){ return ""; } })();
+  if(!/^web-/.test(raw) || !LIC.st || !LIC.st.key || !licState().on) return "";
+  return location.origin + location.pathname + "#dcp=" + raw + "." + LIC.st.key;
+}
+async function licWebLinkShare(){
+  const u = licWebLink(); if(!u){ toast("Chỉ có ở bản web đã kích hoạt", 2000); return; }
+  const t = "Link mở DIMENSIONAL CONTROL PRO (bản web) – đã kèm kích hoạt, chỉ dùng cho bạn: " + u;
+  try{ if(navigator.share){ await navigator.share({title: "Link kích hoạt DCP (web)", text: t}); return; } }catch(e){ if(e && e.name === "AbortError") return; }
+  try{ await navigator.clipboard.writeText(u); toast("Đã chép link kích hoạt – lưu vào Zalo Cloud / dấu trang", 3000); }catch(e){ alertBox(u); }
+}

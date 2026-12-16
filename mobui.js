@@ -315,6 +315,7 @@ function aboutOpen(fromGate){
       return `<section class="pdg"><h3 class="abt"><img src="logo.png" alt="" width="18" height="28"> DIMENSIONAL CONTROL PRO ${esc(ver)}</h3>`
         + lpRow("x", "Thiết bị", LP_T(inf.model || "—"), esc(inf.os || ""), "nobtn")
         + lpRow("copy", "ID thiết bị", `<span class="pdv mono idv">${esc(LIC.id)}</span>`, "chạm để sao chép")
+        + ((LIC.info || {}).platform === "web" && s.on ? lpRow("weblink", "Link kích hoạt (bản web)", LP_CH, "mở bằng link này là tự kích hoạt – lưu vào Zalo Cloud / dấu trang") : "")
         + (LIC.id && typeof qrSvg === "function" && (!s.on || ABOUT_RK) ? `<div class="licqr">${qrSvg("DCP-ID:" + LIC.id, 150)}<span>Mã QR của ID – quét bằng công cụ cấp key</span></div>` : "")
         + lpRow("x", "Giấy phép", LP_T(s.on ? "Đã kích hoạt" : "Chưa kích hoạt", s.on ? "ok" : "bad"), esc(s.txt), "nobtn")
         + (s.on && !ABOUT_RK ? lpRow("rekey", "Đổi / gia hạn key…", LP_CH, "hiện mã QR ID và ô nhập key mới") + `</section>` : `</section><section class="pdg"><h3>Nhập key kích hoạt</h3><div class="lickey"><input id="licIn" placeholder="DCP-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="">${typeof qrCanScan === "function" && qrCanScan() ? `<button type="button" id="licScan">📷 QR</button>` : ""}<button type="button" class="primary" id="licGo">KÍCH HOẠT</button></div><p class="pdnote" id="licMsg">${fromGate && !s.on ? "Hết hạn dùng thử – nhập key để tiếp tục lưu báo cáo và xuất file." : "Gửi ID thiết bị cho tác giả để nhận key (có hạn hoặc vĩnh viễn)."}</p></section>`)
@@ -324,7 +325,8 @@ function aboutOpen(fromGate){
       share: async ()=>{ const t = `DIMENSIONAL CONTROL PRO ${ver}\nID thiết bị: ${LIC.id}\nMáy: ${(LIC.info || {}).model || ""}`; try{ if(navigator.share){ await navigator.share({title:"ID thiết bị", text:t}); return; } }catch(e){} try{ await navigator.clipboard.writeText(t); toast("Đã sao chép – dán vào Zalo gửi tác giả"); }catch(e){ toast(t, 6000); } },
       call: ()=>{ location.href = "tel:0898679769"; },
       guide: ()=>guideView(),
-      rekey: ()=>{ ABOUT_RK = true; lpRender(); }
+      rekey: ()=>{ ABOUT_RK = true; lpRender(); },
+      weblink: ()=>licWebLinkShare()
     }[k] || (()=>{}))(); },
     onShow: ()=>{ if(!$("licGo")) return; const go = ()=>{
         // 1.62.4: máy đã kích hoạt mà key mới hạn NGẮN hơn (hoặc thay key vĩnh viễn) → hỏi trước khi thay
@@ -341,7 +343,7 @@ function aboutOpen(fromGate){
 
 /* ---------- Dữ liệu điểm (trước: Danh sách điểm) ---------- */
 const PL_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
-const PL = { q: "", f: "all" };
+const PL = { q: "", f: "all", full: localStorage.getItem("ts16_plFull") === "1" };
 function plistPage(){
   const mm = v=>v == null ? "—" : (v > 0 ? "+" : "") + Math.round(v*1000);
   const kset = ()=>new Set((CAL.pairs || []).map(q=>q.pid).filter(Boolean));
@@ -351,21 +353,38 @@ function plistPage(){
       const q = PL.q.trim().toLowerCase();
       const L = rows.filter(r=>(PL.f === "all" || (PL.f === "ok" && r.d && r.d.ok) || (PL.f === "bad" && r.d && !r.d.ok) || (PL.f === "k" && r.k)) && (!q || String(r.p.id).toLowerCase().includes(q))).reverse();
       return `<div class="plsrch"><input id="plQ" type="search" placeholder="🔍 Tìm tên điểm…" value="${esc(PL.q)}" autocomplete="off"></div>
-        <div class="plflt">${[["all","Tất cả"],["ok","Đạt"],["bad","Vượt"],["k","Mốc K"]].map(([f, l])=>`<button type="button" class="${PL.f === f ? "on" : ""}${f === "bad" ? " b" : ""}" data-f="${f}">${l} ${cnt[f]}</button>`).join("")}</div>
-        <div class="plt"><div class="plh"><b>Điểm</b><span>ΔX</span><span>ΔY</span><span>ΔZ</span><em>mm</em><i></i></div>`
+        <div class="plflt">${[["all","Tất cả"],["ok","Đạt"],["bad","Vượt"],["k","Mốc K"]].map(([f, l])=>`<button type="button" class="${PL.f === f ? "on" : ""}${f === "bad" ? " b" : ""}" data-f="${f}">${l} ${cnt[f]}</button>`).join("")}<button type="button" class="plfull${PL.full ? " on" : ""}" id="plFull" title="Hiện đủ toạ độ bắn, sau set trục, tim thiết kế và độ lệch">☰ Đầy đủ</button></div>
+        ${PL.full ? plFullTable(L, K) : `<div class="plt"><div class="plh"><b>Điểm</b><span>ΔX</span><span>ΔY</span><span>ΔZ</span><em>mm</em><i></i></div>`
         + (L.length ? L.map(r=>`<button type="button" class="plr${r.d && !r.d.ok ? " bad" : ""}${r.p.noRep ? " norep" : ""}" data-i="${r.i}"><b>${esc(r.p.id)}${r.k ? '<i class="kt">K</i>' : ""}</b><span>${r.d && !/x/.test(r.d.na||"") ? mm(r.d.dx) : "—"}</span><span>${r.d && !/y/.test(r.d.na||"") ? mm(r.d.dy) : "—"}</span><span>${r.d ? mm(r.d.dh) : "—"}</span><em>${r.d ? (r.d.ok ? "Đạt" : "Vượt") : ""}${r.p.noRep ? "<small>không BC</small>" : ""}</em><i class="pldel" role="button" aria-label="Xoá điểm ${esc(r.p.id)}" title="Xoá điểm">${PL_TRASH}</i></button>`).join("")
-          : `<p class="pdnote">Không có điểm nào.</p>`) + `</div><p class="pdnote">Chạm 1 điểm: phóng tới trên bản vẽ · Thùng rác: xoá điểm (Hoàn tác được) · Giữ: Đổi tên / Bỏ khỏi báo cáo. Điểm giả lập bắn vẫn có trong file GSI xuất.</p>`;
+          : `<p class="pdnote">Không có điểm nào.</p>`) + `</div>`}<p class="pdnote">${PL.full ? "Bảng đầy đủ: vuốt ngang để xem hết cột · " : ""}Chạm 1 điểm: phóng tới trên bản vẽ · Thùng rác: xoá điểm (Hoàn tác được) · Giữ: Đổi tên / Bỏ khỏi báo cáo. Điểm giả lập bắn vẫn có trong file GSI xuất.</p>`;
     }, act: ()=>{}, onShow: ()=>{
       const B = $("lpBody");
       const inp = $("plQ"); inp.oninput = ()=>{ PL.q = inp.value; const pos = inp.selectionStart; lpRender(); const n = $("plQ"); n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} };
       inp.onkeydown = e=>e.stopPropagation();
-      B.querySelectorAll(".plflt button").forEach(b=>b.onclick = ()=>{ PL.f = b.dataset.f; lpRender(); });
-      B.querySelectorAll(".plr").forEach(b=>{ let t = 0, long = false;
+      B.querySelectorAll(".plflt button[data-f]").forEach(b=>b.onclick = ()=>{ PL.f = b.dataset.f; lpRender(); });
+      $("plFull").onclick = ()=>{ PL.full = !PL.full; try{ localStorage.setItem("ts16_plFull", PL.full ? "1" : "0"); }catch(e){} lpRender(); };
+      B.querySelectorAll(".plr,.plfr").forEach(b=>{ let t = 0, long = false;
         b.addEventListener("pointerdown", ()=>{ long = false; t = setTimeout(()=>{ long = true; plMenu(+b.dataset.i); }, 550); });
         ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev, ()=>clearTimeout(t)));
         b.addEventListener("click", e=>{ if(long) return; if(e.target.closest(".pldel")){ plDel(+b.dataset.i); return; } plZoom(+b.dataset.i); });
         b.addEventListener("contextmenu", e=>{ e.preventDefault(); plMenu(+b.dataset.i); }); });
     }});
+}
+/* 1.62.5: bảng ĐẦY ĐỦ – toạ độ bắn (máy), sau set trục (hệ bản vẽ), tim thiết kế, độ lệch; cuộn ngang, cột Điểm dính bên trái */
+function plFullTable(L, K){
+  const f3 = v=>v == null || !isFinite(v) ? "—" : (Math.abs(v) < 0.0005 ? 0 : +v).toFixed(3), mm = v=>v == null ? "—" : (v > 0 ? "+" : "") + Math.round(v*1000);
+  const T = !!CAL.T, z0 = T && typeof zBase === "function" ? zBase() : null;
+  const head = `<thead><tr><th rowspan="2" class="pfst">Điểm</th><th colspan="3">Toạ độ bắn (máy)</th><th colspan="3">Sau set trục${T ? "" : " <small>(chưa định vị)</small>"}</th><th colspan="2">Tim thiết kế</th><th colspan="3">Độ lệch (mm)</th><th rowspan="2">KQ</th><th rowspan="2"></th></tr>
+    <tr><th>E</th><th>N</th><th>H</th><th>X</th><th>Y</th><th>Z</th><th>X</th><th>Y</th><th>ΔX</th><th>ΔY</th><th>ΔZ</th></tr></thead>`;
+  const body = L.map(r=>{ const p = r.p, d = r.d, q = T ? disp(p) : null, Z = T && p.H != null && z0 != null ? p.H - z0 : null;
+    return `<tr class="plfr${d && !d.ok ? " bad" : ""}${p.noRep ? " norep" : ""}" data-i="${r.i}"><th class="pfst">${esc(p.id)}${r.k ? '<i class="kt">K</i>' : ""}</th>
+      <td>${f3(p.E)}</td><td>${f3(p.N)}</td><td>${f3(p.H)}</td>
+      <td class="g2">${q ? f3(q.x) : "—"}</td><td class="g2">${q ? f3(q.y) : "—"}</td><td class="g2">${f3(Z)}</td>
+      <td>${d ? f3(d.tx) : "—"}</td><td>${d ? f3(d.ty) : "—"}</td>
+      <td class="g3${d && d.ox ? " ov" : ""}">${d && !/x/.test(d.na||"") ? mm(d.dx) : "—"}</td><td class="g3${d && d.oy ? " ov" : ""}">${d && !/y/.test(d.na||"") ? mm(d.dy) : "—"}</td><td class="g3${d && d.oz ? " ov" : ""}">${d ? mm(d.dh) : "—"}</td>
+      <td class="kq">${d ? (d.ok ? "Đạt" : "Vượt") : ""}${p.noRep ? "<small>không BC</small>" : ""}</td><td><i class="pldel" role="button" aria-label="Xoá điểm ${esc(p.id)}" title="Xoá điểm">${PL_TRASH}</i></td></tr>`; }).join("");
+  return `<div class="plfw"><table class="plft">${head}<tbody>${body || `<tr><td colspan="14">Không có điểm nào.</td></tr>`}</tbody></table></div>`
+    + (T ? `<p class="pdnote">Sau set trục: toạ độ hệ bản vẽ (m) sau định vị${CAL.T.zRef ? ` · Z = H − H chuẩn (${CAL.T.zRef})` : ""}. Tim thiết kế: giao trục / điểm thiết kế dùng để tính độ lệch.</p>` : "");
 }
 function plZoom(i){
   const p = pts[i]; if(!p) return; const q = disp(p);

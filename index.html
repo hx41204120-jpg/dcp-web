@@ -663,6 +663,13 @@ body.mob-ui .pvmstat b{color:var(--accent);white-space:nowrap}
 .plflt{display:flex;gap:6px;padding:0 2px 8px;flex-wrap:wrap}.plflt button{border:1.5px solid var(--accent);color:var(--accent);background:var(--panel);border-radius:16px;padding:5px 11px;font-weight:700;font-size:14px;min-height:34px}
 .plflt button.on{background:var(--accent);color:var(--on-accent)}.plflt button.b{border-color:var(--bad);color:var(--bad)}.plflt button.b.on{background:var(--bad);color:#fff}
 .plt{background:var(--panel);border-radius:8px;overflow:hidden}
+.plflt .plfull{margin-left:auto;border-color:var(--muted);color:var(--fg)}.plflt .plfull.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.plfw{overflow-x:auto;background:var(--panel);border-radius:8px;-webkit-overflow-scrolling:touch}
+.plft{border-collapse:separate;border-spacing:0;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:100%}
+.plft th,.plft td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right}.plft thead th{background:var(--chip);color:var(--muted);font-size:12.5px;font-weight:700;text-align:center;position:sticky;top:0}
+.plft thead tr:first-child th{border-bottom:0}.plft .pfst{position:sticky;left:0;z-index:1;background:var(--panel);text-align:left;font-weight:700;border-right:1px solid var(--line)}.plft thead .pfst{background:var(--chip);z-index:2}
+.plft td.g2{background:color-mix(in srgb,var(--accent) 7%,transparent)}.plft td.g3{font-weight:700}.plft td.ov{color:var(--bad)}.plft td.kq{text-align:center;font-weight:700;color:var(--ok)}.plft tr.bad td.kq{color:var(--bad)}.plft tr.bad .pfst{color:var(--bad)}
+.plft tr.norep{opacity:.6}.plft td small{display:block;font-weight:400;font-size:11px;color:var(--muted)}.plft .pldel{color:var(--bad);display:inline-flex;width:30px;height:30px}.plft .pldel svg{width:24px;height:24px}.plft tr.plfr{cursor:pointer}
 .plh,.plr{display:grid;grid-template-columns:minmax(60px,1.3fr) 1fr 1fr 1fr 50px 40px;align-items:center;gap:4px;padding:10px 12px;text-align:center;width:100%}
 .plh{background:rgba(127,140,155,.16);font-size:13px;font-weight:700;color:var(--muted)}.plh b{text-align:left}.plh em{font-style:normal}
 .plr{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;color:var(--fg)!important;font:16px var(--mono);min-height:48px;box-shadow:none!important}
@@ -728,7 +735,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input,body.mob-ui .fpan:not(.dock) .fpbody 
 #sgCv{position:static;display:block;width:100%;height:auto;aspect-ratio:3/1;cursor:crosshair}.sgline{position:absolute;left:6%;right:6%;bottom:22%;border-bottom:1px solid #c9ced3;pointer-events:none}
 .sghint{position:absolute;left:0;right:0;top:40%;text-align:center;color:#a0a6ad;font-size:18px;pointer-events:none}
 .sgrow,.sgadj{display:flex;gap:8px;flex-wrap:wrap}.sgrow button{flex:1;min-height:44px}.sgadj label{flex:1;min-width:120px;display:flex;flex-direction:column;font-size:13px}
-.pvmtl{min-width:250px;max-height:70vh;overflow:auto}.pvmtl label{display:flex;align-items:center;gap:10px;font-size:16px;min-height:40px;cursor:pointer}.pvmtl label small{display:block;font-size:12px;opacity:.7}.pvmtl input{width:22px;height:22px;accent-color:#d97706}
+.pvmtl{min-width:250px;max-height:70vh;overflow:auto}.pvmtl>b{display:block;margin:8px 0 2px;font-size:13px;color:#d97706;text-transform:uppercase;letter-spacing:.04em}.pvmtl .pvmsub{display:flex;flex-direction:column;padding-left:14px;border-left:2px solid rgba(217,119,6,.35)}.pvmtl .pvmsub.off{opacity:.45;pointer-events:none}.pvmtl label{display:flex;align-items:center;gap:10px;font-size:16px;min-height:40px;cursor:pointer}.pvmtl label small{display:block;font-size:12px;opacity:.7}.pvmtl input{width:22px;height:22px;accent-color:#d97706}
 .pvmk{position:absolute;right:66px;z-index:6;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.35);padding:10px 12px;display:flex;flex-direction:column;gap:10px}.pvmk[hidden]{display:none!important}.pvmk>div{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:16px}
 .ppmd{display:inline-flex;gap:3px}.ppmd button[aria-pressed="true"]{background:#d97706;color:#fff;border-color:#d97706}.ppkt{display:inline-flex;align-items:center;gap:4px;font-size:13px}.ppkt input{width:70px;min-height:32px}
 table.rxt{width:100%;border-collapse:collapse}table.rxt td{padding:6px 4px;border-bottom:1px solid var(--line);font-size:15px}table.rxt td.l{text-align:left}table.rxt small{opacity:.7}table.rxt button{min-height:40px}
@@ -821,7 +828,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.62.4</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.62.5</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -2432,7 +2439,7 @@ boot("tolbar", tolInit);
 boot("pdfset", pdsInit);
 boot("mobui", mobUiInit);
 boot("v3d", v3Init);
-boot("lic", ()=>{ licWrapExports(); licInit().then(()=>licLockShow()).catch(e=>{ console.error(e); try{ licLockShow(); }catch(_){} }); });
+boot("lic", ()=>{ licWrapExports(); licInit().then(()=>{ try{ licHashApply(); }catch(e){} licLockShow(); }).catch(e=>{ console.error(e); try{ licLockShow(); }catch(_){} }); });
 boot("undo", ()=>{ UNDO.cur = undoState(); UNDO.ready = true; undoUi(); }); boot("names", namesUi); boot("feat", featInit); boot("job", jobTitle);
 window.addEventListener("error", e=>{ try{ log("⚠ Lỗi: " + e.message + (e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : "")); }catch(_){} }); $("jobName").onclick = ()=>{ if(typeof homeTab !== "undefined"){ homeTab = "in"; homeFirst = false; } homeOpen(); };
 if($("btnXlsxOut")) $("btnXlsxOut").onclick = ()=>exportXlsx();

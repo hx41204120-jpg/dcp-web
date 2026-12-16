@@ -148,6 +148,9 @@
     phonePush: ()=>{}, onPhoneStatus: ()=>{}, onPhoneCmd: ()=>{},
     // bản quyền: ID = số ngẫu nhiên lưu trong trình duyệt (xoá dữ liệu Safari → ID mới)
     deviceInfo: async ()=>{
+      // 1.62.5: mở bằng LINK KÍCH HOẠT (#dcp=<ID gốc>.<key>) → dùng lại đúng ID cũ dù trình duyệt đã xoá dữ liệu
+      const hm = /[#&]dcp=(web-[0-9a-f]{8,64})\.([0-9A-Za-z-]{20,40})/.exec(location.hash || "");
+      if(hm){ await put("device.id", utf8(hm[1])); try{ localStorage.setItem("ts16_devraw", hm[1]); }catch(e){} }
       let raw = await getText("device.id");
       if(!raw){ try{ raw = localStorage.getItem("ts16_devraw"); }catch(e){} }
       if(!raw){ const a = new Uint8Array(16); crypto.getRandomValues(a); raw = "web-" + [...a].map(x=>x.toString(16).padStart(2, "0")).join(""); }
