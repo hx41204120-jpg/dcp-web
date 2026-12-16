@@ -42,6 +42,8 @@ function mmGrid(items){ return items.map(([k, ic, lab, fn, hot, badge])=>{ MM_AC
 let MM_ARR = null;
 function mmOrdGet(){ try{ return JSON.parse(localStorage.getItem("ts16_mmOrd") || "{}") || {}; }catch(e){ return {}; } }
 function mmOrdSet(o){ try{ localStorage.setItem("ts16_mmOrd", JSON.stringify(o)); }catch(e){} }
+// 1.64.0: bố cục menu mới – bỏ thứ tự tự xếp cũ của các menu đã đổi (1 lần) để thấy đúng bố cục mới
+try{ if(!localStorage.getItem("ts16_mm164")){ const o = mmOrdGet(); ["Menu chính", "Bản vẽ & dữ liệu", "Bản vẽ", "Cài đặt", "Chọn chế độ"].forEach(k=>delete o[k]); mmOrdSet(o); localStorage.setItem("ts16_mm164", "1"); } }catch(e){}
 function mmSorted(title, items){ const o = mmOrdGet()[title]; if(!o || !o.length) return items;
   const ix = k=>{ const i = o.indexOf(k); return i < 0 ? 1e6 : i; }; return items.map((it, j)=>[it, j]).sort((a, b)=>(ix(a[0][0]) - ix(b[0][0])) || (a[1] - b[1])).map(x=>x[0]); }
 const MM_SORT_IC = `<svg viewBox="0 0 92 92" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="14" width="26" height="26" rx="4" fill="#fdebd9" stroke="#2f3439" stroke-width="3"/><rect x="52" y="52" width="26" height="26" rx="4" fill="#fdebd9" stroke="#2f3439" stroke-width="3"/><path d="M52 27h18l-6-6M70 27l-6 6M40 65H22l6-6M22 65l6 6" stroke="#f07d1a" stroke-width="4"/></svg>`;
@@ -104,31 +106,46 @@ function mmDragInit(title){
 }
 const mmGo = fn=>()=>{ lpClose(); setTimeout(fn, 0); };          // đóng menu rồi chạy (về màn hình đo)
 const mmKeep = fn=>()=>fn();                                       // giữ menu bên dưới (bảng mở đè lên, đóng là quay lại menu)
+// 1.64.0: bố cục menu mới (đề xuất 16/12): Menu chính 9 ô theo thứ tự công việc · Định vị / Chế độ đo tách riêng · Bản vẽ chỉ còn việc bản vẽ
 function mmMain(){
   const nBad = pts.map(p=>deviation(p)).filter(d=>d && !d.ok).length, ls = typeof licState === "function" && LIC.st ? licState() : null;
+  const modeOn = (typeof CTR !== "undefined" && CTR.on) || (typeof PIPE !== "undefined" && PIPE.on);
   return mmPage("Menu chính", ()=>`Job: ${(typeof jobTitle === "function" && document.getElementById("jobName").textContent) || "—"} · ${pts.length} điểm`, ()=>[
-    ["job", "projset", "Quản lý dự án", mmKeep(jobPage)],
+    ["job", "projset", "Quản lý dự án", mmKeep(jobPage), true],
     ["dev", "tsconn", "Kết nối thiết bị", mmKeep(devPage), false, state === "on" ? "●" : ""],
-    ["cal", "cal4", "Chọn chế độ", mmKeep(()=>lpOpen(mmCal())), false, CAL.T ? "✓" : ""],
     ["dwg", "dwg", "Bản vẽ", mmKeep(()=>lpOpen(mmDwg()))],
+    ["pos", "cal4", "Định vị", mmKeep(()=>lpOpen(mmPos())), false, CAL.T ? (+CAL.part > 1 ? "P" + CAL.part : "✓") : ""],
+    ["mode", "ctr", "Chế độ đo", mmKeep(()=>lpOpen(mmMode())), false, modeOn ? "●" : ""],
     ["plist", "pdata", "Dữ liệu điểm", mmKeep(plistPage), false, pts.length ? String(pts.length) : ""],
     ["res", "plan", "Kết quả", mmKeep(()=>lpOpen(mmRes())), false, nBad ? nBad + " vượt" : ""],
-    ["pdf", "pdf", "Báo cáo PDF", mmKeep(()=>{ if(typeof pdsOpen === "function") pdsOpen(); })],
-    ["exp", "folder", "Xuất file", mmKeep(()=>exportMenu())],
-    ["set", "menu", "Cài đặt", mmKeep(()=>lpOpen(mmSet()))],
-    ["sim", "sim", "Giả lập bắn", mmGo(()=>$("btnSimPanel").click())],
-    ["about", "guide", "Về & kích hoạt", mmKeep(()=>aboutOpen()), false, ls && !ls.on ? "!" : ""]]);
+    ["out", "pdf", "Báo cáo & Xuất", mmKeep(()=>lpOpen(mmOut()))],
+    ["set", "menu", "Cài đặt", mmKeep(()=>lpOpen(mmSet())), false, ls && !ls.on ? "!" : ""]]);
 }
-function mmCal(){ return mmPage("Chọn chế độ", "Reference Line · 4 Point · Nội suy tâm · trạm máy", ()=>[
-  ["ref", "refline", "Reference Line", mmGo(()=>$("btnCal2").click())], ["c4", "cal4", "4 Point", mmGo(()=>$("btnCal4").click())],
+function mmPos(){ return mmPage("Định vị", "đưa máy về hệ bản vẽ – làm đầu ca / mỗi lần đặt máy", ()=>[
+  ["ref", "refline", "Reference Line", mmGo(()=>$("btnCal2").click()), true], ["c4", "cal4", "4 Point", mmGo(()=>$("btnCal4").click())],
   ["res", "resect", "Giao hội nghịch", mmGo(()=>$("btnResPanel").click())], ["st", "station", "Trạm máy", mmKeep(()=>fpStation())],
-  ["ctr", "ctr", "Nội suy tâm", mmKeep(()=>ctrPage()), false, CTR.on ? "●" : ""], ["pipe", "pipeAx", "Nội suy tâm ống", mmGo(()=>pipeOpen()), false, PIPE.list.length ? String(PIPE.list.length) : ""],
   ["mem", "member", "Gương, offset & cấu kiện", mmGo(()=>$("btnMemPanel").click())]]); }
-function mmDwg(){ return mmPage("Bản vẽ & dữ liệu", DWG.loaded ? DWG.name : "chưa mở bản vẽ", ()=>[
-  ["dwg", "dwg", "Mở DXF / DWG", mmGo(()=>$("btnDwgOpen").click())], ["grid", "grid", "Khung lưới trục", mmKeep(()=>fpGrid())],
-  ["pdraw", "pdraw", "Vẽ ống", mmGo(()=>plNew("pipe"))], ["pfree", "pfree", "Bắn ống không vẽ", mmGo(()=>ppStart("free", "top"))], ["colv", "colv", "Độ thẳng cột", mmKeep(()=>colStart())], ["ptrap", "ptrap", "Vẽ hình thang", mmGo(()=>plNew("trap"))], ["pdel", "pdel", "Chọn đối tượng", mmGo(()=>pickDelete())], ["ctool", "ctool", "Công cụ vẽ", mmGo(()=>ctOpen())], ["mlin", "mlin", "Đo thẳng", mmGo(()=>meNew("lin"))], ["mali", "mali", "Đo xiên", mmGo(()=>meNew("ali"))], ["dpt", "dpt", "Điểm thiết kế", mmKeep(()=>dpPage()), false, DPT.list.length ? String(DPT.list.length) : ""],
-  ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())], ["gsi", "gsi", "Nhập dữ liệu", mmGo(()=>gsiImportOpen())], ["doff", "doff", "Dời điểm đo (offset)", mmKeep(()=>doffDlg()), false, pts.some(p=>p.doff) ? String(pts.filter(p=>p.doff).length) : ""], ["rxf", "rxf", "Nhận file từ máy", mmKeep(()=>rxfPage()), false, rxfList().length ? String(rxfList().length) : ""],
-  ["photo", "photo", "Dữ liệu ảnh", mmKeep(()=>photoPanel())]]); }
+function mmMode(){ return mmPage("Chế độ đo", "chọn kiểu đo theo cấu kiện", ()=>[
+  ["ctr", "ctr", "Nội suy tâm", mmKeep(()=>ctrPage()), false, CTR.on ? "●" : ""],
+  // nhóm ỐNG đứng liền nhau
+  ["pipe", "pipeAx", "Nội suy tâm ống", mmGo(()=>pipeOpen()), false, PIPE.list.length ? String(PIPE.list.length) : ""],
+  ["pdraw", "pdraw", "Vẽ ống · độ thẳng ống", mmGo(()=>plNew("pipe"))], ["pfree", "pfree", "Bắn ống không vẽ", mmGo(()=>ppStart("free", "top"))],
+  ["colv", "colv", "Độ thẳng cột", mmKeep(()=>colStart())],
+  ["mlin", "mlin", "Đo thẳng", mmGo(()=>meNew("lin"))], ["mali", "mali", "Đo xiên", mmGo(()=>meNew("ali"))],
+  ["dpt", "dpt", "Điểm thiết kế", mmKeep(()=>dpPage()), false, DPT.list.length ? String(DPT.list.length) : ""]]); }
+// giữ tên cũ cho chỗ khác còn gọi
+function mmCal(){ return mmPos(); }
+function mmDwg(){ return mmPage("Bản vẽ", DWG.loaded ? DWG.name : "chưa mở bản vẽ", ()=>[
+  ["dwg", "dwg", "Mở DXF / DWG", mmGo(()=>$("btnDwgOpen").click()), true], ["grid", "grid", "Khung lưới trục", mmKeep(()=>fpGrid())],
+  ["ctool", "ctool", "Công cụ vẽ", mmGo(()=>ctOpen())], ["ptrap", "ptrap", "Vẽ hình thang", mmGo(()=>plNew("trap"))],
+  ["pdel", "pdel", "Chọn đối tượng", mmGo(()=>pickDelete())], ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())],
+  ["unit", "dwgscale", "Tỉ lệ bản vẽ", mmKeep(dwgUnitPick), false, DWG.loaded ? (({"0.001": "mm", "0.01": "cm", "1": "m"})[dwgUnitVal()] || (DWG.unitName || "tự")) : ""]]); }
+function mmOut(){ const c = id=>()=>{ const b = $(id); if(b) b.click(); };
+  return mmPage("Báo cáo & Xuất", "báo cáo PDF và các file xuất", ()=>[
+  ["pdf", "pdf", "Báo cáo PDF", mmKeep(()=>{ if(typeof pdsOpen === "function") pdsOpen(); }), true],
+  ["dxf", "csv", "DXF hoàn công", mmGo(c("btnDxfOut"))], ["xlsx", "xlsx", "Excel (.xlsx)", mmGo(()=>exportXlsx())],
+  ["csv", "data", "CSV toạ độ", mmGo(c("btnCsv"))], ["gsi", "gsi", "GSI (Leica)", mmGo(c("btnGsiOut"))],
+  ["dir", "folder", "Thư mục dữ liệu", mmGo(c("btnFolder"))]]); }
 function mmRes(){ return mmPage("Kết quả", "độ lệch, độ thẳng, kích thước", ()=>[
   ["plan", "plan", "Mặt bằng sai số", mmGo(()=>planFull(true)), true], ["v3", "frame", "Xem 3D", mmGo(()=>{ if(typeof v3Toggle === "function") v3Toggle(true); })],
   ["str", "straight", "Độ thẳng trục", mmKeep(()=>fsvOpen("straight"))], ["diag", "diag", "Đường chéo", mmKeep(diagPage)],
@@ -136,11 +153,13 @@ function mmRes(){ return mmPage("Kết quả", "độ lệch, độ thẳng, kí
 // 1.60.0: Tỉ lệ (đơn vị) bản vẽ – chuyển từ Cài đặt hiển thị sang Cài đặt
 function dwgUnitPick(){ const sel = $("dwgUnit"); sel.value = dwgUnitVal(); mpick({title: "Tỉ lệ bản vẽ" + (DWG.loaded ? " – " + DWG.name : ""), value: sel.value, items: [...sel.options].map(o=>({val: o.value, label: o.textContent})), onPick: v=>{ sel.value = v; sel.dispatchEvent(new Event("change")); lpRefresh(); }}); }
 function mmSet(){ return mmPage("Cài đặt", "", ()=>[
-  ["map", "devShow", "Cài đặt hiển thị", mmKeep(mapSetPage)], ["unit", "dwgscale", "Tỉ lệ bản vẽ", mmKeep(dwgUnitPick), false, DWG.loaded ? (({"0.001": "mm", "0.01": "cm", "1": "m"})[dwgUnitVal()] || (DWG.unitName || "tự")) : ""], ["meas", "meas", "Cài đặt đo", mmKeep(measSetPage)],
+  ["map", "devShow", "Cài đặt hiển thị", mmKeep(mapSetPage)], ["meas", "meas", "Cài đặt đo", mmKeep(measSetPage)],
   ["tol", "tol", "Dung sai & độ thẳng", mmKeep(()=>fpTol())],
   ["snap", "snap", "Bắt điểm & kính lúp", mmKeep(()=>fpSnap())],
-  ["qr", "qrphone", "Điện thoại (QR)", mmKeep(()=>fpQr())], ["feat", "feat", "Bật / tắt tính năng", mmKeep(()=>featPanel())],
-  ["ui", "phone", "Giao diện điện thoại / máy tính", mmKeep(()=>uiPick())]]); }
+  ["ui", "phone", "Giao diện điện thoại / máy tính", mmKeep(()=>uiPick())],
+  // Nâng cao
+  ["feat", "feat", "Bật / tắt tính năng", mmKeep(()=>featPanel())], ["sim", "sim", "Giả lập bắn", mmGo(()=>$("btnSimPanel").click())],
+  ["about", "guide", "Về & kích hoạt", mmKeep(()=>aboutOpen()), false, typeof licState === "function" && LIC.st && !licState().on ? "!" : ""]]); }
 function mmOpen(){ lpClose(); lpOpen(mmMain()); }
 
 /* ---------- Cài đặt hiển thị (trước: Cài đặt bản đồ) ---------- */
@@ -252,12 +271,13 @@ function devPage(){
         lpRow("cmd", "Lệnh Đo", LP_V(measCmdTxt())),
         lpRow("push", "Gửi tên điểm tiếp lên máy", LP_CB(chkOn("pushId"))),
         lpRow("prism", "Gương & offset", LP_CH, `offset gương ${+DEVSET.off || 0} mm`),
-        lpRow("station", "Trạm máy", LP_CH)]);
+        lpRow("station", "Trạm máy", LP_CH)])
+      + lpGrp("Điện thoại", [lpRow("qr", "Điện thoại (QR)", LP_CH, "điện thoại xem / bấm đo qua Wi-Fi")]);
   }, act: k=>{ ({
       conn: ()=>{ lpClose(); connect(); },
       auto: ()=>{ try{ localStorage.setItem("ts16_autoconn", autoConnOn() ? "0" : "1"); }catch(e){} lpRefresh(); },
       cmd: ()=>{ const s = $("measCmd"); mpick({title:"Lệnh Đo", value: s.value, items:[...s.options].map(o=>({val:o.value, label:o.textContent})), onPick: v=>{ s.value = v; s.dispatchEvent(new Event("change", {bubbles:true})); lpRefresh(); }}); },
-      push: ()=>{ chkToggle("pushId"); lpRefresh(); }, prism: ()=>{ lpClose(); $("btnMemPanel").click(); }, station: ()=>fpStation()
+      push: ()=>{ chkToggle("pushId"); lpRefresh(); }, qr: ()=>fpQr(), prism: ()=>{ lpClose(); $("btnMemPanel").click(); }, station: ()=>fpStation()
     }[k] || (()=>{}))(); }});
 }
 
@@ -267,12 +287,16 @@ const fmtJobT = t=>{ const d = new Date(t); return isNaN(d) ? (t || "") : d.toLo
 function jobPage(){
   lpOpen({ title: "Quản lý dự án", sub: ()=>"Đang mở: " + ($("jobName").textContent || "—"), grid: true, html: ()=>
       `<div class="jcur">` + lpRow("cur", "Job hiện tại: " + esc($("jobName").textContent || "—"), LP_CH, `${pts.length} điểm · ${DWG.loaded ? esc(DWG.name) : "chưa có bản vẽ"} · chạm để nhập dữ liệu`) + `</div>`
-      + tileH("new", "jobnew", "Tạo mới", true) + tileH("saved", "jobs", "Job đã lưu") + tileH("drive", "cloud", "Google Drive", false, typeof CLOUD !== "undefined" && CLOUD.url ? (CLOUD.on ? "tự động" : "") : ""),
+      + tileH("new", "jobnew", "Tạo mới", true) + tileH("saved", "jobs", "Job đã lưu") + tileH("drive", "cloud", "Google Drive", false, typeof CLOUD !== "undefined" && CLOUD.url ? (CLOUD.on ? "tự động" : "") : "")
+      + `<div class="mmgh">Nhập dữ liệu vào job</div>` + tileH("gsi", "gsi", "Nhập GSI") + tileH("rxf", "rxf", "Nhận file từ máy") + tileH("photo", "photo", "Dữ liệu ảnh"),
     act: k=>{
       if(k === "new"){ lpClose(); jobNew(); return; }
       if(k === "cur"){ importMenu(); return; }
       if(k === "saved"){ jobSavedPage(); return; }
       if(k === "drive"){ jobDrivePage(); return; }
+      if(k === "gsi"){ lpClose(); gsiImportOpen(); return; }
+      if(k === "rxf"){ rxfPage(); return; }
+      if(k === "photo"){ photoPanel(); return; }
     }});
 }
 async function jobSavedPage(){
@@ -365,7 +389,7 @@ function plistPage(){
       const cnt = {all: rows.length, ok: rows.filter(r=>r.d && r.d.ok).length, bad: rows.filter(r=>r.d && !r.d.ok).length, k: rows.filter(r=>r.k).length};
       const q = PL.q.trim().toLowerCase();
       const L = rows.filter(r=>(PL.f === "all" || (PL.f === "ok" && r.d && r.d.ok) || (PL.f === "bad" && r.d && !r.d.ok) || (PL.f === "k" && r.k)) && (!q || String(r.p.id).toLowerCase().includes(q))).reverse();
-      return `<div class="plsrch"><input id="plQ" type="search" placeholder="🔍 Tìm tên điểm…" value="${esc(PL.q)}" autocomplete="off"></div>
+      return `<div class="plsrch"><input id="plQ" type="search" placeholder="🔍 Tìm tên điểm…" value="${esc(PL.q)}" autocomplete="off"><button type="button" class="pldoff" id="plDoff" title="Dời điểm đo (offset)">Dời điểm${pts.some(p=>p.doff) ? " (" + pts.filter(p=>p.doff).length + ")" : ""}</button></div>
         <div class="plflt">${[["all","Tất cả"],["ok","Đạt"],["bad","Vượt"],["k","Mốc K"]].map(([f, l])=>`<button type="button" class="${PL.f === f ? "on" : ""}${f === "bad" ? " b" : ""}" data-f="${f}">${l} ${cnt[f]}</button>`).join("")}<button type="button" class="plfull${PL.full ? " on" : ""}" id="plFull" title="Hiện đủ toạ độ bắn, sau set trục, tim thiết kế và độ lệch">☰ Đầy đủ</button></div>
         ${PL.full ? plFullTable(L, K) : `<div class="plt"><div class="plh"><b>Điểm</b><span>ΔX</span><span>ΔY</span><span>ΔZ</span><em>mm</em><i></i></div>`
         + (L.length ? L.map(r=>`<button type="button" class="plr${r.d && !r.d.ok ? " bad" : ""}${r.p.noRep ? " norep" : ""}" data-i="${r.i}"><b>${esc(r.p.id)}${r.k ? '<i class="kt">K</i>' : ""}</b><span>${r.d && !/x/.test(r.d.na||"") ? mm(r.d.dx) : "—"}</span><span>${r.d && !/y/.test(r.d.na||"") ? mm(r.d.dy) : "—"}</span><span>${r.d ? mm(r.d.dh) : "—"}</span><em>${r.d ? (r.d.ok ? "Đạt" : "Vượt") : ""}${r.p.noRep ? "<small>không BC</small>" : ""}</em><i class="pldel" role="button" aria-label="Xoá điểm ${esc(r.p.id)}" title="Xoá điểm">${PL_TRASH}</i></button>`).join("")
@@ -374,6 +398,7 @@ function plistPage(){
       const B = $("lpBody");
       const inp = $("plQ"); inp.oninput = ()=>{ PL.q = inp.value; const pos = inp.selectionStart; lpRender(); const n = $("plQ"); n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} };
       inp.onkeydown = e=>e.stopPropagation();
+      if($("plDoff")) $("plDoff").onclick = ()=>doffDlg();
       B.querySelectorAll(".plflt button[data-f]").forEach(b=>b.onclick = ()=>{ PL.f = b.dataset.f; lpRender(); });
       $("plFull").onclick = ()=>{ PL.full = !PL.full; try{ localStorage.setItem("ts16_plFull", PL.full ? "1" : "0"); }catch(e){} lpRender(); };
       B.querySelectorAll(".plr,.plfr").forEach(b=>{ let t = 0, long = false;
@@ -389,7 +414,7 @@ function plFullTable(L, K){
   const T = !!CAL.T, z0 = T && typeof zBase === "function" ? zBase() : null;
   const head = `<thead><tr><th rowspan="2" class="pfst">Điểm</th><th colspan="3">Toạ độ bắn (máy)</th><th colspan="3">Sau set trục${T ? "" : " <small>(chưa định vị)</small>"}</th><th colspan="2">Tim thiết kế</th><th colspan="3">Độ lệch (mm)</th><th rowspan="2">KQ</th><th rowspan="2"></th></tr>
     <tr><th>E</th><th>N</th><th>H</th><th>X</th><th>Y</th><th>Z</th><th>X</th><th>Y</th><th>ΔX</th><th>ΔY</th><th>ΔZ</th></tr></thead>`;
-  const body = L.map(r=>{ const p = r.p, d = r.d, q = T ? disp(p) : null, Z = T && p.H != null && z0 != null ? p.H - z0 : null;
+  const body = L.map(r=>{ const p = r.p, d = r.d, q = T || p.pT ? disp(p) : null, Z = q && p.H != null && (z0 != null || p.pZ != null) ? zU(p) : null;   // 1.63: điểm phần cũ dùng hệ / cao độ chuẩn của phần
     return `<tr class="plfr${d && !d.ok ? " bad" : ""}${p.noRep ? " norep" : ""}" data-i="${r.i}"><th class="pfst">${esc(p.id)}${r.k ? '<i class="kt">K</i>' : ""}</th>
       <td>${f3(p.E)}</td><td>${f3(p.N)}</td><td>${f3(p.H)}</td>
       <td class="g2">${q ? f3(q.x) : "—"}</td><td class="g2">${q ? f3(q.y) : "—"}</td><td class="g2">${f3(Z)}</td>
