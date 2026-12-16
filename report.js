@@ -482,10 +482,16 @@ function buildDXF(){
   const g = (c,v)=>{ L.push(String(c)); L.push(String(v)); };
   const kname = DEVSET.kmode==="k3d" ? "K3D" : "K2D";
   const layers = [["BAN_VE",8,"CONTINUOUS"],["TAM_TRUC",1,"TAMTRUC"],["DIEM_DO",4,"CONTINUOUS"],["TEN_DIEM",7,"CONTINUOUS"],["LECH_DAT",3,"CONTINUOUS"],["LECH_VUOT",1,"CONTINUOUS"],["DINH_VI",30,"CONTINUOUS"],[kname,1,"CENTER"],["TOADO_MAY",8,"CONTINUOUS"],["LECH_Z",1,"CONTINUOUS"],["GOC_TRUC",2,"CONTINUOUS"],["KT_DO",3,"CONTINUOUS"],["KT_THIETKE",5,"CONTINUOUS"],["KT_DUONG",5,"CONTINUOUS"],["KT_GIONG",5,"CONTINUOUS"],["DUONG_CHEO",6,"CONTINUOUS"],["MAY_VUOT",1,"CONTINUOUS"],["DO_THANG",1,"CONTINUOUS"],["DO_THANG_DAT",3,"CONTINUOUS"]];
+  // 1.64.2: định vị nhiều phần – mỗi phần 1 lớp PHAN_k (màu như màn đo: xanh dương · cam · xanh lá · tím · xanh ngọc · hồng), khung nét đứt + nhãn
+  const PACI = [5, 30, 3, 200, 4, 6], PON = typeof partsOn === "function" && partsOn(), paci = k=>PACI[((+k || 1) - 1) % PACI.length];
+  const PL = PON ? [...new Set(repRows().map(r=>ptPart(r.p)))].sort((a, b)=>a - b) : [];
+  PL.forEach(k=>layers.push(["PHAN_" + k, paci(k), "DASHED"]));
   g(0,"SECTION"); g(2,"HEADER"); g(9,"$ACADVER"); g(1,"AC1009"); g(9,"$INSUNITS"); g(70, u===0.001?4:u===0.01?5:6); g(0,"ENDSEC");
   g(0,"SECTION"); g(2,"TABLES");
   const cl = [0.05,-0.01,0.01,-0.01].map(v=>v/u);   // nét center: 50 · 10 · 10 · 10 mm thực
-  g(0,"TABLE"); g(2,"LTYPE"); g(70,3);
+  g(0,"TABLE"); g(2,"LTYPE"); g(70,4);
+  { const dl = [0.12, -0.06].map(v=>v/u);   // nét đứt khung phần: 120 · 60 mm thực
+    g(0,"LTYPE"); g(2,"DASHED"); g(70,0); g(3,"Dashed __ __ __"); g(72,65); g(73,2); g(40,dl.reduce((a,b)=>a+Math.abs(b),0).toFixed(4)); dl.forEach(v=>g(49,v.toFixed(4))); }
   g(0,"LTYPE"); g(2,"CONTINUOUS"); g(70,0); g(3,"Solid line"); g(72,65); g(73,0); g(40,0);
   g(0,"LTYPE"); g(2,"CENTER"); g(70,0); g(3,"Center ____ _ ____ _"); g(72,65); g(73,4); g(40,cl.reduce((a,b)=>a+Math.abs(b),0).toFixed(4)); cl.forEach(v=>g(49,v.toFixed(4)));
   // đường tâm trục (lớp TAM_TRUC, đỏ): chu kỳ nét ≈ 14 mm trên giấy theo tỉ lệ báo cáo (như PDF)
@@ -512,10 +518,15 @@ function buildDXF(){
       x = pr.X + dx/L*s - th*u*0.8; y = pr.Y + dy/L*s - th*u*0.35; }
     text("DINH_VI", x, y, th, "K"+(i+1)); });
   const tm = REP.txt || 0.15;
+  if(PON){ const B = {}; repRows().forEach(r=>{ const k = ptPart(r.p), b = B[k] = B[k] || {x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, n: 0};
+      b.x0 = Math.min(b.x0, r.q.x); b.y0 = Math.min(b.y0, r.q.y); b.x1 = Math.max(b.x1, r.q.x); b.y1 = Math.max(b.y1, r.q.y); b.n++; });
+    Object.keys(B).forEach(k=>{ const b = B[k], pd = tm*3, L = "PHAN_" + k, x0 = b.x0 - pd, y0 = b.y0 - pd, x1 = b.x1 + pd, y1 = b.y1 + pd;
+      line(L, x0, y0, x1, y0); line(L, x1, y0, x1, y1); line(L, x1, y1, x0, y1); line(L, x0, y1, x0, y0);
+      text(L, x0 + tm*0.4, y1 - tm*1.7, th*1.2, `PHAN ${k} - ${b.n} diem`); }); }   // nhãn nằm TRONG khung (không đè chuỗi kích thước)
   repRows().forEach(r=>{
-    const {x,y} = r.q;
-    g(0,"POINT"); g(8,"DIEM_DO"); g(10,U(x)); g(20,U(y)); g(30, r.p.H==null?0:(r.p.H/u).toFixed(4));
-    g(0,"CIRCLE"); g(8,"DIEM_DO"); g(10,U(x)); g(20,U(y)); g(30,0); g(40,(tm*0.25/u).toFixed(4));
+    const {x,y} = r.q, pc = PON ? paci(ptPart(r.p)) : 0;      // chấm điểm theo màu phần
+    g(0,"POINT"); g(8,"DIEM_DO"); if(pc) g(62,pc); g(10,U(x)); g(20,U(y)); g(30, r.p.H==null?0:(r.p.H/u).toFixed(4));
+    g(0,"CIRCLE"); g(8,"DIEM_DO"); if(pc) g(62,pc); g(10,U(x)); g(20,U(y)); g(30,0); g(40,(tm*0.25/u).toFixed(4));
     if(!hideNames()) text("TEN_DIEM", x + tm*0.5, y + tm*0.4, th, r.p.id.replace(/[^\x20-\x7E]/g,"?"));
     if(CAL.T && !hideNames()) text("TOADO_MAY", x + tm*0.5, y - tm*1.9, th*0.7, `May: E=${r.p.E.toFixed(3)} N=${r.p.N.toFixed(3)}`);
     if(r.dv && !r.k && DEVSET.kmode !== "off"){
