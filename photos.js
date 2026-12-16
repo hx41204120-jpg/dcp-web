@@ -13,7 +13,7 @@ function pdbOpen(){
   return new Promise((res, rej)=>{
     let rq; try{ rq = indexedDB.open("ts09_photos", 1); }catch(e){ rej(e); return; }
     rq.onupgradeneeded = ()=>{ rq.result.createObjectStore("p", {keyPath:"id"}); };
-    rq.onsuccess = ()=>{ PDB.db = rq.result; res(PDB.db); };
+    rq.onsuccess = ()=>{ const d = rq.result; d.onclose = ()=>{ PDB.db = null; }; d.onversionchange = ()=>{ try{ d.close(); }catch(e){} PDB.db = null; }; PDB.db = d; res(d); };   // 1.62.10: trình duyệt đóng kết nối → lần sau mở lại
     rq.onerror = ()=>rej(rq.error);
   });
 }

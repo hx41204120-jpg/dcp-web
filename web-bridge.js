@@ -23,8 +23,15 @@
 
   /* ---------- kho dữ liệu trong trình duyệt (IndexedDB: đường dẫn → Uint8Array) ---------- */
   let dbP = null;
-  const db = ()=>dbP || (dbP = new Promise((res, rej)=>{ const r = indexedDB.open("dcp-web", 1); r.onupgradeneeded = ()=>r.result.createObjectStore("f"); r.onsuccess = ()=>res(r.result); r.onerror = ()=>rej(r.error); }));
-  const tx = async (mode, fn)=>{ const d = await db(); return new Promise((res, rej)=>{ const t = d.transaction("f", mode), s = t.objectStore("f"); const r = fn(s); t.oncomplete = ()=>res(r && r.result); t.onerror = ()=>rej(t.error); }); };
+  // 1.62.10: trình duyệt (Chrome Android) có thể tự ĐÓNG kết nối khi app chạy nền lâu / thiếu bộ nhớ → "database connection is closing".
+  // Khi đó mở lại kết nối và chạy lại giao dịch 1 lần (trước đây lỗi luôn → không sao lưu / không lưu được job).
+  const db = ()=>dbP || (dbP = new Promise((res, rej)=>{ const r = indexedDB.open("dcp-web", 1); r.onupgradeneeded = ()=>r.result.createObjectStore("f");
+    r.onsuccess = ()=>{ const d = r.result; d.onclose = ()=>{ dbP = null; }; d.onversionchange = ()=>{ try{ d.close(); }catch(e){} dbP = null; }; res(d); };
+    r.onerror = ()=>{ dbP = null; rej(r.error); }; }));
+  const tx1 = async (mode, fn)=>{ const d = await db(); return new Promise((res, rej)=>{ const t = d.transaction("f", mode), s = t.objectStore("f"); const r = fn(s); t.oncomplete = ()=>res(r && r.result); t.onerror = ()=>rej(t.error); t.onabort = ()=>rej(t.error || new Error("IndexedDB abort")); }); };
+  const tx = async (mode, fn)=>{ try{ return await tx1(mode, fn); }catch(e){
+    if(!/closing|closed|InvalidState/i.test(String(e && (e.name + " " + e.message)))) throw e;
+    dbP = null; return tx1(mode, fn); } };
   const put = (k, u8)=>tx("readwrite", s=>s.put(u8, k));
   const get = k=>tx("readonly", s=>s.get(k));
   const del = k=>tx("readwrite", s=>s.delete(k));
