@@ -82,7 +82,11 @@ function asBuiltCalc(){
   //   DEVSET.diagMode: "k" (4 mốc K) | "grid" (4 góc lưới) | "none"; DEVSET.diagX: đường chéo tuỳ chọn [[tên A, tên B], …]
   if(DEVSET.diagOn !== false){
     const mode = DEVSET.diagMode || "k", Kd = kDevs();
+    // 1.63.0: định vị nhiều phần – mỗi phần cũ có đủ 4 mốc K (kOld) cũng có cặp đường chéo của phần đó
+    const KO = mode === "k" ? kOldDevs() : [];
+    KO.forEach(L=>{ const o = ringOrder(L); out.diags.push(seg(o[0], o[2], "d"), seg(o[1], o[3], "d")); });
     if(mode === "k" && Kd.length >= 4){ const o = ringOrder(Kd.slice(0, 4)); out.diags.push(seg(o[0], o[2], "d"), seg(o[1], o[3], "d")); }
+    else if(mode === "k" && KO.length){ /* phần hiện tại chưa đủ 4 K: chỉ vẽ chéo các phần cũ */ }
     else if(mode !== "none"){
       const C0 = 0, C1 = cols.length-1, R0 = 0, R1 = rows.length-1;
       if(C1 > 0 && R1 > 0){
@@ -96,13 +100,16 @@ function asBuiltCalc(){
   (DEVSET.diagX || []).forEach(([a, b])=>{ const A = devById(a), B = devById(b); if(A && B && !A.na && !B.na) out.diags.push(Object.assign(seg(A, B, "d"), {custom:true})); });
   return out;
 }
+// mốc K của các PHẦN cũ (định vị nhiều phần): nhóm theo phần, chỉ lấy phần có đủ 4 K
+function kOldDevs(){ const G = {}; pts.forEach(p=>{ if(!p.kOld || !p.part) return; const d = deviation(p); if(!d || d.na) return; (G[p.part] = G[p.part] || {})[p.kOld] = Object.assign({}, d, {pid: p.id}); });
+  return Object.values(G).map(g=>[1, 2, 3, 4].map(i=>g[i]).filter(Boolean)).filter(L=>L.length === 4); }
 // độ lệch của các điểm mốc K đã bắn (theo thứ tự K1…K4)
 function kDevs(){ return (CAL.pairs || []).map(k=>{ if(!k.pid) return null; const p = pts.slice().reverse().find(q=>q.id === k.pid && (k.E == null || q.E === k.E)) || pts.slice().reverse().find(q=>q.id === k.pid); const d = p && deviation(p); return d && !d.na ? d : null; }).filter(Boolean); }
 function devById(id){ const p = pts.slice().reverse().find(q=>String(q.id) === String(id)); return p ? deviation(p) : null; }
 // sắp 4 điểm theo vòng quanh trọng tâm (để chéo luôn là 0-2 và 1-3, bất kể thứ tự K1…K4 chọn thế nào)
 function ringOrder(L, fx, fy){ fx = fx || (d=>d.tx); fy = fy || (d=>d.ty); const cx = L.reduce((s, d)=>s + fx(d), 0)/L.length, cy = L.reduce((s, d)=>s + fy(d), 0)/L.length;
   return L.slice().sort((a, b)=>Math.atan2(fy(a) - cy, fx(a) - cx) - Math.atan2(fy(b) - cy, fx(b) - cx)); }
-function isK(p){ return !!p.ctrl || CAL.pairs.some(k=>k.pid===p.id && k.E===p.E); }
+function isK(p){ return !!p.ctrl || !!p.kOld || CAL.pairs.some(k=>k.pid===p.id && k.E===p.E); }   // kOld: mốc K của phần cũ
 function showK(){ return true; }        // 1.36.9: luôn hiện độ lệch tại mốc K (sai số dư) – bỏ tuỳ chọn tắt
 function seg(a, b, ax){
   const des = ax === "x" ? Math.abs(b.tx - a.tx) : ax === "y" ? Math.abs(b.ty - a.ty) : Math.hypot(b.tx - a.tx, b.ty - a.ty);
@@ -117,7 +124,6 @@ function abTxt(s){
   const {m, d, df} = abRound(s);
   return {m: `${m}/${df >= 0 ? "+" : "-"}${Math.abs(df)}`, d: `[${d}]`};
 }
-function abFail(dv){ return dv && !dv.ok; }
 
 // Đám mây sửa đổi (revision cloud) quanh tâm (cx, cy), bán kính R, n vòng cung
 function cloudPath(cx, cy, R, n){
@@ -455,16 +461,6 @@ function strName(st, ab){
       return {s:t.s.trim(), off, out}; }).filter(o=>o.out > 0.2 && o.out < 4 && o.off < 0.8).sort((p,q)=>p.off - q.off)[0];
     return t ? "Trục " + t.s : (st.dir === "h" ? "Hàng " : "Cột ") + (st.idx+1); }
 // bảng độ thẳng cho báo cáo
-function strTableHTML(){
-  const ab = (DWG.loaded && DEVSET.show) ? asBuilt() : null, list = abStraight(ab);
-  if(!list.length) return "";
-  const nm = st => strName(st, ab);
-  const rows = list.map((st,i)=>`<tr><td>${i+1}</td><td>${st.dir==="h"?"Ngang (xét ΔY)":"Dọc (xét ΔX)"}</td><td>${nm(st)}</td><td>${st.list.length}</td><td>${esc(st.refName)}</td><td>${st.L.toFixed(3)}</td>`
-    + `<td>${Math.round(Math.abs(st.max))}${st.imax>=0?` (${esc(st.list[st.imax].pid)})`:""}</td><td>${Math.round(st.capT)}</td><td>${Math.round(st.worst.k)}</td><td>${Math.round(st.worst.al)}</td><td class="${st.ok?"ok":"bad"}">${st.ok?"Đạt":"Vượt"}</td></tr>`).join("");
-  return `<h2>Độ thẳng trục (cho phép ${strRuleTxt()})</h2>
-    <p style="font-size:9pt;color:#555;margin:0 0 2mm">Đường chuẩn: nối 2 điểm mốc K (Reference Line / 4 Point) trên tuyến nếu có, không thì nối 2 điểm bắn xa nhau nhất. Lệch đo vuông góc với đường chuẩn; gãy = độ gập tại một nút giữa 2 ô liền kề (lệch của nút so với đường nối 2 nút hai bên); lệch và gãy đều so với dung sai tính theo tổng chiều dài toàn tuyến.</p>
-    <table><thead><tr><th>STT</th><th>Phương</th><th>Tuyến</th><th>Số điểm</th><th>Đường chuẩn</th><th>Dài (m)</th><th>Lệch khỏi đường chuẩn (mm)</th><th>Cho phép (mm)</th><th>Gãy lớn nhất (mm)</th><th>Cho phép (mm)</th><th>Kết quả</th></tr></thead><tbody>${rows}</tbody></table>`;
-}
 
 /* ---------- Xuất DXF (đơn vị bản vẽ) ---------- */
 // g, line, text, U là hàm của buildDXF; tm = cỡ chữ (m)

@@ -106,8 +106,6 @@ const ICONS = {
   home: IC(`<rect x="12" y="12" width="28" height="28" rx="5" stroke="${VK}" stroke-width="3.4"/><rect x="52" y="12" width="28" height="28" rx="5" fill="${O}" stroke="${O}" stroke-width="3.4"/><rect x="12" y="52" width="28" height="28" rx="5" stroke="${VK}" stroke-width="3.4"/><rect x="52" y="52" width="28" height="28" rx="5" stroke="${VK}" stroke-width="3.4"/>`),
 };
 const click = id => ()=>{ const b = $(id); if(b) b.click(); };
-function openMenuAt(id){ return ()=>{ openMenu(); setTimeout(()=>{ const el = $(id); if(el){ el.scrollIntoView({block:"center"}); try{ el.focus(); }catch(e){} } }, 30); }; }
-function openStation(){ const d = [...document.querySelectorAll("aside details")].find(x=>/Cài đặt toạ độ/.test(x.querySelector("summary").textContent)); if(d){ d.open = true; d.scrollIntoView({block:"start"}); } }
 const H_ = t=>["#", t];   // dòng tiêu đề nhóm trong tab (không bấm được)
 const HOME_TABS = [
   {id:"in", name:"① Nhập dữ liệu", icon:"jobOpen", tiles:[
@@ -125,14 +123,14 @@ const HOME_TABS = [
     ["member","Cấu kiện hộp", click("btnMemPanel")]]},
   {id:"out", name:"③ Kết quả", icon:"plan", tiles:[
     ["plan","Mặt bằng sai số", ()=>fsvOpen("plan"), true], ["data","Số liệu điểm đo", ()=>fsvOpen("data")], ["coords","Toạ độ trước / sau xét trục", ()=>fsvOpen("coords")],
-    ["straight","Độ thẳng trục", ()=>fsvOpen("straight")], ["frame","Kích thước & đường chéo", ()=>fpDims()], ["diag","Đường chéo (K / tuỳ chọn)", ()=>diagPage()], ["meas","Bắn 2 lần (X rồi Y)", ()=>twoPage()]]},
+    ["straight","Độ thẳng trục", ()=>fsvOpen("straight")], ["frame","Kích thước & đường chéo", ()=>fpDims()], ["meas","Bắn 2 lần (X rồi Y)", ()=>twoPage()]]},
   {id:"rep", name:"④ Báo cáo & Xuất", icon:"pdf", tiles:[
     H_("Báo cáo"),
     ["devShow","Chỉnh nhãn độ lệch", ()=>labEdit(true)],
     ["tol","Thông tin báo cáo", ()=>fpRep()], ["data","Chọn điểm đưa vào báo cáo", ()=>{ dataFilter = "all"; fsvOpen("data"); }],
     ["photo","Trang ảnh hiện trường", ()=>photoPanel()],
     H_("Xuất file"),
-    ["pdf","Báo cáo PDF", click("btnPdf"), true], ["folder","Xuất file…", ()=>exportMenu(), false, "phone"],
+    ["pdf","Báo cáo PDF", click("btnPdf"), true],
     ["csv","Xuất DXF hoàn công", click("btnDxfOut"), false, "pc"], ["gsi","Xuất GSI", click("btnGsiOut"), false, "pc"], ["xlsx","Xuất Excel", ()=>exportXlsx(), false, "pc"], ["csv","Xuất CSV", click("btnCsv"), false, "pc"],
     ["folder","Thư mục dữ liệu", click("btnFolder"), false, "pc"]]},
   {id:"set", name:"⑤ Cài đặt", icon:"menu", tiles:[
@@ -157,7 +155,9 @@ function fpOutdoor(){
   ui();
 }
 function fpRep(){ fpanOpen("Thông tin báo cáo", "tol", ["repProj","repItem","repUser","repCheck","repInst","repSys","repScale","repTxt"].map(rowOf)); }
-function fpDims(){ fpanOpen("Kích thước & đường chéo", "frame", ["devChains"].map(rowOf)); }
+function fpDims(){ fpanOpen("Kích thước & đường chéo", "frame", ["devChains"].map(rowOf));   // 1.63.0: gộp ô "Đường chéo (K / tuỳ chọn)" vào đây
+  $("fpBody").insertAdjacentHTML("beforeend", `<div class="row"><button type="button" class="btn" id="fpDiag">Đường chéo: tự động K / lưới, thêm đường chéo tuỳ chọn…</button></div>`);
+  $("fpDiag").onclick = ()=>{ fpanClose(); diagPage(); }; }
 // tab mở đầu theo tình huống: chưa có điểm → Nhập dữ liệu; đã định vị → Kết quả; có điểm chưa định vị → Thiết lập toạ độ
 function homeAutoTab(){ return !pts.length && !(typeof DWG !== "undefined" && DWG.loaded) ? "in" : (CAL && CAL.T ? "out" : (pts.length ? "cal" : "in")); }
 let homeTab = "in", homeFirst = true;
@@ -275,7 +275,7 @@ function viewCoords(B, T){
     <div class="fscroll s1"><table class="big"><thead><tr><th>K</th><th>Điểm bắn</th><th>E</th><th>N</th><th>H</th><th></th><th>X bản vẽ</th><th>Y bản vẽ</th><th>dx mm</th><th>dy mm</th><th>Dư mm</th></tr></thead><tbody>${kRows || `<tr><td colspan="11">—</td></tr>`}</tbody></table></div>
     <h3 class="fh3">Tất cả điểm: trước (máy) và sau xét trục (bản vẽ)</h3>
     <div class="fscroll"><table class="big"><thead><tr><th>Điểm</th><th>E</th><th>N</th><th>H</th><th></th><th>X</th><th>Y</th><th>Z</th></tr></thead><tbody>${
-      pts.slice().reverse().map(p=>{ const q = disp(p), z = zU(p); return `<tr><td><b>${esc(p.id)}</b></td><td>${vf3(p.E)}</td><td>${vf3(p.N)}</td><td>${vf3(p.H)}</td><td class="arr">→</td><td>${vf3(rX(q.x))}</td><td>${vf3(rY(q.y))}</td><td>${z==null?"—":z.toFixed(3)}</td></tr>`; try{ zFixUi(); }catch(e){} }).join("")}</tbody></table></div>`;
+      pts.slice().reverse().map(p=>{ const q = disp(p), z = zU(p); return `<tr><td><b>${esc(p.id)}</b></td><td>${vf3(p.E)}</td><td>${vf3(p.N)}</td><td>${vf3(p.H)}</td><td class="arr">→</td><td>${vf3(rX(q.x))}</td><td>${vf3(rY(q.y))}</td><td>${z==null?"—":z.toFixed(3)}</td></tr>`; }).join("")}</tbody></table></div>`;
 }
 function viewStraight(B, T){
   T.innerHTML = `<button class="seg1" id="fvHl">${DEVSET.strHl !== false ? "Ẩn" : "Hiện"} tô gãy trên bản vẽ</button>`;

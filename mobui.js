@@ -421,7 +421,7 @@ function plMenu(i){
 // xoá 1 điểm (hỏi lại, Hoàn tác được) – dùng cho nút thùng rác trên dòng và menu giữ
 function plDel(i){
   const p = pts[i]; if(!p) return;
-  mpick({menu:true, title:`Xoá điểm ${p.id}?`, items:[{val:"y", label:"Xoá – có thể Hoàn tác"}], onPick: ()=>{ if(typeof undoPush === "function") try{ undoPush(); }catch(e){}
+  mpick({menu:true, title:`Xoá điểm ${p.id}?`, items:[{val:"y", label:"Xoá – có thể Hoàn tác"}], onPick: ()=>{   // hoàn tác: save() tự ghi bước (undoMark)
     pts.splice(i, 1); save(); DEVVER++; renderTable(); draw(); if(pts.length) showLast(pts[pts.length-1]); lpRefresh(); toast("Đã xoá điểm " + p.id); }});
 }
 

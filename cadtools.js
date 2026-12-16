@@ -29,7 +29,7 @@ function clDist(l, x, y){ const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, L = Math
 function clDev(p, q){
   if(!CLN.list.length) return null;
   const tl = +DEVSET.tol || 0, over = v=>v != null && Math.round(Math.abs(v)*1000) > tl, R = Math.max(0.05, Math.min(0.3, +DEVSET.R || 0.15));
-  const dh = (()=>{ if(p.H == null) return null; const htk = DEVSET.htk === "" || DEVSET.htk == null ? null : +DEVSET.htk; if(htk != null && isFinite(htk)) return p.H - zBase() - htk; return CAL.T && CAL.T.z0 != null ? p.H - zBase() : null; })();
+  const dh = (()=>{ if(p.H == null) return null; const htk = DEVSET.htk === "" || DEVSET.htk == null ? null : +DEVSET.htk; if(htk != null && isFinite(htk)) return p.H - zBP(p) - htk; return (CAL.T && CAL.T.z0 != null) || p.pZ != null ? p.H - zBP(p) : null; })();
   const fin = dev=>{ dev.ox = tolPos() && !/x/.test(dev.na||"") && over(dev.dx); dev.oy = tolPos() && !/y/.test(dev.na||"") && over(dev.dy); dev.oz = tolZ() && over(dev.dh); dev.ok = !dev.ox && !dev.oy && !dev.oz; return dev; };
   let bn = null; clNodes().forEach(n=>{ const d = Math.hypot(q.x - n.x, q.y - n.y); if(d <= R && (!bn || d < bn.d)) bn = {n, d}; });
   if(bn) return fin({type: "giao trục", tx: bn.n.x, ty: bn.n.y, cx: q.x, cy: q.y, qx: q.x, qy: q.y, shift: 0, mem: null, dx: q.x - bn.n.x, dy: q.y - bn.n.y, d: bn.d, dh});

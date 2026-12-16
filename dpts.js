@@ -16,7 +16,7 @@ function dpDev(p, q){
   DPT.list.forEach(d=>{ const dd = Math.hypot(q.x - d.x, q.y - d.y); if(dd <= R && (!best || dd < best.dd)) best = {d, dd}; });
   if(!best) return null;
   const d = best.d, tl = +DEVSET.tol || 0, over = v=>v != null && Math.round(Math.abs(v)*1000) > tl;
-  let dh = null; if(p.H != null){ const Hz = p.H - zBase();
+  let dh = null; if(p.H != null){ const Hz = p.H - zBP(p);
     if(d.z != null && d.z !== "" && isFinite(+d.z)) dh = Hz - (+d.z);
     else { let htk = DEVSET.htk === "" || DEVSET.htk == null ? null : +DEVSET.htk;
       if(htk == null && typeof frameLevels === "function"){ const FL = frameLevels(); if(FL && FL.length) htk = FL.reduce((a, b)=>Math.abs(b - Hz) < Math.abs(a - Hz) ? b : a); }

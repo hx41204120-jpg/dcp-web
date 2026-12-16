@@ -829,7 +829,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.62.12</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.63.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -1655,7 +1655,9 @@ function refreshChips(){
   if(!$("chipCal")) return;
   const nK = CAL.pairs.filter(k=>k.X!=null && k.E!=null).length;
   $("chipCal").textContent = CAL.T ? `${CAL.T.resect ? "Định vị giao hội" : nK === 2 ? "Reference Line" : "Định vị " + nK + "P"} · RMS ${(CAL.T.rms*1000).toFixed(1)} mm` : "Chưa định vị";
-  if(!CAL.T && typeof calArmed === "function" && calArmed()){ const j = calNextField(); $("chipCal").textContent = `Chờ bắn K${j+1} (${j}/${CAL.pairs.length})`; }
+  if((!CAL.T || +CAL.part > 1) && typeof calArmed === "function" && calArmed()){ const j = calNextField(); $("chipCal").textContent = `Chờ bắn K${j+1} (${j}/${CAL.pairs.length})`; }
+  else if(+CAL.part > 1 && CAL.T && CAL.capturing && nK < CAL.pairs.length) $("chipCal").textContent = `Chọn mốc K cho phần ${CAL.part}`;
+  if(+CAL.part > 1) $("chipCal").textContent = `Phần ${CAL.part} · ` + $("chipCal").textContent;   // 1.63.0: định vị nhiều phần
   $("chipCal").classList.toggle("on", !!CAL.T);
   $("chipDwg").textContent = DWG.loaded ? DWG.name : "Chưa có bản vẽ";
   $("chipDwg").classList.toggle("on", !!DWG.loaded);
@@ -1964,11 +1966,6 @@ function phPdfOn(){ try{ return localStorage.getItem("ts16_phPdf") !== "0"; }cat
 function remoteInfo(){ const vo = !!(bridge && bridge.phoneViewOnly);   // Android: điện thoại khác chỉ xem
   return {snd: DEVSET.sound !== false, conn: state === "on", nextId: $("nextId").value, remote: !vo && (typeof featOn !== "function" || featOn("phoneRemote")), pdf: !vo && phPdfOn() && pts.length > 0}; }
 // điện thoại xin báo cáo PDF: trả HTML giống hệt nút Lưu PDF (cùng tỉ lệ, nhãn đã kéo / ẩn)
-function phoneReport(){
-  if(!phPdfOn()) return {err:"Máy tính bảng đang khoá tải báo cáo từ điện thoại."};
-  if(!pts.length) return {err:"Chưa có điểm đo để xuất báo cáo."};
-  try{ return {html: buildReportHTML(), name: baseName() + "_BaoCao.pdf"}; }catch(e){ return {err:"Lỗi tạo báo cáo: " + e.message}; }
-}
 function remotePushInfo(){ if(PHON && bridge && bridge.phonePush) bridge.phonePush("info", remoteInfo()); }
 function remoteMsg(text, kind){ if(PHON && bridge && bridge.phonePush) bridge.phonePush("msg", {text, kind: kind || "info", t: Date.now()}); }
 let remoteLast = 0;
@@ -2204,8 +2201,8 @@ function undo(){
   try{
     pts = JSON.parse(P) || [];
     const c = JSON.parse(C);
-    if(c){ CAL.n=c.n||2; CAL.mode=c.mode||"k"; CAL.flip=!!c.flip; CAL.rot=+c.rot||0; CAL.pairs=c.pairs||[]; CAL.keepScale=c.keepScale!==false; CAL.anchor=c.anchor||"k1"; CAL.zFix=+c.zFix||0; CAL.T=c.T||null; CAL.capturing=!!c.capturing; }
-    else { CAL.T=null; CAL.pairs=[]; CAL.capturing=false; }
+    if(c){ CAL.n=c.n||2; CAL.mode=c.mode||"k"; CAL.flip=!!c.flip; CAL.rot=+c.rot||0; CAL.pairs=c.pairs||[]; CAL.keepScale=c.keepScale!==false; CAL.anchor=c.anchor||"k1"; CAL.zFix=+c.zFix||0; CAL.part=+c.part||1; CAL.T=c.T||null; CAL.capturing=!!c.capturing; }
+    else { CAL.T=null; CAL.pairs=[]; CAL.capturing=false; CAL.part=1; }
     CAL.res = null;
     const d = JSON.parse(D) || {}, tr0 = JSON.stringify(DEVSET.trims || {}); Object.keys(d).forEach(k=>DEVSET[k] = d[k]); DEVSET.trims = d.trims || {};
     if(JSON.stringify(DEVSET.trims) !== tr0 && DWG.loaded) rebuildDrawing();
@@ -2269,7 +2266,7 @@ function jobClearAll(keep){
     DEVSET.trims = {};
     if(!keep){ const d0 = {tol:13, tolV:2, strOn:true, strRate:3, strPerM:1, strMin:3, strMax:10, strHl:true, ctrlDev:true, chains:true, cloud:true, markK:1}; Object.assign(DEVSET, d0); }
     devSave(); if(typeof devUiFill === "function") devUiFill();
-    CAL.T = null; CAL.res = null; CAL.pairs = []; CAL.capturing = false; $("calPanel").hidden = true; CAL.open = false; calSave();
+    CAL.T = null; CAL.res = null; CAL.pairs = []; CAL.capturing = false; CAL.part = 1; $("calPanel").hidden = true; CAL.open = false; calSave();
     clearDrawing();
     if(typeof RES !== "undefined"){ RES.marks = []; if(typeof resSave === "function") resSave(); }
     ["stE","stN","stH","stX","stY","hi"].forEach(id=>{ if($(id)){ $(id).value = id==="stX"||id==="stY" ? "" : "0"; try{ localStorage.setItem("ts16_"+id, $(id).value); }catch(e){} } });
@@ -2372,18 +2369,6 @@ function jobTitle(){
   const el = $("jobName"); if(el){ el.textContent = t || "Chưa đặt tên job"; el.title = t ? "Job: " + t : "Bấm Job mới để nhập thông tin báo cáo"; }
 }
 /* màn hình chào job mới: các bước thiết lập */
-function jobWelcome(where){
-  const R = typeof REP !== "undefined" ? REP : {};
-  $("lastBody").innerHTML = `<div class="jwel"><b>Job mới: ${esc(R.proj||"")}</b><span>${esc(R.item||"")}</span>
-    <ol><li><button data-j="dwg">Mở bản vẽ DXF / DWG</button> hoặc <button data-j="grid">Tạo khung lưới trục</button></li>
-    <li><button data-j="conn">Kết nối máy toàn đạc</button> · <button data-j="station">Trạm máy</button></li>
-    <li><button data-j="ref">Reference Line</button> hoặc <button data-j="cal4">Định vị 4 Point</button></li>
-    <li>Bắn điểm (F9) hoặc <button data-j="gsi">Nạp file GSI</button></li></ol>
-    ${where ? `<small>Job cũ lưu tại: ${esc(where)}</small>` : ""}</div>`;
-  $("last").hidden = false;
-  const act = {dwg:()=>$("btnDwgOpen").click(), grid:()=>fpGrid(), conn:()=>$("btnConn").click(), station:()=>fpStation(), ref:()=>$("btnCal2").click(), cal4:()=>$("btnCal4").click(), gsi:()=>gsiImportOpen()};
-  $("lastBody").querySelectorAll("button[data-j]").forEach(b=>b.onclick = ()=>act[b.dataset.j]());
-}
 // áp một job (đã đọc) vào app: điểm, định vị, cài đặt, đường / ống… – dùng cho Mở job và Khôi phục job trước (↶ sau Job mới)
 function jobApply(j, cadFn){
   UNDO.busy = true;
@@ -2396,7 +2381,7 @@ function jobApply(j, cadFn){
     if(typeof PIPE !== "undefined"){ PIPE.list = (j.pipe && j.pipe.list) || []; PIPE.sec = (j.pipe && j.pipe.sec) || "1"; pipeSave(); if(PIPE.ready && pipeW()) pipeW().reset(PIPE.list, "Đo trực tiếp – DCP"); }
     if(typeof photoRestore === "function") photoRestore(j.photos || []);
     if(typeof stnClear === "function"){ stnClear(); if(j.stn && j.stn.E != null) stnSet(j.stn.E, j.stn.N, j.stn.H, j.stn.id, j.stn.src); }
-    const c = j.cal; if(c){ CAL.n=c.n||2; CAL.mode=c.mode||"k"; CAL.flip=!!c.flip; CAL.rot=+c.rot||0; CAL.pairs=c.pairs||[]; CAL.keepScale=c.keepScale!==false; CAL.anchor=c.anchor||"k1"; CAL.zFix=+c.zFix||0; CAL.T=c.T||null; CAL.capturing=false; } else { CAL.T=null; CAL.pairs=[]; }
+    const c = j.cal; if(c){ CAL.n=c.n||2; CAL.mode=c.mode||"k"; CAL.flip=!!c.flip; CAL.rot=+c.rot||0; CAL.pairs=c.pairs||[]; CAL.keepScale=c.keepScale!==false; CAL.anchor=c.anchor||"k1"; CAL.zFix=+c.zFix||0; CAL.part=+c.part||1; CAL.T=c.T||null; CAL.capturing=false; } else { CAL.T=null; CAL.pairs=[]; CAL.part=1; }
     CAL.res = null; calSave(); try{ calRearm(); }catch(e){}
     if(j.dev){ Object.keys(j.dev).forEach(k=>DEVSET[k] = j.dev[k]); devSave(); devUiFill(); }
     if(j.grid){ try{ localStorage.setItem("ts16_grid", JSON.stringify(j.grid)); }catch(e){} }

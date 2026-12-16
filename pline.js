@@ -217,12 +217,6 @@ function plEdit(i){
   bind(); sum();
 }
 // danh sách đường / ống + bảng độ lệch theo chainage
-function plPage(){
-  if(!PLN.list.length){ mpick({title: "Đường / ống", items: [{val: "line", label: "Vẽ đường thẳng", sub: "chạm 2 điểm + offset"}, {val: "pipe", label: "Vẽ ống", sub: "đường tâm + các đoạn Ø"}], onPick: v=>plNew(v)}); return; }
-  mpick({title: "Đường / ống đã vẽ", items: PLN.list.map((l, i)=>({val: "e" + i, label: l.name || ("Đường " + (i + 1)), sub: l.kind === "pipe" ? plSegs(l).map(s=>"Ø" + s.d).join(" + ") : `offset ${+l.off || 0} mm`}))
-    .concat([{val: "tab", label: "Bảng độ lệch theo chainage"}, {val: "line", label: "+ Vẽ đường thẳng"}, {val: "pipe", label: "+ Vẽ ống"}]),
-    onPick: v=>{ if(v[0] === "e") plEdit(+v.slice(1)); else if(v === "tab") plTable(); else plNew(v); }});
-}
 function plTable(){
   const rows = [];
   pts.forEach(p=>{ const d = deviation(p); if(d && d.pl) rows.push({p, d}); });

@@ -66,7 +66,7 @@ img.shot{width:100%;border:1px solid var(--line);border-radius:4px}
     <div><b>11</b>Báo cáo, Job, Hoàn tác, điện thoại</div>
     <div><b>12</b>Quy trình hiện trường và lỗi thường gặp</div>
   </div>
-  <div class="meta">Áp dụng cho Dimensional Control Pro 1.62.12 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
+  <div class="meta">Áp dụng cho Dimensional Control Pro 1.63.0 (Windows và Android). Các con số trong ví dụ là số minh hoạ.</div>
 </section>
 
 <!-- ============ 1. TỔNG QUAN ============ -->
@@ -138,7 +138,7 @@ Một dòng điển hình: <code>*110001+0000000000P-0147 81..00+000000051241825
 <li><b>Thư mục dữ liệu</b> (<code>Tài liệu\Dimensional Control Pro</code>): file điểm và file GSI thô tự lưu theo ngày, bản vẽ đang dùng, thư mục <code>Job</code> chứa các job đã sao lưu.</li>
 </ul>
 <figure>
-<img class="shot" src="shot_main.png" alt="Màn hình chính Dimensional Control Pro 1.17">
+<img class="shot" src="shot_main.png" alt="Màn hình chính Dimensional Control Pro (máy tính)">
 <figcaption>Hình 2. Màn hình chính: thanh trạng thái (trên), rail chức năng với ô Trang chủ (trái), bản vẽ với độ lệch kiểu DIM PRO (giữa), thẻ Điểm mới nhất và bảng điểm (phải).</figcaption>
 </figure>
 </section>
@@ -515,6 +515,7 @@ Một dòng điển hình: <code>*110001+0000000000P-0147 81..00+000000051241825
 <section>
 <h2>Mới ở bản 1.37</h2>
 <ul>
+<li><b>1.63.0:</b> <b>Định vị nhiều phần</b> cho bản vẽ dài: chọn Reference Line / 4 Point khi đã có điểm đo → chọn <b>Phần mới – hệ riêng</b> (điểm đã đo giữ hệ cũ, chọn mốc K mới cho đoạn tiếp theo; các phần tự ghép trên bản vẽ, kích thước, đường chéo, báo cáo; cột So với ghi “phần 1, 2…”) hoặc <b>Định vị lại cả job</b> như trước. Sửa: tạo khung lưới xong tự căn khung nhìn; DXF chữ K1…K4 không đè vòng ΔZ; báo “Sai mã sao lưu” có chỉ cách sửa; ảnh hướng dẫn mới. Máy tính: bỏ ô “Xuất file…” trùng, gộp 2 ô đường chéo vào “Kích thước & đường chéo”. Dọn mã thừa; thêm bộ kiểm tra số liệu tự động.</li>
 <li><b>1.62.12:</b> Màn hình kích hoạt: nhập <b>mật khẩu dùng tạm</b> thay cho key → kích hoạt 3 ngày tính từ hôm nay (nhập lại để thêm 3 ngày). Dùng được trên cả Windows, Android, web.</li>
 <li><b>1.62.11:</b> Bản web/iPad: không còn mất kích hoạt khi tải lại trang (F5) lúc trình duyệt đóng kho dữ liệu – key và ID máy được đọc dự phòng từ bộ nhớ trình duyệt, không bao giờ bị ghi đè bằng bản trống.</li>
 <li><b>1.62.10:</b> Bản web/iPad: sửa lỗi “database connection is closing” khi tạo job mới / sao lưu (trình duyệt tự đóng kho dữ liệu khi app chạy nền lâu) – app tự mở lại kho và lưu tiếp.</li>

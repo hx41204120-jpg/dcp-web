@@ -104,7 +104,7 @@ function cloudChip(){ const e = $("cloudSt"); if(e) e.innerHTML = cloudStatusTxt
 function cloudStatusTxt(){
   if(!CLOUD.url) return "Chưa thiết lập";
   const t = CLOUD.last ? new Date(CLOUD.last).toLocaleString("vi-VN", {hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit"}) : "chưa gửi lần nào";
-  return `${CLOUD.on ? "Tự động: <b class=\"ok\">BẬT</b>" : "Tự động: <b>TẮT</b>"} · lần gửi gần nhất ${t}${CLOUD.lastPath ? ` · <span>${esc(CLOUD.lastPath)}</span>` : ""}${CLOUD.lastErr ? `<br><b class="bad">Lỗi gần nhất: ${esc(CLOUD.lastErr)}</b>` : ""}`;
+  return `${CLOUD.on ? "Tự động: <b class=\"ok\">BẬT</b>" : "Tự động: <b>TẮT</b>"} · lần gửi gần nhất ${t}${CLOUD.lastPath ? ` · <span>${esc(CLOUD.lastPath)}</span>` : ""}${CLOUD.lastErr ? `<br><b class="bad">Lỗi gần nhất: ${esc(CLOUD.lastErr)}</b>${/sai mã/i.test(CLOUD.lastErr) ? `<br><span class="bad">→ KEY máy này khác KEY trong Apps Script: dán nguyên dòng <b>DCP1:…</b> (Chép mã thiết lập ở máy đang sao lưu được) vào ô <b>Địa chỉ ứng dụng web</b> rồi bấm <b>Lưu</b>.</span>` : ""}` : ""}`;
 }
 // trang cài đặt
 function cloudPage(){

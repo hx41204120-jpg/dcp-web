@@ -180,35 +180,10 @@ function v3DimsCalc(LV, z0){
   finally{ pts = all; }
   V3AB.key = key; V3AB.list = list; return list;
 }
-function v3Dims(c, pr, LV, z0, dark, opt){
-  let L = v3DimsCalc(LV, z0); if(!L.length) return;
-  if(opt){ L = L.filter(o=>o.z === opt.z); pr = (x, y)=>opt.pr(x, y); }
-  const G = css("--dpg") || "#1d7f3f", Pp = css("--dpp") || "#7b3fb5", bg = dark ? "#11161b" : "#f7f9fb", off = 0.9;
-  const lab = (q, t, col)=>{ c.font = "bold 10px " + css("--mono"); const w = c.measureText(t).width + 6; c.fillStyle = bg; c.fillRect(q[0] - w/2, q[1] - 7, w, 13); c.fillStyle = col; c.textAlign = "center"; c.fillText(t, q[0], q[1] + 3); c.textAlign = "start"; };
-  L.forEach(({z, ab})=>{
-    const cmin = Math.min(...ab.cols), cmax = Math.max(...ab.cols), rmin = Math.min(...ab.rows), rmax = Math.max(...ab.rows);
-    c.lineWidth = 1; c.setLineDash([]);
-    ab.chains.forEach(ch=>{
-      const pos = ch.dir === "h" ? (ch.side === "top" ? rmax + off : rmin - off) : (ch.side === "right" ? cmax + off : cmin - off);
-      ch.spans.forEach(s=>{
-        const a = ch.dir === "h" ? [s.a.tx, pos] : [pos, s.a.ty], b = ch.dir === "h" ? [s.b.tx, pos] : [pos, s.b.ty];
-        const A = pr(a[0], a[1], z), B = pr(b[0], b[1], z), PA = pr(s.a.tx, s.a.ty, z), PB = pr(s.b.tx, s.b.ty, z);
-        c.strokeStyle = G; c.globalAlpha = 0.45; c.beginPath(); c.moveTo(PA[0], PA[1]); c.lineTo(A[0], A[1]); c.moveTo(PB[0], PB[1]); c.lineTo(B[0], B[1]); c.stroke(); c.globalAlpha = 1;
-        c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke();
-        [A, B].forEach(q=>{ c.beginPath(); c.moveTo(q[0] - 3, q[1] + 3); c.lineTo(q[0] + 3, q[1] - 3); c.stroke(); });
-        const bad = typeof spanBad === "function" && spanBad(s);
-        lab([(A[0] + B[0])/2, (A[1] + B[1])/2], abTxt(s).m, bad ? "#c0261e" : G);
-      });
-    });
-    ab.diags.forEach(s=>{ const A = pr(s.a.tx, s.a.ty, z), B = pr(s.b.tx, s.b.ty, z);
-      c.strokeStyle = Pp; c.lineWidth = 1.2; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); c.setLineDash([]);
-      lab([A[0] + (B[0] - A[0])*0.35, A[1] + (B[1] - A[1])*0.35], abTxt(s).m, Pp); });
-  });
-}
 // trạm máy: hình máy toàn đạc tại toạ độ trạm (cao độ trạm nếu có), cột đứng xuống tầng dưới cùng, tia ngắm tới điểm vừa bắn
 function v3Station(c, pr, LV, z0, dark){
   const s = typeof stnCurrent === "function" ? stnCurrent() : null; if(!s) return;
-  const q = disp(s), zs = s.H != null && isFinite(s.H) && s.H !== 0 ? s.H - zBase() : (LV.length > 1 ? LV[0] : z0);
+  const q = disp(s), zs = s.H != null && isFinite(s.H) && s.H !== 0 ? s.H - zBP(s) : (LV.length > 1 ? LV[0] : z0);
   const P = pr(q.x, q.y, zs), G0 = pr(q.x, q.y, LV.length > 1 ? LV[0] : z0);
   c.strokeStyle = dark ? "#9fb0c0" : "#56636f"; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(P[0], P[1]); c.lineTo(G0[0], G0[1]); c.stroke();
   const last = pts[pts.length - 1]; if(last){ const d = disp(last), zl = zU(last); const M = pr(d.x, d.y, zl == null ? z0 : zl); c.strokeStyle = "#d97706"; c.globalAlpha = 0.6; c.beginPath(); c.moveTo(P[0], P[1]); c.lineTo(M[0], M[1]); c.stroke(); c.globalAlpha = 1; }

@@ -3,6 +3,12 @@
    chiều "ra ngoài" (xa tâm khu vực đo) / "vào trong" / + / −. 1.57.4: ĐIỂM ĐO được dời đi (bù gương bắn lùi) →
    độ lệch, kích thước tính từ vị trí đã dời. Số đo gốc giữ nguyên; bỏ offset bất cứ lúc nào. Lưu trong điểm (p.doff, mm, hệ bản vẽ). */
 function deviation(p){
+  const d = deviationD(p), t = d && typeof devPartTag === "function" ? devPartTag(p) : "";
+  if(!t) return d;
+  if(p._ptS !== d || p._ptT !== t){ p._ptS = d; p._ptT = t; p._ptD = Object.assign({}, d, {type: d.type + t}); }   // 1.63.0: "· phần k"
+  return p._ptD;
+}
+function deviationD(p){
   if(!p.doff || (!p.doff.x && !p.doff.y)) return deviation0(p);
   const ox = (+p.doff.x || 0)/1000, oy = (+p.doff.y || 0)/1000, key = DEVVER + "|" + ox + "|" + oy + "|" + p.E + "|" + p.N + "|" + p.H;
   if(p._dfk === key) return p._dfd;

@@ -9,7 +9,7 @@ const DWG = { loaded:false, name:"", unitMode:"auto", unitF:1, unitName:"m", ox:
               path:null, verts:new Float64Array(0), segs:new Float64Array(0), texts:[], ext:null, raw:null };
 // 1.60.4: vòng tròn bản vẽ có bán kính (m) – cho Nội suy tâm tự động quét mốc
 function dwgCircs(C){ const sn = new Set(), o = []; (C || []).forEach(c=>{ const r = +c[3]; if(!(r > 0.002 && r < 20) || /^defpoints$/i.test(c[2] || "")) return; const k = Math.round(c[0]*1000)+","+Math.round(c[1]*1000)+","+Math.round(r*1000); if(!sn.has(k)){ sn.add(k); o.push({x:c[0], y:c[1], r}); } }); return o; }
-const CAL = { n:2, pairs:[], keepScale:true, anchor:"k1", T:null, res:null, capturing:false, open:false, mode:"k", flip:false, rot:0 };
+const CAL = { n:2, pairs:[], keepScale:true, anchor:"k1", T:null, res:null, capturing:false, open:false, mode:"k", flip:false, rot:0, part:1 };   // part: số PHẦN đang đo (định vị nhiều phần)
 const DEVSET = { mode:"auto", R:0.5, tol:13, tolV:2, strOn:true, strRate:3, strPerM:1, strMin:3, strMax:10, htk:"", lines:true, show:true,
                  style:"dimpro", devSrc:"auto", devLayers:[], maxD:1, mem:"none", od:406, bw:300, bh:300, off:85, dir:"design", warn:50, perp:100, kmode:"k2d", sound:true, chains:true, cloud:true, ctrlDev:true };
 let DEVVER = 1;            // tăng khi bản vẽ / định vị / cài đặt thay đổi → tính lại độ lệch
@@ -17,7 +17,7 @@ let pickCb = null, pickHover = null;
 
 /* ---------- Đổi toạ độ máy → hệ bản vẽ ---------- */
 function disp(p){
-  const T = CAL.T, s = p.sh;
+  const T = p.pT || CAL.T, s = p.sh;        // 1.63.0: điểm thuộc PHẦN cũ (định vị nhiều phần) giữ hệ của phần đó (p.pT)
   const q = !T ? {x:p.E, y:p.N} : {x: T.a*p.E - T.b*p.N + T.c, y: T.b*p.E + T.a*p.N + T.d};
   if(s){ q.x += s.x || 0; q.y += s.y || 0; }          // điểm có "Dịch điểm bắn X/Y" (hệ bản vẽ)
   if(p.ocv){ q.x += p.ocv.x; q.y += p.ocv.y; }         // 1.53: offset độ dày / Ø ống (hông)
@@ -403,7 +403,9 @@ function levelName(i, L){ const nm = typeof REP !== "undefined" && REP.edt && RE
 // có bản vẽ DXF hoặc có hình thang / ống đã vẽ (để chọn mốc K, bắt điểm)
 function dwgOrPl(){ return !!(DWG.loaded || (typeof plSnapPts === "function" && plSnapPts().length > 0) || (typeof CLN !== "undefined" && CLN.list.length > 0)); }
 function devOn(){ return !!DEVSET.show && (DWG.loaded || (typeof PLN !== "undefined" && PLN.list.length > 0) || (typeof CLN !== "undefined" && CLN.list.length > 0) || (typeof DPT !== "undefined" && DPT.list.length > 0) || pts.some(p=>(p.pp && p.pp.u === "free") || p.col)); }
-function zU(p){ return p.H == null ? null : p.H - zBase(); }
+function zU(p){ return p.H == null ? null : p.H - zBP(p); }
+// cao độ chuẩn của 1 điểm: điểm phần cũ giữ cao độ chuẩn lúc chốt phần (p.pZ)
+function zBP(p){ return p && p.pZ != null ? p.pZ : zBase(); }
 function stationDisp(){ return disp({E:+$("stE").value||0, N:+$("stN").value||0}); }
 
 // có vẽ thành phần ΔX / ΔY của điểm này không (không áp dụng theo trục, hoặc đang ẩn vì vượt ngưỡng)
@@ -459,10 +461,10 @@ function deviation0(p){
   if(tgt && Math.hypot(cx - tgt.x, cy - tgt.y) > maxD) tgt = null;          // quá xa đường trục: không gán
   if(tgt){
     let htk = DEVSET.htk === "" ? null : +DEVSET.htk;
-    const z0 = zBase(), Hz = p.H == null ? null : p.H - z0;
+    const z0 = zBP(p), Hz = p.H == null ? null : p.H - z0;
     { const FL = frameLevels(); if(htk == null && FL && Hz != null) htk = FL.reduce((a,b)=>Math.abs(b-Hz) < Math.abs(a-Hz) ? b : a); }
     // chưa nhập cao độ TK và bản vẽ không có tầng: so với cao độ chuẩn của định vị (K1 khi 2P, TB các K khi 4 Point) = 0
-    if(htk == null && Hz != null && CAL.T && CAL.T.z0 != null) htk = 0;
+    if(htk == null && Hz != null && ((CAL.T && CAL.T.z0 != null) || p.pZ != null)) htk = 0;
     dev = {type, tx:tgt.x, ty:tgt.y, cx, cy, qx:q.x, qy:q.y, shift, mem:m,
            dx:cx-tgt.x, dy:cy-tgt.y, d:Math.hypot(cx-tgt.x, cy-tgt.y),
            dh:(htk!=null && Hz!=null && isFinite(htk)) ? Hz - htk : null};
@@ -776,7 +778,7 @@ function gridInit(){
     log(`Đã tạo ${name}: ${gridInfoText()}`); renderTable(); if(pts.length) showLast(pts[pts.length-1]);
     // tạo xong → vào thẳng màn hình đo
     try{ if(typeof fpanClose === "function") fpanClose(true); }catch(e){} try{ if(typeof lpClose === "function") lpClose(); }catch(e){} try{ if(typeof homeClose === "function") homeClose(); }catch(e){}
-    try{ if(typeof V3 !== "undefined" && V3.on) v3Draw(); else { fitView && fitView(); draw(); } }catch(e){ draw(); }
+    try{ if(typeof V3 !== "undefined" && V3.on) v3Draw(); else { fit(); draw(); } }catch(e){ draw(); }   // 1.63.0: trước gọi fitView (không tồn tại) → không căn khung nhìn
     toast(`Đã tạo ${name} – sẵn sàng đo`, 2200);
   };
 }
@@ -826,7 +828,6 @@ class BoxIdx {                       // chỉ mục không gian cho các ô ch�
 }
 function lbxReset(){ LBX = new BoxIdx(); if(typeof LAB !== "undefined") LAB.hit = []; }
 function lbxAdd(b){ LBX.add(b); }
-function lbxHit(b){ for(const o of LBX.near(b)) if(b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y) return true; return false; }
 /* Đặt con số độ lệch: thử lần lượt các vị trí từ gần đầu mũi tên nhất (ngay sau mũi, rồi hai bên mũi, lùi ra thêm, hai bên thân);
    vị trí nào không đè số / mây / mũi tên / tên điểm khác thì lấy; chỗ nào cũng đè thì lấy chỗ đè ít nhất.
    Toạ độ kiểu màn hình (y hướng xuống); s = hướng mũi tên (+1 phải / lên), w = rộng chữ, fh = cao chữ, u = đơn vị khe hở, pad = phần mây lồi ra */
@@ -1288,7 +1289,7 @@ function renderCal(){
   });
 }
 function calSave(){
-  try{ localStorage.setItem("ts16_cal", JSON.stringify({n:CAL.n, mode:CAL.mode, flip:CAL.flip, rot:CAL.rot, pairs:CAL.pairs, keepScale:CAL.keepScale, anchor:CAL.anchor, T:CAL.T, zFix:+CAL.zFix||0, capturing:CAL.capturing, open:!$("calPanel").hidden})); }catch(e){}
+  try{ localStorage.setItem("ts16_cal", JSON.stringify({n:CAL.n, mode:CAL.mode, flip:CAL.flip, rot:CAL.rot, pairs:CAL.pairs, keepScale:CAL.keepScale, anchor:CAL.anchor, T:CAL.T, zFix:+CAL.zFix||0, part:+CAL.part||1, capturing:CAL.capturing, open:!$("calPanel").hidden})); }catch(e){}
 }
 
 /* ---------- Menu tuỳ chỉnh ---------- */
@@ -1361,7 +1362,7 @@ function dwgInit(){
   if(DEVSET.tolV !== 2){ DEVSET.tolV = 2; DEVSET.tol = 13; if(DEVSET.strOn == null) DEVSET.strOn = true; DEVSET.strRate = DEVSET.strRate || 3; DEVSET.strMax = DEVSET.strMax || 10; }
   try{ DWG.unitMode = localStorage.getItem("ts16_unitMode") || "auto";
     if(!localStorage.getItem("ts16_unitFix1537")){ localStorage.setItem("ts16_unitFix1537", "1"); if(DWG.unitMode === "0.001"){ DWG.unitMode = "auto"; localStorage.setItem("ts16_unitMode", "auto"); } } }catch(e){}   // gỡ "mm cố định" do bản cũ đặt khi tạo khung lưới
-  try{ const c = JSON.parse(localStorage.getItem("ts16_cal")||"null"); if(c){ CAL.n=c.n||2; CAL.mode=c.mode||"k"; CAL.flip=!!c.flip; CAL.rot=+c.rot||0; CAL.pairs=c.pairs||[]; CAL.keepScale=c.keepScale!==false; CAL.anchor=c.anchor||"k1"; CAL.zFix=+c.zFix||0; CAL.T=c.T||null; CAL.capturing=!!c.capturing; if(c.open && CAL.pairs.length){ $("calPanel").hidden=false; } } }catch(e){}
+  try{ const c = JSON.parse(localStorage.getItem("ts16_cal")||"null"); if(c){ CAL.n=c.n||2; CAL.mode=c.mode||"k"; CAL.flip=!!c.flip; CAL.rot=+c.rot||0; CAL.pairs=c.pairs||[]; CAL.keepScale=c.keepScale!==false; CAL.anchor=c.anchor||"k1"; CAL.zFix=+c.zFix||0; CAL.part=+c.part||1; CAL.T=c.T||null; CAL.capturing=!!c.capturing; if(c.open && CAL.pairs.length){ $("calPanel").hidden=false; } } }catch(e){}
   try{ calRearm(); }catch(e){}
 
   devUiFill();
@@ -1442,7 +1443,7 @@ function dwgInit(){
   $("cadLw").onchange = ()=>{ DEVSET.cadLw = $("cadLw").checked; devSave(); draw(); };
   $("cadMono").onchange = ()=>{ DEVSET.cadMono = $("cadMono").checked; devSave(); draw(); };
   $("btnDwgClear").onclick = ()=>{ clearDrawing(); log("Đã gỡ bản vẽ."); };
-  const calGo = n=>{ calBar(null); calNew(n); if(dwgOrPl() && !calIsMid4() && CAL.pairs.some(p=>p.X == null)) calPickChain(0); };
+  const calGo = n=>calPartAsk(n, ()=>{ calBar(null); calNew(n); if(dwgOrPl() && !calIsMid4() && CAL.pairs.some(p=>p.X == null)) calPickChain(0); });
   $("btnCal2").onclick = ()=>calGo(2);
   $("btnCal4").onclick = ()=>calGo(4);
   $("btnCalPickAll").onclick = ()=>{ if(!dwgOrPl()){ calMsg("Chưa có bản vẽ / khung lưới để chọn vị trí K.", true); return; } if(calIsMid4()){ calMsg("Kiểu 4 Point tâm không cần chọn vị trí trên bản vẽ.", true); return; }
@@ -1550,3 +1551,35 @@ function zFixSet(v){
 (function(){ const un = ()=>{ try{ const a = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)()); if(a.state === "suspended") a.resume(); }catch(e){} };
   ["pointerdown","keydown","touchstart"].forEach(ev=>document.addEventListener(ev, un, {capture:true, passive:true}));
   setTimeout(un, 500); })();
+
+/* ---------- 1.63.0: ĐỊNH VỊ NHIỀU PHẦN (bản vẽ dài – mỗi lần đặt máy một hệ riêng rồi ghép) ----------
+   Chọn Reference Line / 4 Point khi ĐÃ có điểm đo theo hệ hiện tại → hỏi:
+   · "Phần mới – hệ riêng": chốt các điểm đã đo vào phần hiện tại (mỗi điểm giữ hệ p.pT + cao độ chuẩn p.pZ của phần đó),
+     xoá mốc K để chọn K mới; điểm bắn sau thuộc phần mới. Mọi phần cùng nằm trên bản vẽ → kích thước, đường chéo, báo cáo ghép chung.
+   · "Định vị lại cả job": như cũ – hệ mới áp cho tất cả điểm (bỏ hệ riêng của các phần cũ). */
+function calPartAsk(n, go){
+  const un = pts.filter(p=>!p.pT);
+  if(!CAL.T || !un.length){ go(); return; }
+  const k = +CAL.part || 1, nOld = pts.length - un.length;
+  mpick({title: `${calModeName(n)} – đã có ${un.length} điểm đo theo hệ hiện tại`, value: "new", items: [
+    {val: "new", label: `Phần mới – hệ riêng (phần ${k + 1})`, sub: `Giữ ${un.length} điểm đã đo theo hệ hiện tại (phần ${k}). Chọn mốc K mới cho đoạn tiếp theo của bản vẽ – các phần tự ghép trên bản vẽ và báo cáo.`},
+    {val: "all", label: "Định vị lại cả job", sub: `Hệ mới áp cho TẤT CẢ ${pts.length} điểm${nOld ? ` (bỏ hệ riêng của ${nOld} điểm phần cũ)` : ""}.`}],
+    onPick: v=>{ if(v === "new") calPartNew(); else if(v === "all") calPartClear(); else return; go(); }});
+}
+function calPartNew(){
+  const k = +CAL.part || 1, T = JSON.parse(JSON.stringify(CAL.T)), z = zBase(); let n = 0;
+  pts.forEach(p=>{ if(p.pT) return; const ki = CAL.pairs.findIndex(q=>q.pid === p.id && q.E === p.E);
+    p.pT = T; p.pZ = z; p.part = k; if(ki >= 0) p.kOld = ki + 1; n++; });
+  CAL.part = k + 1; CAL.pairs = []; CAL.res = null;
+  save(); calSave(); DEVVER++;
+  try{ renderTable(); draw(); }catch(e){}
+  log(`Định vị nhiều phần: chốt ${n} điểm vào phần ${k}; bắt đầu phần ${k + 1} – chọn mốc K mới.`);
+  toast(`Đã chốt phần ${k} (${n} điểm) – định vị phần ${k + 1}`, 2600);
+}
+function calPartClear(){
+  let n = 0; pts.forEach(p=>{ if(p.pT || p.part || p.kOld){ delete p.pT; delete p.pZ; delete p.part; delete p.kOld; n++; } });
+  CAL.part = 1; save(); calSave(); DEVVER++;
+  if(n) log(`Định vị lại cả job: bỏ hệ riêng của ${n} điểm phần cũ.`);
+}
+// nhãn phần trong cột "So với" (chỉ khi job có từ 2 phần)
+function devPartTag(p){ const k = p.pT ? +p.part || 0 : (+CAL.part > 1 ? +CAL.part : 0); return k ? ` · phần ${k}` : ""; }

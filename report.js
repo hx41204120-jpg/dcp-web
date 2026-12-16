@@ -470,38 +470,6 @@ function devZPickNear(ox, oy, sx, sy, off, R, placed){
 
 /* ---------- Cột phải trang 1 (form PTSC): tổng hợp · dung sai đang áp dụng · độ thẳng theo trục · chú giải ---------- */
 function repStrBad(){ const ab = (DWG.loaded && DEVSET.show) ? asBuilt() : null; return abStraight(ab).filter(s=>!s.ok).length; }
-function repSideHTML(rows, st){
-  const C_OK = "#1F6E4A", C_BAD = "#C0392B";
-  // lệch lớn nhất: theo các thành phần đang kiểm tra (ΔX, ΔY khi bật Vị trí; ΔZ khi bật Cao độ)
-  let mx = null, mxId = "";
-  rows.forEach(r=>{ const d = r.dv; if(!d || r.k) return; const c = [];
-    if(tolPos()){ if(!/x/.test(d.na||"")) c.push(Math.abs(d.dx)); if(!/y/.test(d.na||"")) c.push(Math.abs(d.dy)); }
-    if(tolZ() && d.dh != null) c.push(Math.abs(d.dh));
-    const v = c.length ? Math.max(...c)*1000 : null; if(v != null && (mx == null || v > mx)){ mx = v; mxId = r.p.id; } });
-  const kpi = `<div class="sk"><div><span>Tổng điểm</span><b>${st.n}</b></div><div><span>Lệch lớn nhất ΔX/ΔY/ΔZ</span><b>${mx == null ? "—" : Math.round(mx) + "<small> mm</small>"}</b>${mxId ? `<i>điểm ${esc(mxId)}</i>` : ""}</div>
-    <div class="ok"><span>Đạt</span><b>${st.ok}</b></div><div class="bad"><span>Vượt</span><b>${st.bad}</b></div></div>`;
-  const tl = typeof tolActiveLines === "function" ? tolActiveLines() : [];
-  const tol = `<div class="sb"><h4>Dung sai đang áp dụng</h4>${tl.length ? "<ul>" + tl.map(t=>`<li>${esc(t)}</li>`).join("") + "</ul>" : "<p>Không kiểm tra dung sai nào</p>"}</div>`;
-  // độ thẳng theo trục
-  let str = "";
-  if(DEVSET.strOn !== false){ const ab = (DWG.loaded && DEVSET.show) ? asBuilt() : null, list = abStraight(ab);
-    if(list.length){ const MAXR = 10, sorted = list.slice().sort((a,b)=>(a.ok - b.ok) || (b.worst.k - a.worst.k)), shown = sorted.slice(0, MAXR), more = list.length - shown.length;
-      str = `<div class="sb"><h4>Độ thẳng theo trục</h4><table class="st"><thead><tr><th>Trục</th><th>Lớn nhất / cho phép</th><th>KQ</th></tr></thead><tbody>`
-        + shown.map(s=>{ const kv = !s.okK ? s.worst.k : Math.abs(s.max), al = !s.okK ? s.worst.al : s.capT, kq = s.ok ? "Đạt" : !s.okK ? "Gãy" : "Lệch";
-          return `<tr class="${s.ok ? "" : "g"}"><td>${esc(strShort(s, ab))}</td><td>${Math.round(kv)} / ${Math.round(al)} mm</td><td>${kq}</td></tr>`; }).join("")
-        + `</tbody></table>${more > 0 ? `<p class="mut">+ ${more} trục đạt khác (xem bảng độ thẳng trang sau)</p>` : ""}</div>`; } }
-  // chú giải: chỉ các ký hiệu đang bật
-  const I = (svg, t)=>`<div><svg viewBox="0 0 14 8" width="9mm" height="5mm">${svg}</svg><span>${t}</span></div>`, lg = [];
-  if(DEVSET.cloud !== false && (tolPos() || tolZ())) lg.push(I(`<path d="M3 6c-2 0-2.4-2.4-.8-2.8c-1.2-1.6.8-3.2 2.4-2.4c.4-1.6 3.2-2 4-.4c1.2-1.2 3.6-.4 3.6 1.2c1.6 0 2 2.4.4 2.8c1.2 1.2-.4 2.8-2 2c-.4 1.2-2.8 1.6-3.6.4c-1.2.8-3.2.4-4-.8z" fill="none" stroke="${C_BAD}" stroke-width="0.5" stroke-dasharray="0.9 0.6"/><text x="7" y="5.2" font-size="3.6" font-weight="bold" fill="${C_BAD}" text-anchor="middle" font-family="Arial">18</text>`, "Mây đứt nét: số vượt dung sai"));
-  if(tolPos()) lg.push(I(`<line x1="1" y1="6.5" x2="10" y2="6.5" stroke="#d01c1c" stroke-width="0.6"/><path d="M13 6.5L9.5 5V8Z" fill="#d01c1c"/><line x1="2" y1="7.5" x2="2" y2="1.5" stroke="#d01c1c" stroke-width="0.6"/><path d="M2 0.2L0.6 3H3.4Z" fill="#d01c1c"/>`, "Mũi tên ΔX / ΔY: hướng lệch so với tâm thiết kế, số = mm"));
-  if(tolZ()) lg.push(I(`<circle cx="3.6" cy="4" r="3.2" fill="#fff" stroke="${C_OK}" stroke-width="0.25"/><text x="3.6" y="5.3" font-size="3.4" fill="${C_OK}" text-anchor="middle" font-family="Arial">+3</text><circle cx="10.4" cy="4" r="3.2" fill="#fff" stroke="${C_BAD}" stroke-width="0.7"/><text x="10.4" y="5.3" font-size="3.4" font-weight="bold" fill="${C_BAD}" text-anchor="middle" font-family="Arial">-12</text>`, "Vòng ΔZ: xanh mảnh = đạt, đỏ đậm = vượt"));
-  if(DEVSET.strOn !== false) lg.push(I(`<rect x="0.4" y="1.4" width="13" height="5" fill="#FDECEA" stroke="${C_BAD}" stroke-width="0.3"/><text x="6.9" y="5.2" font-size="3.3" font-weight="bold" fill="${C_BAD}" text-anchor="middle" font-family="Arial">B 17&gt;10</text>`, "Trục gãy: gãy lớn nhất &gt; cho phép (mm)") + (strHl() ? I(`<line x1="1" y1="4" x2="13" y2="4" stroke="${C_BAD}" stroke-opacity="0.35" stroke-width="1.6" stroke-linecap="round"/>`, "Đoạn gãy (tô mờ)") : ""));
-  if(DEVSET.chains !== false) lg.push(I(`<text x="7" y="3.4" font-size="3" fill="#111" text-anchor="middle" font-family="Arial">7006/+18</text><text x="7" y="7.4" font-size="3" fill="#111" text-anchor="middle" font-family="Arial">[6988]</text>`, "xxxx/±n [yyyy] = thực tế / chênh lệch [thiết kế]; chênh vượt dung sai có mây bao quanh"));
-  if(DEVSET.diagOn !== false && DEVSET.chains !== false) lg.push(I(`<line x1="1" y1="7" x2="13" y2="1" stroke="#111" stroke-width="0.3"/><path d="M13 1L10.4 1.6L11.4 3Z" fill="#111"/>`, "Đường chéo 4 góc: thực tế/chênh [thiết kế]"));
-  lg.push(I(`<line x1="4" y1="6" x2="11" y2="6" stroke="#d81b1b" stroke-width="0.4"/><line x1="4" y1="6" x2="4" y2="0.6" stroke="#1d7f3f" stroke-width="0.4"/><circle cx="4" cy="6" r="0.8" fill="#111"/>`, "Gốc (0,0) thiết kế · chấm đen = nút trục"));
-  const leg = `<div class="sb lg"><h4>Chú giải</h4>${lg.join("")}</div>`;
-  return kpi + tol + str + leg;
-}
 
 /* ---------- DXF (R12, mở được trong mọi bản AutoCAD) ---------- */
 function buildDXF(){
@@ -537,7 +505,12 @@ function buildDXF(){
     DWG.lastG.prims.forEach(p=>{ if(p.fill || !p.pts || p.pts.length < 2) return; const pat = LTt[String(p.lt || "").toUpperCase()], lay = pat && pat.some(v=>v < 0) ? "TAM_TRUC" : "BAN_VE";
       for(let i=1;i<p.pts.length;i++) line(lay, p.pts[i-1][0], p.pts[i-1][1], p.pts[i][0], p.pts[i][1]); }); }
   else if(DWG.loaded && DWG.polys) DWG.polys.forEach(p=>{ for(let i=1;i<p.length;i++) line(/CENTER|DASH|HIDDEN|DOT|PHANTOM/i.test(p.lt || "") ? "TAM_TRUC" : "BAN_VE",p[i-1][0],p[i-1][1],p[i][0],p[i][1]); });
-  CAL.pairs.forEach((pr,i)=>{ if(pr.X==null) return; text("DINH_VI", pr.X, pr.Y - (REP.txt||0.15)*2.2, th, "K"+(i+1)); });
+  // 1.63.0: chữ K1…K4 đặt phía ĐỐI DIỆN vòng ΔZ của điểm K (vị trí vòng lấy từ báo cáo) → không đè nhau
+  CAL.pairs.forEach((pr,i)=>{ if(pr.X==null) return; let x = pr.X, y = pr.Y - (REP.txt||0.15)*2.2;
+    const kp = pr.pid != null ? pts.slice().reverse().find(q=>q.id === pr.pid && (pr.E == null || q.E === pr.E)) : null, rd = kp && RD && RD[repIdx(kp)];
+    if(rd && rd.z){ const W = v=>v/RD.k, dx = -W(rd.z[0]), dy = W(rd.z[1]), L = Math.hypot(dx, dy) || 1, s = Math.max(W(rd.z[2])*2.4, (REP.txt||0.15)*1.6);
+      x = pr.X + dx/L*s - th*u*0.8; y = pr.Y + dy/L*s - th*u*0.35; }
+    text("DINH_VI", x, y, th, "K"+(i+1)); });
   const tm = REP.txt || 0.15;
   repRows().forEach(r=>{
     const {x,y} = r.q;
