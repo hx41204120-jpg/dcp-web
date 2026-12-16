@@ -157,11 +157,12 @@
     deviceInfo: async ()=>{
       // 1.62.5: mở bằng LINK KÍCH HOẠT (#dcp=<ID gốc>.<key>) → dùng lại đúng ID cũ dù trình duyệt đã xoá dữ liệu
       const hm = /[#&]dcp=(web-[0-9a-f]{8,64})\.([0-9A-Za-z-]{20,40})/.exec(location.hash || "");
-      if(hm){ await put("device.id", utf8(hm[1])); try{ localStorage.setItem("ts16_devraw", hm[1]); }catch(e){} }
-      let raw = await getText("device.id");
+      // 1.62.11: kho IndexedDB lỗi thì vẫn lấy ID từ localStorage (không tạo ID mới → không phải kích hoạt lại)
+      if(hm){ try{ await put("device.id", utf8(hm[1])); }catch(e){} try{ localStorage.setItem("ts16_devraw", hm[1]); }catch(e){} }
+      let raw = null; try{ raw = await getText("device.id"); }catch(e){}
       if(!raw){ try{ raw = localStorage.getItem("ts16_devraw"); }catch(e){} }
       if(!raw){ const a = new Uint8Array(16); crypto.getRandomValues(a); raw = "web-" + [...a].map(x=>x.toString(16).padStart(2, "0")).join(""); }
-      await put("device.id", utf8(raw)); try{ localStorage.setItem("ts16_devraw", raw); }catch(e){}
+      try{ await put("device.id", utf8(raw)); }catch(e){} try{ localStorage.setItem("ts16_devraw", raw); }catch(e){}
       return { platform: "web", model: isIpad ? "iPad (Safari)" : /iPhone/.test(navigator.userAgent) ? "iPhone (Safari)" : "Trình duyệt", os: navigator.platform || "", raw };
     },
     licLoad: async ()=>(await getText("license.json")) || "",

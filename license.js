@@ -71,13 +71,19 @@ async function licInit(){
   if(!info || !info.raw){ let r = ""; try{ r = localStorage.getItem("ts16_devraw") || ""; if(!r){ r = "web-" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("ts16_devraw", r); } }catch(e){ r = "web"; }
     info = Object.assign({platform:"web", model:navigator.platform || "Trình duyệt", os:""}, info || {}, {raw: r}); }
   LIC.info = info; LIC.id = licDeviceId(info.raw);
-  let st = {}; try{ st = JSON.parse((bridge && bridge.licLoad ? await bridge.licLoad() : "") || localStorage.getItem("ts16_lic") || "{}") || {}; }catch(e){ st = {}; }
+  // 1.62.11: đọc kho của máy lỗi (bản web: trình duyệt đóng IndexedDB) → dùng bản trong localStorage; KHÔNG ghi đè bằng bản trống (trước đây làm mất key)
+  let raw = ""; try{ if(bridge && bridge.licLoad) raw = (await bridge.licLoad()) || ""; }catch(e){ raw = ""; }
+  const pj = t=>{ try{ const o = JSON.parse(t || "null"); return o && typeof o === "object" ? o : null; }catch(e){ return null; } };
+  let ls = ""; try{ ls = localStorage.getItem("ts16_lic") || ""; }catch(e){}
+  const a1 = pj(raw), a2 = pj(ls);
+  let st = (a1 && a1.key) ? a1 : (a2 && a2.key) ? a2 : (a1 || a2 || {});
+  if(st.key && !(a1 && a1.key)) licStore(st);                       // kho máy mất key nhưng localStorage còn → ghi lại cho đủ 2 nơi
   if(!st.first){ let f = 0; try{ f = +localStorage.getItem("ts16_first") || 0; }catch(e){} st.first = f || Date.now(); licStore(st); }
   try{ localStorage.setItem("ts16_first", String(st.first)); }catch(e){}
   LIC.st = st;
   return licState();
 }
-function licStore(st){ const j = JSON.stringify(st); try{ localStorage.setItem("ts16_lic", j); }catch(e){} try{ if(bridge && bridge.licSave) bridge.licSave(j); }catch(e){} }
+function licStore(st){ const j = JSON.stringify(st); try{ localStorage.setItem("ts16_lic", j); }catch(e){} try{ if(bridge && bridge.licSave){ const r = bridge.licSave(j); if(r && r.catch) r.catch(()=>{}); } }catch(e){} }
 function licState(){
   const st = LIC.st || {}, now = Date.now();
   if(st.key){ const c = licCheck(LIC.id, st.key); if(c.ok) return {on:true, key:st.key, exp:c.exp, txt: c.exp ? "Đã kích hoạt · hết hạn " + new Date(c.exp).toLocaleDateString("vi-VN") : "Đã kích hoạt · vĩnh viễn"};
