@@ -54,7 +54,16 @@ function licMake(id, days){   // days: số ngày từ 01/01/2026, 0 = vĩnh vi�
   b[0] = (days >>> 8) & 255; b[1] = days & 255; b.set(sig.subarray(0, 11), 2);
   return "DCP-" + licGroup(licB32(b, 20), 5);
 }
+// 1.62.12: MẬT KHẨU dùng tạm – nhập mật khẩu (thay cho key) → tự tạo key thật cho máy này, hạn 3 ngày tính từ hôm nay; nhập lại lúc nào cũng được thêm 3 ngày.
+//   Chỉ lưu dấu băm SHA-256 của mật khẩu (không có chữ gốc trong mã). Đổi mật khẩu: thay LIC_PASS = sha256("DCP-PASS|" + MẬT KHẨU IN HOA).
+const LIC_PASS = "a38c9701ee2a649652f270b22f068007ff382219fe60c5e20e834466da9e8a29", LIC_PASS_DAYS = 3;
+function licPassKey(id, input){
+  const t = String(input || "").toUpperCase().replace(/[^0-9A-Z]/g, ""); if(!t || t.length > 40 || /^DCP[0-9A-Z]{20}$/.test(t)) return null;
+  const h = [...licSha256(licU8("DCP-PASS|" + t))].map(x=>x.toString(16).padStart(2, "0")).join("");
+  return h === LIC_PASS ? licMake(id, Math.floor((Date.now() - LIC_EPOCH)/86400000) + LIC_PASS_DAYS) : null;
+}
 function licCheck(id, key){
+  key = licPassKey(id, key) || key;
   const k = licNorm(key).replace(/^DCP/, ""); if(k.length !== 20) return {ok:false, why:"Key phải có 20 ký tự (sau chữ DCP)"};
   const d = licFromB32(k); if(!d || d.bytes.length < 12) return {ok:false, why:"Key có ký tự không hợp lệ"};
   const days = (d.bytes[0] << 8) | d.bytes[1];
@@ -91,6 +100,7 @@ function licState(){
   return {on:false, trial:false, left:0, txt:"Chưa kích hoạt – cần key để dùng app", bad:true};
 }
 function licActivate(key){
+  key = licPassKey(LIC.id, key) || key;
   const c = licCheck(LIC.id, key); if(!c.ok) return c;
   LIC.st = Object.assign({}, LIC.st, {key: "DCP-" + licGroup(licNorm(key).replace(/^DCP/, ""), 5), at: Date.now()}); licStore(LIC.st);
   return c;
@@ -124,7 +134,7 @@ function licLockShow(){
     <div class="llid"><div class="llidr"><div><span>ID thiết bị</span><b id="llId">${esc(LIC.id || "…")}</b><small>${esc([inf.model, inf.os].filter(Boolean).join(" · "))}</small></div>
         ${LIC.id && typeof qrSvg === "function" ? `<div class="llqr" title="Quét mã này bằng công cụ cấp key">${qrSvg("DCP-ID:" + LIC.id, 128)}</div>` : ""}</div>
       <div class="llbtn"><button type="button" id="llCopy">Chép ID</button><button type="button" id="llShare">Gửi ID…</button></div></div>
-    <label class="llkey"><span>Key kích hoạt</span><input id="llIn" placeholder="DCP-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <label class="llkey"><span>Key kích hoạt (hoặc mật khẩu dùng tạm)</span><input id="llIn" placeholder="DCP-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
     <div class="llmsg" id="llMsg"></div>
     <div class="llbtn2">${typeof qrCanScan === "function" && qrCanScan() ? `<button type="button" id="llScan">📷 Quét QR key</button>` : ""}<button type="button" class="llgo" id="llGo">Kích hoạt</button></div>
     <p class="llnote">Tác giả: P.Q. Tuan · Hotline <a href="tel:0898679769">0898 679 769</a></p>
