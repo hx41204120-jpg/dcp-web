@@ -47,7 +47,7 @@ function drPath(d, P){ if(d.t === "rect"){ const [a, b] = d.p; return [P(a.x, a.
 function drDraw2D(){
   const L = CLN.drw || [], pend = CT.tool && (CT.pts || []).length ? CT.pts : null;
   if(!L.length && !pend && !CT.win) return;
-  ctx.save(); ctx.strokeStyle = css("--dwg") || "#1565c0"; ctx.lineWidth = 1.8; ctx.setLineDash([]);
+  ctx.save(); ctx.strokeStyle = CLN.col || css("--dwg") || "#1565c0"; ctx.lineWidth = 1.8; ctx.setLineDash([]);
   L.forEach(d=>{ ctx.beginPath();
     if(d.t === "circ"){ const c = toPx(d.p[0].x, d.p[0].y); ctx.arc(c[0], c[1], (d.r || 0)*view.s, 0, Math.PI*2); }
     else drPath(d, toPx).forEach((q, i)=>i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));

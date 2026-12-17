@@ -106,8 +106,26 @@ function cloudStatusTxt(){
   const t = CLOUD.last ? new Date(CLOUD.last).toLocaleString("vi-VN", {hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit"}) : "chưa gửi lần nào";
   return `${CLOUD.on ? "Tự động: <b class=\"ok\">BẬT</b>" : "Tự động: <b>TẮT</b>"} · lần gửi gần nhất ${t}${CLOUD.lastPath ? ` · <span>${esc(CLOUD.lastPath)}</span>` : ""}${CLOUD.lastErr ? `<br><b class="bad">Lỗi gần nhất: ${esc(CLOUD.lastErr)}</b>${/sai mã/i.test(CLOUD.lastErr) ? `<br><span class="bad">→ KEY máy này khác KEY trong Apps Script: dán nguyên dòng <b>DCP1:…</b> (Chép mã thiết lập ở máy đang sao lưu được) vào ô <b>Địa chỉ ứng dụng web</b> rồi bấm <b>Lưu</b>.</span>` : ""}` : ""}`;
 }
+/* 1.65.0: thiết lập đã gửi thành công ít nhất 1 lần → ẩn toàn bộ thông tin cài đặt (địa chỉ, KEY, mã thiết lập, mã Apps Script).
+   Muốn sửa: nhập mật khẩu – trong mã chỉ có dấu băm SHA-256 ("DCP-CLOUD|" + mật khẩu), không có chữ gốc. Mở khoá chỉ cho lần mở trang đó. */
+const CLOUD_PASS = "2c12050419b931b52fa8f72b0a9cb569147357a4681cfdb25ba136866a53a46a";
+function cloudLocked(){ return !!CLOUD.last && !!CLOUD.url; }
+function cloudPassOk(v){ const t = String(v || "").trim(); if(!t || t.length > 40) return false; return [...licSha256(licU8("DCP-CLOUD|" + t))].map(x=>x.toString(16).padStart(2, "0")).join("") === CLOUD_PASS; }
+function cloudUnlockAsk(){
+  ctrDlg("Sửa cài đặt sao lưu", `<div class="plset"><label>Mật khẩu<input id="cldPw" type="password" inputmode="numeric" autocomplete="off"></label><div class="plinf">Cài đặt đã thiết lập xong nên được ẩn đi. Nhập mật khẩu để xem và sửa.</div></div>`,
+    ()=>{ if(cloudPassOk($("cldPw").value)){ cloudPage(true); } else toast("Sai mật khẩu", 1800); }, "Mở khoá");
+}
 // trang cài đặt
-function cloudPage(){
+function cloudPage(unlocked){
+  if(cloudLocked() && unlocked !== true){
+    fpanOpen("Sao lưu Google Drive", "cloud", [], {cls: "cld", top: `<div class="cldp">
+      <p class="fpnote">Đã thiết lập sao lưu Google Drive. Job tự gửi lên Drive khi thay đổi. Thông tin cài đặt được ẩn để tránh sửa nhầm.</p>
+      <div class="cldst" id="cloudSt">${cloudStatusTxt()}</div>
+      <div class="gsiact"><button id="cldTest">Gửi thử ngay</button><span style="flex:1"></span><button id="cldUnlock">🔒 Sửa cài đặt…</button></div></div>`});
+    $("cldTest").onclick = async ()=>{ $("cldTest").disabled = true; $("cldTest").textContent = "Đang gửi…"; await cloudUpload(true); $("cldTest").disabled = false; $("cldTest").textContent = "Gửi thử ngay"; };
+    $("cldUnlock").onclick = cloudUnlockAsk;
+    return;
+  }
   const top = `<div class="cldp">
     <p class="fpnote">Job (điểm đo, định vị, ống, thông tin báo cáo và bản vẽ) được gửi lên <b>Google Drive của bạn</b>, thư mục <b>DCP-SaoLuu / ngày / dự án.json</b>. Mất máy vẫn còn dữ liệu: tải file .json từ Drive rồi <b>Quản lý dự án → Mở job</b>.</p>
     <div class="cldst" id="cloudSt">${cloudStatusTxt()}</div>
@@ -171,3 +189,20 @@ async function cloudOpen(it){
   catch(e){ alertBox("Không tải được bản sao lưu: " + e.message); }
 }
 function cloudFmt(it){ const d = new Date(it.time); return { t: isNaN(d) ? it.day : d.toLocaleString("vi-VN", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"}), nm: String(it.name || "").replace(/\.json$/i, "").replace(/_/g, " "), kb: it.size ? (it.size > 1048576 ? (it.size/1048576).toFixed(1) + " MB" : Math.max(1, Math.round(it.size/1024)) + " KB") : "" }; }
+
+/* ---------- 1.64.4: bản web – cảnh báo khi trình duyệt CHƯA cho lưu lâu dài (có thể tự xoá dữ liệu, mất kích hoạt) ---------- */
+const WEBST = { info: null };
+async function webStorageCheck(){
+  if(!(bridge && bridge.storageInfo)) return null;
+  try{ WEBST.info = await bridge.storageInfo(); }catch(e){ WEBST.info = null; }
+  const i = WEBST.info; if(!i || i.persisted !== false) return i;
+  let shown = false; try{ shown = sessionStorage.getItem("ts16_stwarn") === "1"; sessionStorage.setItem("ts16_stwarn", "1"); }catch(e){}
+  if(!shown) setTimeout(()=>toast("⚠ Trình duyệt chưa cho lưu lâu dài – dữ liệu (job, kích hoạt) có thể bị xoá.\nNên: thêm app vào Màn hình chính, bật Sao lưu Google Drive, lưu Link kích hoạt.", 7000), 2500);
+  return i;
+}
+function webStorageNote(){ const i = WEBST.info; if(!i || !i.web) return "";
+  const mb = v=>v == null ? "?" : (v/1048576).toFixed(v < 1048576*10 ? 1 : 0) + " MB";
+  return i.persisted === false
+    ? `<p class="fpnote bad">⚠ Bản web: trình duyệt CHƯA cho lưu lâu dài – job và kích hoạt có thể bị xoá khi máy thiếu bộ nhớ. Thêm app vào Màn hình chính, bật Sao lưu Google Drive và lưu Link kích hoạt (Về &amp; kích hoạt).</p>`
+    : `<p class="fpnote">Bản web: dữ liệu lưu lâu dài trong trình duyệt (${mb(i.usage)} / ${mb(i.quota)}).</p>`; }
+setTimeout(()=>{ webStorageCheck(); }, 4000);

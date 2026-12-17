@@ -300,10 +300,12 @@ function pvInit(){
   $("pvClose").onclick = pvClose;
   $("pvUndo").onclick = pvUndo;
   // trang 1: mặc định / form PTSC + bảng nhập thông tin form
-  const formUi = ()=>{ $("pvPage1").value = REP.page1 === "ptsc" ? "ptsc" : "std"; $("pvForm").hidden = REP.page1 !== "ptsc";
+  const formUi = ()=>{ const sp = $("pvPage1"), UL = typeof ufList === "function" ? ufList() : [];      // 1.65.0: + form đã nạp, nạp / quản lý form
+    sp.innerHTML = `<option value="std">Mặc định</option><option value="ptsc">Form PTSC</option>` + UL.map(f=>`<option value="u:${f.id}">${ufEsc(f.name)}</option>`).join("") + (UL.length || typeof ufPick === "function" ? `<option value="#more">＋ Nạp / quản lý form…</option>` : "");
+    sp.value = REP.page1 === "ptsc" || (typeof ufCur === "function" && ufCur()) ? REP.page1 : "std"; $("pvForm").hidden = REP.page1 !== "ptsc";
     $("pvAccBox").hidden = REP.page1 !== "ptsc"; $("pvAcc").value = (REP.form && REP.form.result != null) ? REP.form.result : "auto"; if(REP.page1 !== "ptsc") $("pvFormPan").hidden = true; };
   PV.formUi = formUi;
-  $("pvPage1").onchange = ()=>{ pvSnap(); REP.page1 = $("pvPage1").value; pvSaveRep(); formUi(); if(REP.page1 === "ptsc"){ $("pvFormBody").innerHTML = formPanelHTML(); $("pvFormPan").hidden = false; } pvRender(true); };
+  $("pvPage1").onchange = ()=>{ if($("pvPage1").value === "#more"){ formUi(); ufPick(); return; } pvSnap(); REP.page1 = $("pvPage1").value; pvSaveRep(); formUi(); if(REP.page1 === "ptsc"){ $("pvFormBody").innerHTML = formPanelHTML(); $("pvFormPan").hidden = false; } pvRender(true); };
   $("pvForm").onclick = ()=>{ const o = $("pvFormPan").hidden; if(o) $("pvFormBody").innerHTML = formPanelHTML(); $("pvFormPan").hidden = !o; };
   $("pvAcc").onchange = ()=>{ pvSnap(); REP.form = REP.form || {}; REP.form.result = $("pvAcc").value; pvSaveRep(); if(!$("pvFormPan").hidden) $("pvFormBody").innerHTML = formPanelHTML(); pvRender(true); };
   $("pvFormX").onclick = ()=>{ $("pvFormPan").hidden = true; };

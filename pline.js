@@ -431,3 +431,79 @@ function plSnapPts(){
 // 4 mốc K đều là góc của cùng 1 hình thang → chấp nhận (4 Point hình thang)
 function trIsK4(P){ if(typeof PLN === "undefined") return false;
   return PLN.list.some(l=>{ if(l.kind !== "trap") return false; const C = trCorners(l); return P.every(p=>C.some(c=>Math.hypot(c.x - p.X, c.y - p.Y) < 0.002)); }); }
+
+/* ---------- 1.65.0 (mục 28): KÍCH THƯỚC HÌNH THANG trên báo cáo PDF / DXF ----------
+   Lấy điểm đo đã bắt vào node hình thang (giao trục). Mỗi hình thang:
+   · rộng từng tầng (node trái → phải) · từng đoạn xiên trái / phải giữa 2 tầng liền nhau · chiều cao (trục giữa đáy → đỉnh, theo phương vuông góc đáy).
+   Mỗi kích thước = {a, b, des, mea, kind, side, li}: a/b có tx,ty (thiết kế) cx,cy (thực tế) như chuỗi kích thước. */
+function trapDims(){
+  if(typeof PLN === "undefined" || !PLN.list.some(l=>l.kind === "trap")) return [];
+  const D = []; pts.forEach(p=>{ const d = deviation(p); if(d && d.pl && d.pl.part === "node" && /^giao trục/.test(d.type || "")) D.push(d); });
+  const out = [];
+  PLN.list.forEach((l, li)=>{ if(l.kind !== "trap") return;
+    const F = trFrame(l), N = trNodes(l), M = {};
+    N.forEach(n=>{ D.forEach(d=>{ if(Math.abs(d.tx - n.x) < 1e-6 && Math.abs(d.ty - n.y) < 1e-6) M[n.lv + ":" + n.k] = d; }); });     // điểm bắn sau cùng thắng
+    const g = (i, k)=>M[i + ":" + k], top = F.lv.length - 1;
+    const C = trCorners(l), cx = C.reduce((s, c)=>s + c.x, 0)/4, cy = C.reduce((s, c)=>s + c.y, 0)/4;
+    const up = {x: F.g.nx*F.s, y: F.g.ny*F.s};      // hướng từ đáy lên đỉnh
+    const mk = (a, b, kind, side, des, mea)=>{ const s = seg(a, b, "d"); if(des != null){ s.des = des; s.mea = mea; } return Object.assign(s, {kind, side, li, cen: {x: cx, y: cy}, up}); };
+    F.lv.forEach((v, i)=>{ if(g(i, 0) && g(i, 2)) out.push(mk(g(i, 0), g(i, 2), "rộng " + v.name, i === 0 ? "out" : i === top ? "out" : "up")); });
+    for(let i = 0; i < top; i++){
+      if(g(i, 0) && g(i + 1, 0)) out.push(mk(g(i, 0), g(i + 1, 0), "xiên trái", "out"));
+      if(g(i, 2) && g(i + 1, 2)) out.push(mk(g(i, 2), g(i + 1, 2), "xiên phải", "out")); }
+    if(g(0, 1) && g(top, 1)){ const a = g(0, 1), b = g(top, 1), nx = F.g.nx*F.s, ny = F.g.ny*F.s;   // cao: chiếu lên phương vuông góc đáy
+      out.push(mk(a, b, "cao", "height", F.Ht, (b.cx - a.cx)*nx + (b.cy - a.cy)*ny)); }
+  });
+  return out;
+}
+// vẽ trên báo cáo (mm giấy). P(x,y) → [px,py]; o: {fs, B, G, BG, L, hd}
+function trapDimsSVG(P, o){
+  const L = trapDims(); if(!L.length || DEVSET.chains === false) return "";
+  o = Object.assign({fs: DEVSET.repMono !== false ? 2.7 : 2.3, B: DEVSET.repMono !== false ? "#111" : "#1f5fbf", G: DEVSET.repMono !== false ? "#111" : "#1e9e3e",
+    BG: (x, y, w, h)=>`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="#fff"/>`,
+    L: (x1, y1, x2, y2, c, w)=>`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${c}" stroke-width="${w || 0.2}"/>`,
+    hd: (x, y, a, c, h)=>`<path d="M${x.toFixed(2)} ${y.toFixed(2)}L${(x-h*Math.cos(a-0.2)).toFixed(2)} ${(y-h*Math.sin(a-0.2)).toFixed(2)}L${(x-h*Math.cos(a+0.2)).toFixed(2)} ${(y-h*Math.sin(a+0.2)).toFixed(2)}Z" fill="${c}"/>`}, o || {});
+  let s = "";
+  L.forEach(sg=>{
+    const a = P(sg.a.tx, sg.a.ty), b = P(sg.b.tx, sg.b.ty), c = P(sg.cen.x, sg.cen.y), Ln = Math.hypot(b[0] - a[0], b[1] - a[1]); if(Ln < 2) return;
+    let ux = (b[0] - a[0])/Ln, uy = (b[1] - a[1])/Ln, nx = -uy, ny = ux;
+    const mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2;
+    if(sg.side === "up"){ const t = P(sg.a.tx + sg.up.x, sg.a.ty + sg.up.y); if((t[0] - a[0])*nx + (t[1] - a[1])*ny < 0){ nx = -nx; ny = -ny; } }   // tầng giữa: phía trên đường tầng
+    else if((mx - c[0])*nx + (my - c[1])*ny < 0){ nx = -nx; ny = -ny; }
+    let off = sg.side === "up" ? 7 : 11, A = a, Bq = b;
+    if(sg.side === "height"){   // chiều cao: đặt ngoài cạnh xiên phải
+      const pl = PLN.list[sg.li], C = trCorners(pl).map(q=>P(q.x, q.y)), far = Math.max(...C.map(q=>(q[0] - mx)*(-uy) + (q[1] - my)*ux));
+      nx = -uy; ny = ux; if(far < 0){ nx = uy; ny = -ux; } off = Math.abs(far) + 22; }
+    const x1 = A[0] + nx*off, y1 = A[1] + ny*off, x2 = Bq[0] + nx*off, y2 = Bq[1] + ny*off, gap = sg.side === "height" ? 3 : 7;
+    s += o.L(A[0] + nx*gap, A[1] + ny*gap, x1 + nx*1.2, y1 + ny*1.2, o.B, 0.13) + o.L(Bq[0] + nx*gap, Bq[1] + ny*gap, x2 + nx*1.2, y2 + ny*1.2, o.B, 0.13);
+    s += o.L(x1, y1, x2, y2, o.B, 0.2) + o.hd(x1, y1, Math.atan2(y1 - y2, x1 - x2), o.B, 2.2) + o.hd(x2, y2, Math.atan2(y2 - y1, x2 - x1), o.B, 2.2);
+    const tt = abTxt(sg); let ang = Math.atan2(uy, ux)*180/Math.PI; if(ang > 90) ang -= 180; if(ang < -90) ang += 180;
+    const f = sg.side === "up" ? 0.28 : 0.5, tx = x1 + (x2 - x1)*f, ty = y1 + (y2 - y1)*f, fs = o.fs, wd = Math.max(String(tt.m).length, String(tt.d).length)*fs*0.58 + 1.4;
+    if(o.T){ s += o.T(tx, ty, ang, tt, fs); return; }
+    s += `<g data-trd="${esc(sg.kind)}" transform="rotate(${ang.toFixed(2)} ${tx.toFixed(2)} ${ty.toFixed(2)})">` + o.BG(tx - wd/2, ty - fs - 0.9, wd, 2*fs + 1.9)
+      + `<text x="${tx.toFixed(2)}" y="${(ty - 0.6).toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${o.G}" text-anchor="middle">${tt.m}</text>`
+      + `<text x="${tx.toFixed(2)}" y="${(ty + fs + 0.1).toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${o.B}" text-anchor="middle">${tt.d}</text></g>`;
+  });
+  return s;
+}
+// hình thang trên báo cáo: khung (xám), các tầng ngang, trục giữa (đỏ nét chấm gạch) – vẽ dưới điểm / mũi tên
+function trapShapeSVG(P){
+  if(typeof PLN === "undefined") return ""; let s = "";
+  PLN.list.forEach(l=>{ if(l.kind !== "trap") return;
+    trSegs(l).forEach(g=>{ const a = P(g.p0.x, g.p0.y), b = P(g.p1.x, g.p1.y), ax = g.k === "giữa";
+      s += `<line x1="${a[0].toFixed(2)}" y1="${a[1].toFixed(2)}" x2="${b[0].toFixed(2)}" y2="${b[1].toFixed(2)}" stroke="${ax ? "#d81b1b" : "#6e7378"}" stroke-width="${ax ? 0.15 : 0.25}"${ax ? ' stroke-dasharray="8 2.2 1.6 2.2"' : ""}/>`; }); });
+  return s;
+}
+// DXF: khung hình thang (lớp HINH_THANG, trục giữa TAM_TRUC) + kích thước (lớp KT_THANG) – cùng bố cục như báo cáo; kq = mm giấy / m thực
+function trapDXF(g, line, U, kq, u){
+  if(typeof PLN === "undefined") return;
+  PLN.list.forEach(l=>{ if(l.kind !== "trap") return; trSegs(l).forEach(s=>line(s.k === "giữa" ? "TAM_TRUC" : "HINH_THANG", s.p0.x, s.p0.y, s.p1.x, s.p1.y)); });
+  const W = v=>v/kq;   // mm giấy → m
+  trapDimsSVG((x, y)=>[x*kq, -y*kq], {
+    L: (x1, y1, x2, y2)=>{ line("KT_THANG", W(x1), -W(y1), W(x2), -W(y2)); return ""; },
+    hd: (x, y, a, c, h)=>{ [a - 0.2, a + 0.2].forEach(b=>line("KT_THANG", W(x), -W(y), W(x - h*Math.cos(b)), -W(y - h*Math.sin(b)))); return ""; },
+    BG: ()=>"",
+    T: (tx, ty, ang, tt, fs)=>{ const h = W(fs)/u, r = -ang*Math.PI/180;
+      [[tt.m, -0.6 - fs*0.1], [tt.d, fs + 0.1 - fs*0.1]].forEach(([s, dy])=>{ const X = W(tx) + W(dy)*Math.sin(r), Y = -W(ty) - W(dy)*Math.cos(r);
+        g(0,"TEXT"); g(8,"KT_THANG"); g(10,U(X)); g(20,U(Y)); g(30,0); g(40,h.toFixed(4)); g(1,s); g(50,(-ang).toFixed(3)); g(72,1); g(11,U(X)); g(21,U(Y)); g(31,0); }); return ""; }});
+}

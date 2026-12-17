@@ -120,6 +120,7 @@ function planSVG(rows, Wmm, Hmm){
   if(typeof strHlSVG === "function") s += strHlSVG(X, Y);          // thanh tô đoạn gãy: lớp dưới cùng
   // (không vẽ lưới toạ độ trong báo cáo)
   // bản vẽ thiết kế
+  if(typeof trapShapeSVG === "function") s += trapShapeSVG((x, y)=>[+X(x), +Y(y)]);   // 1.65.0: hình thang đã vẽ trong app
   if(DWG.loaded && DWG.polys){
     const pc = c => { if(c == null || DEVSET.cadMono) return "#2f5f99"; const r=(c>>16)&255, g=(c>>8)&255, b=c&255;
       if(r>240&&g>240&&b>240) return "#17201c"; const L=(0.299*r+0.587*g+0.114*b)/255; const f = L>0.62 ? 0.55 : 1;
@@ -275,6 +276,7 @@ function planSVG(rows, Wmm, Hmm){
     lines.forEach(l=>{ ly += l.fs*1.05; s += `<text x="${bx.toFixed(2)}" y="${ly.toFixed(2)}" font-family="Arial" font-size="${l.fs}"${l.b?' font-weight="bold"':""} fill="${l.c}">${esc(l.t)}</text>`; ly += l.fs*0.1; });
   });
   if(typeof asBuiltSVG === "function") s += asBuiltSVG(X, Y);
+  if(typeof trapDimsSVG === "function") s += trapDimsSVG((x, y)=>[+X(x), +Y(y)]);     // 1.65.0 (mục 28): kích thước hình thang
   if(typeof strBadSVG === "function") TOP += strBadSVG(X, Y);      // nhãn trục gãy: nổi trên cùng
   s += ARWL;
   s += TOPDOT;
@@ -319,9 +321,10 @@ function buildReportHTML1(){
   const rows = repRows(), st = repStats(rows), hasDev = devOn();
   const sys = CAL.T ? "Hệ bản vẽ (sau định vị)" : "Hệ toạ độ máy";
   const FORM1 = REP.page1 === "ptsc" && typeof formPage1 === "function";     // trang 1 theo form PTSC
+  const UF1 = !FORM1 && typeof ufCur === "function" ? ufCur() : null, UFP = UF1 ? ufPlotMM(UF1) : null;   // 1.65.0: form nạp từ ảnh
   // form PTSC: vùng bản vẽ chia 2 – trái mặt bằng, phải cột ~330 px (tổng hợp, dung sai, độ thẳng, chú giải)
   const SIDE_W = 0;      // 1.49.2: bỏ cột tổng hợp / dung sai / chú giải bên phải form PTSC – mặt bằng chiếm cả vùng vẽ
-  const plot = FORM1 ? planSVG(rows, +(FORM_PLOT.w - SIDE_W - 1.5).toFixed(1), +FORM_PLOT.h.toFixed(1)) : planSVG(rows, 400, 240);          // trang 1 chỉ có mặt bằng → khung lớn hơn
+  const plot = UFP ? planSVG(rows, +UFP.w.toFixed(1), +UFP.h.toFixed(1)) : FORM1 ? planSVG(rows, +(FORM_PLOT.w - SIDE_W - 1.5).toFixed(1), +FORM_PLOT.h.toFixed(1)) : planSVG(rows, 400, 240);          // trang 1 chỉ có mặt bằng → khung lớn hơn
   const calTxt = CAL.T ? `${calModeName(CAL.pairs.filter(p=>p.X!=null&&p.E!=null).length)} · xoay ${dms(CAL.T.th)} · k=${CAL.T.k.toFixed(6)} · RMS ${(CAL.T.rms*1000).toFixed(1)} mm` : "Không";
   const info = (l,v)=>`<div><span>${l}</span><b>${esc(v||"—")}</b></div>`;
   const head = (page,total)=>`<header class="hd"><div class="tt"><div class="t1">DIMENSIONAL CONTROL PRO · BÁO CÁO KIỂM TRA KÍCH THƯỚC</div><div class="t2">${esc(REP.proj||"Dự án")} — ${esc(REP.item||"Hạng mục")}${REP_FLI != null ? ` · <span data-tx="fl:${REP_FLI}" class="flnm">${esc(levelName(REP_FLI))}</span>` : ""}</div></div>
@@ -449,8 +452,9 @@ tr.grp td{background:#eef2f5;color:#0f3f6e;font-weight:bold;text-align:left;font
 .fside table.st tr.g td{background:#FDECEA;color:#C0392B;font-weight:bold}
 .fside .lg div{display:flex;align-items:center;gap:1.5mm;margin:0.3mm 0;line-height:1.15}.fside .lg svg{flex:0 0 9mm}
 ${typeof PHOTO_REPORT_CSS !== "undefined" ? PHOTO_REPORT_CSS : ""}
+${typeof UF_CSS !== "undefined" ? UF_CSS : ""}
 </style></head><body>
-${!P1 ? "" : FORM1 ? formPage1(plot, rows.filter(x=>x.dv && !x.dv.ok).length + repStrBad(), total, "", SIDE_W) : `<section class="page">${head(1,total)}
+${!P1 ? "" : UF1 ? ufPage1(UF1, plot, rows.filter(x=>x.dv && !x.dv.ok).length + repStrBad(), total) : FORM1 ? formPage1(plot, rows.filter(x=>x.dv && !x.dv.ok).length + repStrBad(), total, "", SIDE_W) : `<section class="page">${head(1,total)}
   <div class="plot">${plot.svg}</div>
   <div class="scale">Tỉ lệ 1:${plot.scale} (khổ A3)</div>
 </section>`}
@@ -483,7 +487,7 @@ function buildDXF(){
   const L = [];
   const g = (c,v)=>{ L.push(String(c)); L.push(String(v)); };
   const kname = DEVSET.kmode==="k3d" ? "K3D" : "K2D";
-  const layers = [["BAN_VE",8,"CONTINUOUS"],["TAM_TRUC",1,"TAMTRUC"],["DIEM_DO",4,"CONTINUOUS"],["TEN_DIEM",7,"CONTINUOUS"],["LECH_DAT",3,"CONTINUOUS"],["LECH_VUOT",1,"CONTINUOUS"],["DINH_VI",30,"CONTINUOUS"],[kname,1,"CENTER"],["TOADO_MAY",8,"CONTINUOUS"],["LECH_Z",1,"CONTINUOUS"],["GOC_TRUC",2,"CONTINUOUS"],["KT_DO",3,"CONTINUOUS"],["KT_THIETKE",5,"CONTINUOUS"],["KT_DUONG",5,"CONTINUOUS"],["KT_GIONG",5,"CONTINUOUS"],["DUONG_CHEO",6,"CONTINUOUS"],["MAY_VUOT",1,"CONTINUOUS"],["DO_THANG",1,"CONTINUOUS"],["DO_THANG_DAT",3,"CONTINUOUS"]];
+  const layers = [["BAN_VE",8,"CONTINUOUS"],["TAM_TRUC",1,"TAMTRUC"],["DIEM_DO",4,"CONTINUOUS"],["TEN_DIEM",7,"CONTINUOUS"],["LECH_DAT",3,"CONTINUOUS"],["LECH_VUOT",1,"CONTINUOUS"],["DINH_VI",30,"CONTINUOUS"],[kname,1,"CENTER"],["TOADO_MAY",8,"CONTINUOUS"],["LECH_Z",1,"CONTINUOUS"],["GOC_TRUC",2,"CONTINUOUS"],["KT_DO",3,"CONTINUOUS"],["KT_THIETKE",5,"CONTINUOUS"],["KT_DUONG",5,"CONTINUOUS"],["KT_GIONG",5,"CONTINUOUS"],["DUONG_CHEO",6,"CONTINUOUS"],["MAY_VUOT",1,"CONTINUOUS"],["DO_THANG",1,"CONTINUOUS"],["DO_THANG_DAT",3,"CONTINUOUS"],["VE_THEM",5,"CONTINUOUS"],["GHI_CHU",2,"CONTINUOUS"],["HINH_THANG",8,"CONTINUOUS"],["KT_THANG",7,"CONTINUOUS"]];
   // 1.64.2: định vị nhiều phần – mỗi phần 1 lớp PHAN_k (màu như màn đo: xanh dương · cam · xanh lá · tím · xanh ngọc · hồng), khung nét đứt + nhãn
   const PACI = [5, 30, 3, 200, 4, 6], PON = typeof partsOn === "function" && partsOn(), paci = k=>PACI[((+k || 1) - 1) % PACI.length];
   const PL = PON ? [...new Set(repRows().map(r=>ptPart(r.p)))].sort((a, b)=>a - b) : [];
@@ -585,6 +589,9 @@ function buildDXF(){
     }
   });
   if(typeof asBuiltDXF === "function") asBuiltDXF(g, line, text, U, u, tm);
+  // 1.65.0: phần vẽ thêm (nét, đường tâm, ghi chú) + hình thang & kích thước hình thang
+  if(typeof ct2DXF === "function") ct2DXF(line, (lay, x, y, h, s)=>text(lay, x, y, h ? h/(RD ? RD.k : 20)/u : th, s), (lay, x, y, r)=>{ g(0,"CIRCLE"); g(8,lay); g(10,U(x)); g(20,U(y)); g(30,0); g(40,U(r)); });
+  if(typeof trapDXF === "function") trapDXF(g, line, U, RD ? RD.k : 20, u);
   if(CAL.T){ const L = Math.max(1, tm*8);
     line("GOC_TRUC", 0, 0, L, 0); line("GOC_TRUC", 0, 0, 0, L);
     text("GOC_TRUC", L*1.05, 0, th, "X"); text("GOC_TRUC", 0, L*1.05, th, "Y");

@@ -288,7 +288,8 @@ function jobPage(){
   lpOpen({ title: "Quản lý dự án", sub: ()=>"Đang mở: " + ($("jobName").textContent || "—"), grid: true, html: ()=>
       `<div class="jcur">` + lpRow("cur", "Job hiện tại: " + esc($("jobName").textContent || "—"), LP_CH, `${pts.length} điểm · ${DWG.loaded ? esc(DWG.name) : "chưa có bản vẽ"} · chạm để nhập dữ liệu`) + `</div>`
       + tileH("new", "jobnew", "Tạo mới", true) + tileH("saved", "jobs", "Job đã lưu") + tileH("drive", "cloud", "Google Drive", false, typeof CLOUD !== "undefined" && CLOUD.url ? (CLOUD.on ? "tự động" : "") : "")
-      + `<div class="mmgh">Nhập dữ liệu vào job</div>` + tileH("gsi", "gsi", "Nhập GSI") + tileH("rxf", "rxf", "Nhận file từ máy") + tileH("photo", "photo", "Dữ liệu ảnh"),
+      + `<div class="mmgh">Nhập dữ liệu vào job</div>` + tileH("gsi", "gsi", "Nhập GSI") + tileH("rxf", "rxf", "Nhận file từ máy") + tileH("photo", "photo", "Dữ liệu ảnh")
+      + (typeof webStorageNote === "function" && webStorageNote() ? `<div class="mmgh mmst">${webStorageNote()}</div>` : ""),
     act: k=>{
       if(k === "new"){ lpClose(); jobNew(); return; }
       if(k === "cur"){ importMenu(); return; }
@@ -355,6 +356,7 @@ function aboutOpen(fromGate){
         + ((LIC.info || {}).platform === "web" && s.on ? lpRow("weblink", "Link kích hoạt (bản web)", LP_CH, "mở bằng link này là tự kích hoạt – lưu vào Zalo Cloud / dấu trang") : "")
         + (LIC.id && typeof qrSvg === "function" && (!s.on || ABOUT_RK) ? `<div class="licqr">${qrSvg("DCP-ID:" + LIC.id, 150)}<span>Mã QR của ID – quét bằng công cụ cấp key</span></div>` : "")
         + lpRow("x", "Giấy phép", LP_T(s.on ? "Đã kích hoạt" : "Chưa kích hoạt", s.on ? "ok" : "bad"), esc(s.txt), "nobtn")
+        + (typeof updRowHtml === "function" ? updRowHtml() : "")
         + (s.on && !ABOUT_RK ? lpRow("rekey", "Đổi / gia hạn key…", LP_CH, "hiện mã QR ID và ô nhập key mới") + `</section>` : `</section><section class="pdg"><h3>Nhập key kích hoạt</h3><div class="lickey"><input id="licIn" placeholder="DCP-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="">${typeof qrCanScan === "function" && qrCanScan() ? `<button type="button" id="licScan">📷 QR</button>` : ""}<button type="button" class="primary" id="licGo">KÍCH HOẠT</button></div><p class="pdnote" id="licMsg">${fromGate && !s.on ? "Hết hạn dùng thử – nhập key để tiếp tục lưu báo cáo và xuất file." : "Gửi ID thiết bị cho tác giả để nhận key (có hạn hoặc vĩnh viễn)."}</p></section>`)
         + lpGrp("Liên hệ", [lpRow("share", "Gửi ID thiết bị cho tác giả", LP_CH, "Zalo / tin nhắn"), lpRow("x", "Tác giả", LP_T("P.Q. Tuan"), "", "nobtn"), lpRow("call", "Hotline", LP_T("0898 679 769"), "chạm để gọi"), lpRow("guide", "Hướng dẫn sử dụng", LP_CH)]);
     }, act: k=>{ ({
@@ -363,7 +365,8 @@ function aboutOpen(fromGate){
       call: ()=>{ location.href = "tel:0898679769"; },
       guide: ()=>guideView(),
       rekey: ()=>{ ABOUT_RK = true; lpRender(); },
-      weblink: ()=>licWebLinkShare()
+      weblink: ()=>licWebLinkShare(),
+      updchk: ()=>updCheck(true), updget: ()=>updOpen()
     }[k] || (()=>{}))(); },
     onShow: ()=>{ if(!$("licGo")) return; const go = ()=>{
         // 1.62.4: máy đã kích hoạt mà key mới hạn NGẮN hơn (hoặc thay key vĩnh viễn) → hỏi trước khi thay

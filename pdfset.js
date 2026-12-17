@@ -46,7 +46,7 @@ function pdsRender(){
   $("pdsSub").textContent = `${(typeof jobTitle === "function" && jobTitle()) || "Chưa đặt tên job"} · ${nRep}/${pts.length} điểm`;
   B.innerHTML =
     `<section class="pdg"><h3>Mẫu báo cáo</h3>`
-      + pdsRow("page1", "Trang 1", pdsVal(ptsc ? "Form PTSC" : "Mặc định"))
+      + pdsRow("page1", "Trang 1", pdsVal(ufLabel()))
       + (ptsc ? pdsRow("form", "Thông tin form", PDS_CHEV) + pdsRow("acc", "Ô duyệt", pdsVal((PDS_ACC.find(x=>x[0] === pdsAcc()) || PDS_ACC[0])[1].replace(/\s*\(.*\)/, "")))
               : pdsRow("info", "Thông tin báo cáo", PDS_CHEV))
     + `</section><section class="pdg"><h3>Nội dung in</h3>`
@@ -77,8 +77,7 @@ function pdsSubClose(){ PDS.sub = null; const s = $("pdsSubPg"); if(s){ s.hidden
 function pdsAct(k){
   const kc = v=>Math.round(Math.min(3, Math.max(0.2, v))*10)/10;
   switch(k){
-    case "page1": mpick({title:"Trang 1", value: REP.page1 === "ptsc" ? "ptsc" : "std", items: PDS_PAGE.map(([v, l])=>({val:v, label:l, sub: v === "ptsc" ? "khung form PETROLEUM TECHNICAL SERVICE CORP." : "khung báo cáo của phần mềm"})),
-      onPick: v=>{ REP.page1 = v; pdsSave(); if(PV.formUi) PV.formUi(); pdsRender(); } }); break;
+    case "page1": ufPick(()=>pdsRender()); break;      // 1.65.0: chọn / nạp form trang 1
     case "acc": mpick({title:"Ô duyệt (ACC / REJ)", value: pdsAcc(), items: PDS_ACC.map(([v, l])=>({val:v, label:l})),
       onPick: v=>{ REP.form = REP.form || {}; REP.form.result = v; pdsSave(); pdsRender(); } }); break;
     case "form": pdsSubOpen("Thông tin form", `<p class="pdnote">Chạm vào ô để sửa. Chữ in lên khung form trang 1.</p><div class="pdform">${formPanelHTML()}</div>`); break;
@@ -192,7 +191,7 @@ function pvmTx(on){ if(typeof PV === "undefined") return; PV.txMode = !!on; if(o
   const b = $("pvmTx"); if(b) b.setAttribute("aria-pressed", String(!!on)); $("pv").classList.toggle("pvm-tx", !!on); pvmStat(); if(on) toast("Chỉnh chữ: chạm vào ô / chữ / số cần sửa – kéo để cuộn trang", 2500); }
 function pvmStat(){
   const s = $("pvmStat"); if(!s || typeof PV === "undefined") return;
-  s.innerHTML = `<span>A3 ngang · ${esc(pdsScaleTxt())} · ${REP.page1 === "ptsc" ? "Form PTSC" : "Mặc định"}</span><b>${PV.txMode ? "✎ Chỉnh chữ: BẬT" : PV.lock ? "✋ Chỉnh nhãn: TẮT" : "✋ Chỉnh nhãn: BẬT"}</b>`;
+  s.innerHTML = `<span>A3 ngang · ${esc(pdsScaleTxt())} · ${esc(ufLabel())}</span><b>${PV.txMode ? "✎ Chỉnh chữ: BẬT" : PV.lock ? "✋ Chỉnh nhãn: TẮT" : "✋ Chỉnh nhãn: BẬT"}</b>`;
 }
 
 /* ---------- Trang chủ (điện thoại): một ô "Xuất file…" mở hộp chọn kiểu TopLayout ---------- */

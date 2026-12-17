@@ -154,6 +154,12 @@
     openGuide: ()=>{ window.open("guide.pdf", "_blank"); },
     phonePush: ()=>{}, onPhoneStatus: ()=>{}, onPhoneCmd: ()=>{},
     // bản quyền: ID = số ngẫu nhiên lưu trong trình duyệt (xoá dữ liệu Safari → ID mới)
+    // 1.64.4: tình trạng lưu trữ của trình duyệt (lưu lâu dài hay có thể bị xoá) – app cảnh báo khi chưa được lưu lâu dài
+    storageInfo: async ()=>{ const o = {web: true, persisted: null, usage: null, quota: null};
+      try{ if(navigator.storage){ if(navigator.storage.persisted) o.persisted = await navigator.storage.persisted();
+        if(!o.persisted && navigator.storage.persist) o.persisted = await navigator.storage.persist();
+        if(navigator.storage.estimate){ const e = await navigator.storage.estimate(); o.usage = e.usage; o.quota = e.quota; } } }catch(e){}
+      return o; },
     deviceInfo: async ()=>{
       // 1.62.5: mở bằng LINK KÍCH HOẠT (#dcp=<ID gốc>.<key>) → dùng lại đúng ID cũ dù trình duyệt đã xoá dữ liệu
       const hm = /[#&]dcp=(web-[0-9a-f]{8,64})\.([0-9A-Za-z-]{20,40})/.exec(location.hash || "");
