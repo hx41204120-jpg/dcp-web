@@ -760,6 +760,7 @@ body.mob-ui .v3bar .v3x{display:none!important}
 .ctbar .ctin{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;margin-top:6px}.ctbar .ctin label{display:flex;flex-direction:column;gap:2px;flex:1 1 110px;font-size:12px;font-weight:600}.ctbar .ctin input{width:100%;min-height:36px;font-size:16px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);box-sizing:border-box}.ctbar .ctin button{min-height:36px;padding:0 16px;border-radius:8px;border:0;background:var(--accent);color:var(--on-accent);font-weight:700;cursor:pointer}.ctbar .ctin .ctinh{flex-basis:100%;font-size:12px;color:var(--muted)}
 body.picking .ctbar{pointer-events:auto}
 body.picking .zdraw{pointer-events:auto}
+body:not(.mob-ui) .zdraw{display:none}      /* 1.65.1: máy tính – nút Vẽ nằm ở thanh trái dưới "Ẩn tên", không che thanh công cụ trên bản vẽ */
 #tolOpen{display:none!important}
 .guidev{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;flex-direction:column}.guidev[hidden]{display:none}.guidev iframe{flex:1;border:0;width:100%;background:#fff}
 @media print{.guidev{display:none!important}}
@@ -832,7 +833,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.65.0</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.65.1</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -867,6 +868,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
   <button class="tile" id="btnFit" title="Vừa khung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Vừa khung</span></button>
   <button class="tile" id="railPlan" title="Mặt bằng sai số toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M9 15h6M9 15V9"/></svg><span>Toàn màn hình</span></button>
   <button class="tile" id="railNames" title="Ẩn tên điểm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg><span>Ẩn tên</span></button>
+  <button class="tile" id="railDraw" type="button" title="Công cụ vẽ: đường thẳng, polyline, chữ nhật, tròn, đường tâm, dim, offset, trim, move, copy, ghi chú…" aria-pressed="false" onclick="ctToggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V7l14 14z"/><path d="M6.5 17.5v-4l4 4z"/><path d="M14 4l6 6-7.5 7.5-3 .5.5-3z"/></svg><span>Vẽ</span></button>
   <div class="sep"></div>
   <button class="tile" data-proxy="btnPdf" title="Xuất báo cáo PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span>Báo cáo</span></button>
   <button class="tile" id="btnCsv" title="Xuất CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg><span>Xuất CSV</span></button>

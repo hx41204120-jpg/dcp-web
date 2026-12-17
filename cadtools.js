@@ -111,10 +111,13 @@ function ctOpen(){
     B.querySelectorAll("[data-ct]").forEach(b=>b.onclick = ()=>{ const k = b.dataset.ct; if(k === "x") return ctClose(); if(k === "undo"){ try{ undo(); }catch(e){} return; }
       if(k === "done"){ ctPlDone(); return; } ctTool(CT.tool === k ? null : k); });
   }
-  const z = $("zDraw"); if(z){ const r = z.getBoundingClientRect(); B.style.left = Math.max(6, r.left) + "px"; B.style.top = (r.bottom + 6) + "px"; z.setAttribute("aria-pressed", "true"); }
+  const z = $("zDraw"), rd = $("railDraw"), zr = z ? z.getBoundingClientRect() : null;
+  if(zr && zr.width){ B.style.left = Math.max(6, zr.left) + "px"; B.style.top = (zr.bottom + 6) + "px"; }
+  else if(rd){ const r = rd.getBoundingClientRect(); B.style.left = (r.right + 8) + "px"; B.style.top = Math.max(6, Math.min(r.top, innerHeight - 260)) + "px"; }   // 1.65.1: máy tính – mở cạnh nút Vẽ ở thanh trái
+  [z, rd].forEach(e=>{ if(e){ e.setAttribute("aria-pressed", "true"); e.classList.toggle("hot", e === rd); } });
   B.hidden = false; ctTool(null);
 }
-function ctClose(){ ctTool(null); const B = $("ctBar"); if(B) B.hidden = true; const z = $("zDraw"); if(z) z.setAttribute("aria-pressed", "false"); }
+function ctClose(){ ctTool(null); const B = $("ctBar"); if(B) B.hidden = true; [$("zDraw"), $("railDraw")].forEach(e=>{ if(e){ e.setAttribute("aria-pressed", "false"); e.classList.remove("hot"); } }); }
 function ctToggle(){ const B = $("ctBar"); if(B && !B.hidden) ctClose(); else ctOpen(); }
 function ctHint(t){ const h = $("ctHint2"), F = $("ctFoot"); if(h) h.textContent = t || ""; if(F) F.hidden = !t; const d = $("ctDone"); if(d) d.hidden = !(CT.tool === "pl" && (CT.pts || []).length >= 2); }
 function ctTool(k){
