@@ -74,7 +74,7 @@ function repContentBox(rows){
   if(typeof colPlanPts === "function") colPlanPts().forEach(([x, y])=>add(x, y));
   if(typeof asBuiltExtents === "function"){ const e = asBuiltExtents(); if(e){ add(e.x0, e.y0); add(e.x1, e.y1); } }
   if(!isFinite(x0) || !ex) return null;
-  const m = Math.max(1.5, 0.08*Math.max(x1 - x0, y1 - y0));
+  const m = Math.max(0.3, 0.03*Math.max(x1 - x0, y1 - y0));      // 1.66.1: ôm sát (trước 8% / ≥1,5 m → thừa trống, tỉ lệ nhỏ); lề giấy cho số / chuỗi kích thước đã tính riêng
   x0 -= m; x1 += m; y0 -= m; y1 += m;
   // tên trục (≤3 ký tự, vd A, 12, B') ngay ngoài khung, thẳng hàng với vùng → kéo khung tới để còn đọc được trục
   (DWG.texts || []).forEach(t=>{ const s = String(t.s || "").trim(); if(!s || s.length > 3 || !/^[A-Z0-9]+'?$/i.test(s)) return;
@@ -83,7 +83,7 @@ function repContentBox(rows){
     if(inY && t.x < x0 && t.x > x0 - G) x0 = t.x - 0.8; if(inY && t.x > x1 && t.x < x1 + G) x1 = t.x + 0.8; });
   x0 = Math.max(x0, ex.x0); x1 = Math.min(x1, ex.x1); y0 = Math.max(y0, ex.y0); y1 = Math.min(y1, ex.y1);
   if(x1 <= x0 || y1 <= y0) return null;
-  if((x1 - x0)*(y1 - y0) > 0.8*(ex.x1 - ex.x0)*(ex.y1 - ex.y0)) return null;          // gần như cả bản vẽ → giữ nguyên
+  if((x1 - x0)*(y1 - y0) > 0.97*(ex.x1 - ex.x0)*(ex.y1 - ex.y0)) return null;          // gần như cả bản vẽ → giữ nguyên (1.66.1: 80% → 97%, khung tên / ghi chú ngoài vùng bắn bị cắt bớt)
   return {x0, x1, y0, y1};
 }
 function planSVG(rows, Wmm, Hmm){
@@ -122,7 +122,8 @@ function planSVG(rows, Wmm, Hmm){
     if(!isFinite(L)) put(a, b, c, d, 2, 2, 2, 2);
     return {L, R, T, B, w:R-L, h:B-T}; };
   // tỉ lệ chẵn LỚN NHẤT vừa vùng vẽ (vd 1:400 thay 1:500) → mặt bằng chiếm tối đa chỗ trống
-  const NICE = [10,20,25,50,75,100,125,150,200,250,300,400,500,600,750,800,1000,1250,1500,2000,2500,3000,4000,5000,6000,7500,8000,10000,12500,15000,20000,25000,30000,40000,50000,75000,100000];
+  // 1.66.1: tỉ lệ chẵn mịn hơn ở dải nhỏ (bước 5 tới 1:200) → "Tự động" sát tỉ lệ lớn nhất vừa khổ hơn (trước nhảy 1:25 → 1:50 → 1:75)
+  const NICE = [10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,110,120,125,130,140,150,160,175,180,200,250,300,400,500,600,750,800,1000,1250,1500,2000,2500,3000,4000,5000,6000,7500,8000,10000,12500,15000,20000,25000,30000,40000,50000,75000,100000];
   const fits = N=>{ const q = box(1000/N); return q.w <= Wmm - 1 && q.h <= Hmm - 1; };
   const mode = String(REP.scale || "auto");
   let N;
