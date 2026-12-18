@@ -58,6 +58,7 @@ function pdsRender(){
       + pdsRow("photo", "Trang ảnh hiện trường", PDS_CHEV)
     + `</section><section class="pdg"><h3>Bản vẽ trên giấy</h3>`
       + pdsRow("scale", "Tỉ lệ", pdsVal(pdsScaleTxt()))
+      + pdsRow("rot", "Xoay bản vẽ", pdsVal({auto:"Tự động", "0":"Không xoay", "90":"Xoay 90°"}[REP.rot || "auto"] || "Tự động"))
       + pdsRow("mk", "Mũi tên", pdsStep("mk", repMK()), "nobtn")
       + pdsRow("nk", "Cỡ chữ số", pdsStep("nk", repNK()), "nobtn")
       + pdsRow("pan", `Dời khung <small>${pdx || pdy ? `ngang ${pdx} · dọc ${pdy} mm` : "đang ở giữa trang"}</small>`, `<span class="pdpan"><i data-m="-5,0" aria-label="Trái">◀</i><i data-m="0,-5" aria-label="Lên">▲</i><i data-m="0,5" aria-label="Xuống">▼</i><i data-m="5,0" aria-label="Phải">▶</i><i data-m="c" class="c">Giữa</i></span>`, "nobtn")
@@ -88,6 +89,9 @@ function pdsAct(k){
     case "group": REP.groupAxis = !REP.groupAxis; pdsSave(); pdsRender(); break;
     case "pick": dataFilter = "all"; fsvOpen("data"); break;
     case "photo": if(typeof photoPanel === "function") photoPanel(); break;
+    case "rot": mpick({title:"Xoay bản vẽ trên báo cáo", value: REP.rot || "auto", items: [
+        {val:"auto", label:"Tự động", sub:"bản vẽ cao (dọc) xoay 90° khi được tỉ lệ lớn hơn"}, {val:"0", label:"Không xoay", sub:"giữ hướng như bản vẽ"}, {val:"90", label:"Xoay 90°", sub:"luôn xoay – trục Y nằm ngang"}],
+      onPick: v=>{ REP.rot = v; pdsSave(); pdsRender(); } }); break;
     case "scale": mpick({title:"Tỉ lệ in", value: REP.scale || "auto", items: pdsScaleOpts().map(([v, l])=>({val:v, label:l})),
       onPick: v=>{ REP.scale = v; $("repScale").value = v; pdsSave(); pdsRender(); } }); break;
     case "pan": pdsPan(); break;
@@ -142,8 +146,12 @@ function pdsInit(){
   $("pvmBack").onclick = ()=>$("pvClose").click();
   $("pvmSave").onclick = ()=>$("pvSave").click();
   $("pvmFit").onclick = ()=>$("pvZf").click();
-  $("pvmZp").onclick = ()=>$("pvZp").click();
-  $("pvmZm").onclick = ()=>$("pvZm").click();
+  // 1.66.0: bỏ nút +/− (đã có chụm 2 ngón / lăn chuột) – thay bằng chọn Tỉ lệ và Xoay bản vẽ ngay trên thanh
+  const pvSet = (k, v)=>{ try{ pvSnap(); }catch(e){} REP[k] = v; if(k === "scale"){ try{ $("repScale").value = v; $("pvScale").value = v; }catch(e){} } else { try{ $("pvRot").value = v; }catch(e){} }
+    try{ pvSaveRep(); }catch(e){} pvRender(true); };
+  $("pvmScale").onclick = ()=>mpick({title:"Tỉ lệ in", value: REP.scale || "auto", items: pdsScaleOpts().map(([v, l])=>({val:v, label:l})), onPick: v=>pvSet("scale", v)});
+  $("pvmRot").onclick = ()=>mpick({title:"Xoay bản vẽ", value: REP.rot || "auto", items: [
+    {val:"auto", label:"Tự động", sub:"bản vẽ cao (dọc) xoay 90° khi được tỉ lệ lớn hơn"}, {val:"0", label:"Không xoay"}, {val:"90", label:"Xoay 90°"}], onPick: v=>pvSet("rot", v)});
   $("pvmUndo").onclick = ()=>$("pvUndo").click();
   $("pvmAuto").onclick = ()=>$("pvAuto").click();
   $("pvmEdit").onclick = ()=>{ pvmTx(false); pvmEdit(!!PV.lock); };
@@ -191,7 +199,7 @@ function pvmTx(on){ if(typeof PV === "undefined") return; PV.txMode = !!on; if(o
   const b = $("pvmTx"); if(b) b.setAttribute("aria-pressed", String(!!on)); $("pv").classList.toggle("pvm-tx", !!on); pvmStat(); if(on) toast("Chỉnh chữ: chạm vào ô / chữ / số cần sửa – kéo để cuộn trang", 2500); }
 function pvmStat(){
   const s = $("pvmStat"); if(!s || typeof PV === "undefined") return;
-  s.innerHTML = `<span>A3 ngang · ${esc(pdsScaleTxt())} · ${esc(ufLabel())}</span><b>${PV.txMode ? "✎ Chỉnh chữ: BẬT" : PV.lock ? "✋ Chỉnh nhãn: TẮT" : "✋ Chỉnh nhãn: BẬT"}</b>`;
+  s.innerHTML = `<span>A3 ngang · ${esc(pdsScaleTxt())}${typeof RPROT_LAST !== "undefined" && RPROT_LAST ? " · Xoay 90°" : ""} · ${esc(ufLabel())}</span><b>${PV.txMode ? "✎ Chỉnh chữ: BẬT" : PV.lock ? "✋ Chỉnh nhãn: TẮT" : "✋ Chỉnh nhãn: BẬT"}</b>`;
 }
 
 /* ---------- Trang chủ (điện thoại): một ô "Xuất file…" mở hộp chọn kiểu TopLayout ---------- */

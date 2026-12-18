@@ -477,7 +477,7 @@ function trapDimsSVG(P, o){
     const x1 = A[0] + nx*off, y1 = A[1] + ny*off, x2 = Bq[0] + nx*off, y2 = Bq[1] + ny*off, gap = sg.side === "height" ? 3 : 7;
     s += o.L(A[0] + nx*gap, A[1] + ny*gap, x1 + nx*1.2, y1 + ny*1.2, o.B, 0.13) + o.L(Bq[0] + nx*gap, Bq[1] + ny*gap, x2 + nx*1.2, y2 + ny*1.2, o.B, 0.13);
     s += o.L(x1, y1, x2, y2, o.B, 0.2) + o.hd(x1, y1, Math.atan2(y1 - y2, x1 - x2), o.B, 2.2) + o.hd(x2, y2, Math.atan2(y2 - y1, x2 - x1), o.B, 2.2);
-    const tt = abTxt(sg); let ang = Math.atan2(uy, ux)*180/Math.PI; if(ang > 90) ang -= 180; if(ang < -90) ang += 180;
+    const tt = abTxt(sg); let ang = typeof repAngN === "function" && !o.T ? repAngN(Math.atan2(uy, ux)*180/Math.PI) : Math.atan2(uy, ux)*180/Math.PI; if(o.T || typeof repAngN !== "function"){ if(ang > 90) ang -= 180; if(ang < -90) ang += 180; }
     const f = sg.side === "up" ? 0.28 : 0.5, tx = x1 + (x2 - x1)*f, ty = y1 + (y2 - y1)*f, fs = o.fs, wd = Math.max(String(tt.m).length, String(tt.d).length)*fs*0.58 + 1.4;
     if(o.T){ s += o.T(tx, ty, ang, tt, fs); return; }
     s += `<g data-trd="${esc(sg.kind)}" transform="rotate(${ang.toFixed(2)} ${tx.toFixed(2)} ${ty.toFixed(2)})">` + o.BG(tx - wd/2, ty - fs - 0.9, wd, 2*fs + 1.9)

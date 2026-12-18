@@ -3,13 +3,14 @@
 const PV = { z: 0, drag: null, undo: [] };
 // quay lại: chụp trạng thái nhãn trước mỗi thay đổi (kéo, ẩn, dời khung, tỉ lệ, đặt lại)
 function pvSnap(){ const st = {pts: pts.map(p=>[p.labR ? JSON.parse(JSON.stringify(p.labR)) : null, p.labHide ? {...p.labHide} : null, p.labTxt ? {...p.labTxt} : null]),
-  labC: JSON.parse(JSON.stringify(REP.labC || {})), pdx: REP.pdx || 0, pdy: REP.pdy || 0, scale: REP.scale, names: !!REP.names, mk: REP.mk, nk: REP.nk, page1: REP.page1, txt: JSON.parse(JSON.stringify(REP.edt || {}))};
+  labC: JSON.parse(JSON.stringify(REP.labC || {})), pdx: REP.pdx || 0, pdy: REP.pdy || 0, scale: REP.scale, rot: REP.rot, names: !!REP.names, mk: REP.mk, nk: REP.nk, page1: REP.page1, txt: JSON.parse(JSON.stringify(REP.edt || {}))};
   PV.undo.push(st); if(PV.undo.length > 60) PV.undo.shift(); pvUndoUi(); }
 function pvUndoUi(){ const b = $("pvUndo"); if(b){ b.disabled = !PV.undo.length; b.textContent = PV.undo.length ? `↶ Quay lại (${PV.undo.length})` : "↶ Quay lại"; } }
 function pvUndo(){
   const st = PV.undo.pop(); if(!st){ toast("Không còn thao tác để quay lại"); return; }
   st.pts.forEach((v, i)=>{ const p = pts[i]; if(!p) return; if(v[0]) p.labR = v[0]; else delete p.labR; if(v[1]) p.labHide = v[1]; else delete p.labHide; if(v[2]) p.labTxt = v[2]; else delete p.labTxt; });
-  REP.labC = st.labC; REP.pdx = st.pdx; REP.pdy = st.pdy; REP.scale = st.scale; REP.names = st.names; REP.mk = st.mk; REP.nk = st.nk; REP.page1 = st.page1; REP.edt = st.txt || {}; if(PV.formUi) PV.formUi();
+  REP.labC = st.labC; REP.pdx = st.pdx; REP.pdy = st.pdy; REP.scale = st.scale; REP.rot = st.rot; REP.names = st.names; REP.mk = st.mk; REP.nk = st.nk; REP.page1 = st.page1; REP.edt = st.txt || {}; if(PV.formUi) PV.formUi();
+  try{ $("pvRot").value = REP.rot || "auto"; }catch(e){}
   try{ $("pvScale").value = REP.scale || "auto"; $("repScale").value = REP.scale || "auto"; $("pvNames").checked = !!REP.names; }catch(e){}
   pvSaveRep(); save(); pvMk(); draw(); pvUndoUi(); pvRender(true);
 }
@@ -171,6 +172,8 @@ function pvTxSet(key, v){
 function pvStat(){
   const nP = pts.filter(p=>p.labR && Object.keys(p.labR).length).length, nH = pts.filter(p=>p.labHide && Object.keys(p.labHide).length).length;
   const C = Object.values(REP.labC || {}), nC = C.filter(v=>typeof v === "number" && v).length, nCH = C.filter(v=>v === "hide").length;
+  try{ const sd = $("pvFrame").contentDocument, sc = sd && sd.querySelector(".scale"), n = sc && (sc.textContent.match(/1:(\d+)/) || [])[1];      // 1.66.0: nút Tỉ lệ / Xoay trên thanh
+    if(n){ PV.autoScale = +n; $("pvmScaleT").textContent = "1:" + n; } $("pvmRot").setAttribute("aria-pressed", String(!!RPROT_LAST)); if(typeof pvmStat === "function") pvmStat(); }catch(e){}
   $("pvStat").textContent = `Đã dời ${nP} điểm, ${nC} hàng kích thước · đã ẩn ${nH} điểm, ${nCH} hàng kích thước`;
   $("pvScaleTxt").textContent = "";
 }
@@ -220,7 +223,8 @@ function pvBind(doc){
       pvZoomAt(PV.pinch.z * dd / Math.max(1, PV.pinch.d), c[0], c[1]); win.scrollBy(PV.pinch.c[0] - c[0], PV.pinch.c[1] - c[1]); PV.pinch.c = c; return; }
     if(PV.pan){ if(Math.hypot(e.clientX - PV.pan.p0[0], e.clientY - PV.pan.p0[1]) > PV.pan.th) PV.pan.moved = true; if(!PV.pan.moved) return; win.scrollTo(PV.pan.s0[0] - (e.clientX - PV.pan.p0[0]), PV.pan.s0[1] - (e.clientY - PV.pan.p0[1])); return; }
     const D = PV.drag; if(!D) return;
-    const dx = (e.clientX - D.p0[0])*D.mmPx, dy = (e.clientY - D.p0[1])*D.mmPx;
+    let dx = (e.clientX - D.p0[0])*D.mmPx, dy = (e.clientY - D.p0[1])*D.mmPx;
+    if(typeof RPROT_LAST !== "undefined" && RPROT_LAST){ const t = dx; dx = -dy; dy = t; }     // 1.66.0: mặt bằng xoay 90° → đổi về khung chưa xoay
     if(!D.moved && Math.hypot(e.clientX - D.p0[0], e.clientY - D.p0[1]) < D.th) return;
     D.moved = true; D.d = [dx, dy];
     if(D.raf) return;
@@ -284,6 +288,8 @@ function pvInit(){
   const setK = (k, v)=>{ pvSnap(); if(k === "mk" && !(+REP.nk > 0)) REP.nk = repNK(); REP[k] = kc(v); pvSaveRep(); pvMk(); pvRender(true); };
   $("pvMkM").onclick = ()=>setK("mk", repMK() - 0.1); $("pvMkP").onclick = ()=>setK("mk", repMK() + 0.1);
   $("pvNkM").onclick = ()=>setK("nk", repNK() - 0.1); $("pvNkP").onclick = ()=>setK("nk", repNK() + 0.1);
+  $("pvRot").value = REP.rot || "auto";
+  $("pvRot").onchange = ()=>{ pvSnap(); REP.rot = $("pvRot").value; pvSaveRep(); pvRender(true); };       // 1.66.0: xoay mặt bằng
   $("pvScale").onchange = ()=>{ pvSnap(); REP.scale = $("pvScale").value; $("repScale").value = REP.scale; pvSaveRep(); pvRender(true); };
   const mv = (dx, dy)=>{ pvSnap(); REP.pdx = (+REP.pdx || 0) + dx; REP.pdy = (+REP.pdy || 0) + dy; pvSaveRep(); pvRender(true); };
   $("pvL").onclick = ()=>mv(-5, 0); $("pvR").onclick = ()=>mv(5, 0); $("pvU").onclick = ()=>mv(0, -5); $("pvD").onclick = ()=>mv(0, 5);

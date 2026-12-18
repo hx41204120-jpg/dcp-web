@@ -5,6 +5,23 @@ function repNK(){ const k = +REP.nk; return k > 0 ? k : repMK(); }
 // dài 2,5 mm × hệ số "Mũi tên" (không quá 60% chiều dài mũi tên). Chiều dài mũi tên L = 6,4·NK·MK mm → h = L·arwHK().
 const ARW_STD_W = Math.atan(1/6), ARW_SW = 0.25;
 function arwHK(){ return Math.min(0.6, 2.5/(6.4*repNK())); }
+// 1.66.0: XOAY MẶT BẰNG trên báo cáo – bản vẽ cao (dọc) xoay 90° để nằm ngang trang A3 → tỉ lệ to hơn.
+// REP.rot: "auto" (xoay khi được tỉ lệ lớn hơn) | "0" | "90". Khi xoay: cả mặt bằng nằm trong <g rotate(-90)>, các số độ lệch, vòng ΔZ,
+// tên trục, chữ kích thước được xoay ngược lại để luôn đọc xuôi. RPROT = 1 trong lúc dựng mặt bằng xoay; RPROT_LAST cho màn xem trước.
+let RPROT = 0, RPROT_LAST = 0;
+function repAngN(a){ const o = RPROT ? 90 : 0; a -= o; while(a > 90) a -= 180; while(a <= -90) a += 180; return a + o; }   // góc chữ dọc theo nét: luôn đọc xuôi trên giấy
+function repUp(cx, cy){ return RPROT ? ` transform="rotate(90 ${(+cx).toFixed(2)} ${(+cy).toFixed(2)})"` : ""; }        // xoay ngược 1 nhãn quanh tâm của nó
+function planSVGR(rows, Wmm, Hmm){
+  const m = String(REP.rot || "auto");
+  RPROT = 0; RPROT_LAST = 0;
+  if(m === "0") return planSVG(rows, Wmm, Hmm);
+  RPROT = 1; let B; try{ B = planSVG(rows, Hmm, Wmm); } finally { RPROT = 0; }
+  if(m === "auto"){ const A = planSVG(rows, Wmm, Hmm); if(!B.scale || (A.scale && A.scale <= B.scale)) return A;      // không lớn hơn → giữ nguyên
+    RPROT = 1; try{ B = planSVG(rows, Hmm, Wmm); } finally { RPROT = 0; } }                                              // dựng lại để số liệu DXF theo bản xoay
+  RPROT_LAST = 1;
+  const svg = B.svg.replace(/^<svg([^>]*)width="[^"]*" height="[^"]*" viewBox="[^"]*">/, `<svg$1width="${Wmm}mm" height="${Hmm}mm" viewBox="0 0 ${Wmm} ${Hmm}"><g transform="translate(0 ${Hmm}) rotate(-90)">`).replace(/<\/svg>$/, "</g></svg>");
+  return {svg, scale: B.scale, rot: 90};
+}
 "use strict";
 /* =====================================================================
    Báo cáo PDF (A3 ngang) · Xuất DXF · Xuất GSI-16
@@ -153,7 +170,7 @@ function planSVG(rows, Wmm, Hmm){
       s += `</g>`; }
     s += `<g font-family="Arial"${und ? ` stroke="#fff" stroke-width="0.5" stroke-linejoin="round" paint-order="stroke"` : ""}>`;
     for(const t of DWG.texts){ const fs = t.h*k; if(fs < 1.2) continue;
-      s += `<text x="${X(t.x)}" y="${Y(t.y)}" font-size="${fs.toFixed(2)}" fill="${DEVSET.repMono === false ? pc(t.col) : "#6e7378"}" transform="rotate(${(-t.r*180/Math.PI).toFixed(2)} ${X(t.x)} ${Y(t.y)})">${esc(t.s)}</text>`; }
+      s += `<text x="${X(t.x)}" y="${Y(t.y)}" font-size="${fs.toFixed(2)}" fill="${DEVSET.repMono === false ? pc(t.col) : "#6e7378"}" transform="rotate(${(-t.r*180/Math.PI).toFixed(2)} ${X(t.x)} ${Y(t.y)})${RPROT && !t.r && String(t.s || "").trim().length <= 3 ? ` rotate(90 ${(+X(t.x) + String(t.s).trim().length*fs*0.3).toFixed(2)} ${(+Y(t.y) - fs*0.36).toFixed(2)})` : ""}">${esc(t.s)}</text>`; }
     s += `</g>`;
   }
   if(typeof clReportSVG === "function") s += clReportSVG(X, Y);
@@ -167,8 +184,8 @@ function planSVG(rows, Wmm, Hmm){
       // ký hiệu nhỏ (mũi tên 7 mm); chữ "Gốc (0,0)" nằm dưới thân mũi tên X, cách đỉnh gốc – không đè lên đỉnh
       KTOP += `<g stroke-width="0.3"><line x1="${x}" y1="${y}" x2="${x+7}" y2="${y}" stroke="#d81b1b"/><line x1="${x}" y1="${y}" x2="${x}" y2="${y-7}" stroke="#1d7f3f"/></g>`
         + `<path d="M${x+7} ${y}l-1.6 -0.65v1.3Z" fill="#d81b1b"/><path d="M${x} ${y-7}l-0.65 1.6h1.3Z" fill="#1d7f3f"/>`
-        + `<text x="${x+7.6}" y="${y+0.7}" font-family="Arial" font-size="1.9" fill="#d81b1b" font-weight="bold">X</text><text x="${x-0.7}" y="${y-7.6}" font-family="Arial" font-size="1.9" fill="#1d7f3f" font-weight="bold">Y</text>`
-        + `<text x="${x+1.8}" y="${y+2.4}" font-family="Arial" font-size="1.6" fill="#17201c" stroke="#fff" stroke-width="0.5" paint-order="stroke">Gốc (0,0)</text>`; } }
+        + `<text x="${x+7.6}" y="${y+0.7}" font-family="Arial" font-size="1.9" fill="#d81b1b" font-weight="bold"${repUp(x+8.1, y)}>X</text><text x="${x-0.7}" y="${y-7.6}" font-family="Arial" font-size="1.9" fill="#1d7f3f" font-weight="bold"${repUp(x-0.2, y-8.3)}>Y</text>`
+        + `<text x="${x+1.8}" y="${y+2.4}" font-family="Arial" font-size="1.6" fill="#17201c" stroke="#fff" stroke-width="0.5" paint-order="stroke"${repUp(x+1.8, y+1.8)}>Gốc (0,0)</text>`; } }
   // điểm khống chế
   // (báo cáo không vẽ mốc K – tam giác và tên K1, K2…)
   // điểm đo + độ lệch
@@ -228,10 +245,11 @@ function planSVG(rows, Wmm, Hmm){
       const has = kk=>!!(labR[kk] || lab[kk]);
       const pX = shX ? (has("x") ? fixT("x", wX, cloudOn && dv.ox) : pickT("x", wX, cloudOn && dv.ox)) : null, pY = shY ? (has("y") ? fixT("y", wY, cloudOn && dv.oy) : pickT("y", wY, cloudOn && dv.oy)) : null;
       if(REP_DXF) REP_DXF[IDX] = { L, fsN, x: pX && [pX[0]-ox, pX[1]-oy, wX, cr(wX)], y: pY && [pY[0]-ox, pY[1]-oy, wY, cr(wY)] };
-      const gO = (kk, p, v)=>`<g data-lab="${IDX}:${kk}" data-rel="${(p[0]-ox).toFixed(2)},${(p[1]-oy).toFixed(2)}" data-val="${v}"${LT[kk] != null ? ' data-ed="1"' : ""}>`;   // nhóm kéo được trong màn xem trước
+      const gO = (kk, p, v)=>`<g data-lab="${IDX}:${kk}" data-rel="${(p[0]-ox).toFixed(2)},${(p[1]-oy).toFixed(2)}" data-val="${v}"${LT[kk] != null ? ' data-ed="1"' : ""}>` + (RPROT ? `<g${repUp(kk === "z" ? p[0] : p[0] + (kk === "x" ? wX : wY)/2, kk === "z" ? p[1] : p[1] - fsN*0.35)}>` : "");
+      const gC = RPROT ? "</g></g>" : "</g>";   // nhóm kéo được trong màn xem trước
       const nbg = (p, w)=>`<rect x="${(p[0]-0.3).toFixed(2)}" y="${(p[1]-fsN*0.84).toFixed(2)}" width="${(w+0.6).toFixed(2)}" height="${(fsN*1.02).toFixed(2)}" fill="#fff"/>`;   // nền che dưới số độ lệch
-      if(shX) TOP += gO("x", pX, tX) + nbg(pX, wX) + `<text x="${pX[0].toFixed(2)}" y="${pX[1].toFixed(2)}" font-family="Arial" font-size="${fsN.toFixed(2)}" fill="${cX}"${bwX}>${tX}</text>` + (cloudOn && dv.ox ? cloudD(pX[0] + wX/2, pX[1] - fsN*0.35, cr(wX)) : "") + `</g>`;
-      if(shY) TOP += gO("y", pY, tY) + nbg(pY, wY) + `<text x="${pY[0].toFixed(2)}" y="${pY[1].toFixed(2)}" font-family="Arial" font-size="${fsN.toFixed(2)}" fill="${cY}"${bwY}>${tY}</text>` + (cloudOn && dv.oy ? cloudD(pY[0] + wY/2, pY[1] - fsN*0.35, cr(wY)) : "") + `</g>`;
+      if(shX) TOP += gO("x", pX, tX) + nbg(pX, wX) + `<text x="${pX[0].toFixed(2)}" y="${pX[1].toFixed(2)}" font-family="Arial" font-size="${fsN.toFixed(2)}" fill="${cX}"${bwX}>${tX}</text>` + (cloudOn && dv.ox ? cloudD(pX[0] + wX/2, pX[1] - fsN*0.35, cr(wX)) : "") + gC;
+      if(shY) TOP += gO("y", pY, tY) + nbg(pY, wY) + `<text x="${pY[0].toFixed(2)}" y="${pY[1].toFixed(2)}" font-family="Arial" font-size="${fsN.toFixed(2)}" fill="${cY}"${bwY}>${tY}</text>` + (cloudOn && dv.oy ? cloudD(pY[0] + wY/2, pY[1] - fsN*0.35, cr(wY)) : "") + gC;
       if(dv.dh != null && !(r.p.labHide||{}).z && tolZ()){ // vòng ΔZ đồng cỡ = vòng "+3" nới 5%, chữ giữ cỡ căn giữa; tự chọn góc trống
         const dz = Math.round(dv.dh*1000), t = LT.z != null ? esc(String(LT.z)) : (dz > 0 ? "+" : "") + dz, zr = 2.4*1.05*MN, zf = 2.5*MN;
         const zR = (cloudOn && dv.oz) ? zr + 1.1*MN : zr;
@@ -244,7 +262,7 @@ function planSVG(rows, Wmm, Hmm){
         const zc = "#d01c1c";
         TOP += gO("z", zp, t) + `<circle cx="${zx.toFixed(2)}" cy="${zy.toFixed(2)}" r="${zr.toFixed(2)}" fill="#fff" stroke="${zc}" stroke-width="0.18"/><text x="${zx.toFixed(2)}" y="${(zy+zf*0.36).toFixed(2)}" font-family="Arial" font-size="${zf.toFixed(2)}" fill="${C_OK}" text-anchor="middle">${t}</text>`;
         if(cloudOn && dv.oz) TOP += cloudD(zx, zy, zr + 1.1*MN);
-        TOP += `</g>`; }
+        TOP += gC; }
     }
     if(dv && kd && !dimpro){
       // mũi tên phóng đại: 1 mm lệch = 0.6 mm giấy, tối đa 10 mm
@@ -328,7 +346,7 @@ function buildReportHTML1(){
   const UF1 = !FORM1 && typeof ufCur === "function" ? ufCur() : null, UFP = UF1 ? ufPlotMM(UF1) : null;   // 1.65.0: form nạp từ ảnh
   // form PTSC: vùng bản vẽ chia 2 – trái mặt bằng, phải cột ~330 px (tổng hợp, dung sai, độ thẳng, chú giải)
   const SIDE_W = 0;      // 1.49.2: bỏ cột tổng hợp / dung sai / chú giải bên phải form PTSC – mặt bằng chiếm cả vùng vẽ
-  const plot = UFP ? planSVG(rows, +UFP.w.toFixed(1), +UFP.h.toFixed(1)) : FORM1 ? planSVG(rows, +(FORM_PLOT.w - SIDE_W - 1.5).toFixed(1), +FORM_PLOT.h.toFixed(1)) : planSVG(rows, 400, 240);          // trang 1 chỉ có mặt bằng → khung lớn hơn
+  const plot = UFP ? planSVGR(rows, +UFP.w.toFixed(1), +UFP.h.toFixed(1)) : FORM1 ? planSVGR(rows, +(FORM_PLOT.w - SIDE_W - 1.5).toFixed(1), +FORM_PLOT.h.toFixed(1)) : planSVGR(rows, 400, 240);          // trang 1 chỉ có mặt bằng → khung lớn hơn
   const calTxt = CAL.T ? `${calModeName(CAL.pairs.filter(p=>p.X!=null&&p.E!=null).length)} · xoay ${dms(CAL.T.th)} · k=${CAL.T.k.toFixed(6)} · RMS ${(CAL.T.rms*1000).toFixed(1)} mm` : "Không";
   const info = (l,v)=>`<div><span>${l}</span><b>${esc(v||"—")}</b></div>`;
   const head = (page,total)=>`<header class="hd"><div class="tt"><div class="t1">DIMENSIONAL CONTROL PRO · BÁO CÁO KIỂM TRA KÍCH THƯỚC</div><div class="t2">${esc(REP.proj||"Dự án")} — ${esc(REP.item||"Hạng mục")}${REP_FLI != null ? ` · <span data-tx="fl:${REP_FLI}" class="flnm">${esc(levelName(REP_FLI))}</span>` : ""}</div></div>

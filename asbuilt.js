@@ -309,12 +309,12 @@ function asBuiltSVG(X, Y){
   const G = MONO ? "#111" : "#1e9e3e", B = MONO ? "#111" : "#1f5fbf", Pp = MONO ? "#111" : "#9b30c8", red = "#d9302b", okc = "#1d7f3f", fs = MONO ? 2.7 : 2.3;
   let s = "";
   const xL = +X(ab.cols[0]), xR = +X(ab.cols[ab.cols.length-1]), yT = +Y(ab.rows[ab.rows.length-1]), yB = +Y(ab.rows[0]);
-  const T = (x, y, t, c, rot, tk)=>`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${c}" text-anchor="middle"${rot?` transform="rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})"`:""}${tk ? ` data-tx="${tk}"` : ""}>${tk ? repTx(tk, esc(t)) : esc(t)}</text>`;
+  const T = (x, y, t, c, rot, tk)=>`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${c}" text-anchor="middle"${rot?` transform="rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})${RPROT ? ` rotate(180 ${x.toFixed(2)} ${(y - fs*0.35).toFixed(2)})` : ""}"`:""}${tk ? ` data-tx="${tk}"` : ""}>${tk ? repTx(tk, esc(t)) : esc(t)}</text>`;
   // "thực tế/chênh": chênh vượt dung sai nhịp → phần chênh tô đỏ đậm, phần thực tế giữ màu thường
   const TM = (x, y, sg, c, rot, tk)=>{ const {m, df} = abRound(sg), dt = `${df >= 0 ? "+" : "-"}${Math.abs(df)}`, bad = spanBad(sg);
     // 1.53.8: vượt dung sai chỉ thêm mây quanh số – không đổi màu / in đậm
     const txt = `${m}/${dt}`, cl = bad && DEVSET.cloud !== false && typeof cloudSVG === "function" ? cloudSVG(x + (rot ? fs*0.35 : 0), y - (rot ? 0 : fs*0.35), Math.max(2.6, txt.length*fs*0.3), "#C0392B", 0.25).replace("<path ", '<path stroke-dasharray="0.9 0.6" ') : "";
-    return cl + `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${c}" text-anchor="middle"${rot?` transform="rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})"`:""}${tk ? ` data-tx="${tk}"` : ""}>${tk && REP.edt && REP.edt[tk] ? esc(REP.edt[tk]) : txt}</text>`; };
+    return cl + `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${c}" text-anchor="middle"${rot?` transform="rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})${RPROT ? ` rotate(180 ${x.toFixed(2)} ${(y - fs*0.35).toFixed(2)})` : ""}"`:""}${tk ? ` data-tx="${tk}"` : ""}>${tk && REP.edt && REP.edt[tk] ? esc(REP.edt[tk]) : txt}</text>`; };
   const L = (x1,y1,x2,y2,c,w)=>`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${c}" stroke-width="${w||0.2}"/>`;
   const tk = (x,y)=>L(x-0.8, y+0.8, x+0.8, y-0.8, B, 0.25);
   const hd = (x, y, a, c, h)=>`<path d="M${x.toFixed(2)} ${y.toFixed(2)}L${(x-h*Math.cos(a-0.2)).toFixed(2)} ${(y-h*Math.sin(a-0.2)).toFixed(2)}L${(x-h*Math.cos(a+0.2)).toFixed(2)} ${(y-h*Math.sin(a+0.2)).toFixed(2)}Z" fill="${c}"/>`;
@@ -356,7 +356,7 @@ function asBuiltSVG(X, Y){
           if(MONO){ const e = ch.side === "left" ? 1 : -1, xa = +X(sg.a.tx), xb = +X(sg.b.tx); r += L(x - e*1.2, y1, xa - e*gp(x - xa), y1, B, 0.13) + L(x - e*1.2, y2, xb - e*gp(x - xb), y2, B, 0.13); }
           r += L(x,y1,x,y2,B) + ends(x,y1,x,y2);
           if(sh){ const tx0 = x + sh + (out < 0 ? fs + 0.8 : -fs - 0.8); r += L(tx0, ym, x + (out < 0 ? -0.6 : 0.6), ym, B, 0.15) + hd(x, ym, out < 0 ? 0 : Math.PI, B, 1.6); }
-          tx += BG(x + sh - fs - 0.6, ym - tw(sg)/2, 2*fs + 1.5, tw(sg)) + TM(x - 0.7 + sh, ym, sg, G, true, "dm:" + key + ":" + i) + T(x + fs + 0.4 + sh, ym, tt.d, B, true, "dd:" + key + ":" + i); } });
+          tx += BG(x + sh - fs - 0.6, ym - tw(sg)/2, 2*fs + 1.5, tw(sg)) + TM((RPROT ? x + fs + 0.4 : x - 0.7) + sh, ym, sg, G, true, "dm:" + key + ":" + i) + T((RPROT ? x - 0.7 : x + fs + 0.4) + sh, ym, tt.d, B, true, "dd:" + key + ":" + i); } });   // xoay mặt bằng: đổi chỗ để số thực tế vẫn ở trên
       s += rowG(key, ch.dir === "h" ? "y" : "x", out, r + tx); };      // chữ (kèm nền trắng) vẽ sau mọi nét của hàng → luôn nổi trên đường gióng
     const o1 = Math.max(off1, bub[ch.side] || 0);
     run(ch.spans, o1, true, "s"); if(ch.total) run([ch.total], o1 + Math.max(6, 2*fs + 4) + (stag ? stagH*1.9 : 0), false, "t");
@@ -365,7 +365,7 @@ function asBuiltSVG(X, Y){
     // như bản mẫu: không kẻ đường chéo xuyên khung; mỗi góc một mũi tên dẫn từ ngoài chỉ vào góc, chữ xoay dọc theo mũi tên ở đầu a (kéo = dài / ngắn mũi dẫn)
     const key = lcK("d" + di), ux = (x2-x1)/Ln, uy = (y2-y1)/Ln, D = Math.max(10, 24 + lcN(key));
     s += L(x2 + ux*9, y2 + uy*9, x2, y2, Pp, 0.2) + hd(x2, y2, Math.atan2(-uy, -ux), Pp, 2.6);
-    let ang = Math.atan2(uy, ux)*180/Math.PI; if(ang > 90) ang -= 180; if(ang < -90) ang += 180;
+    let ang = repAngN(Math.atan2(uy, ux)*180/Math.PI);
     const mx = x1 - ux*D*0.56, my = y1 - uy*D*0.56, wd = Math.max(String(tt.m).length, String(tt.d).length)*fs*0.58 + 1.2;
     s += LC[key] === "hide" ? "" : `<g data-lab="c:${key}" data-ax="d" data-u="${(-ux).toFixed(4)},${(-uy).toFixed(4)}" data-rel="${lcN(key)}">` + L(x1 - ux*D, y1 - uy*D, x1, y1, Pp, 0.2) + hd(x1, y1, Math.atan2(uy, ux), Pp, 2.6)
       + `<g transform="rotate(${ang.toFixed(2)} ${mx.toFixed(2)} ${my.toFixed(2)})">` + BG(mx - wd/2, my - fs - 0.9, wd, 2*fs + 1.9) + L(mx - wd/2, my, mx + wd/2, my, Pp, 0.2)
@@ -430,10 +430,11 @@ function strBadSVG(X, Y){
   const hit = b=>boxes.some(q=>b[0] < q[0]+q[2] && b[0]+b[2] > q[0] && b[1] < q[1]+q[3] && b[1]+b[3] > q[1]);
   bad.forEach(st=>{ const t = strBadTxt(st, ab), w = t.length*fs*0.6 + 2, h = fs + 1.6;
     let x, y;
-    if(st.dir === "h"){ x = xR + farR; y = +Y(st.list[0].ty) - h/2; let b = [x, y, w, h]; for(let k=0;k<6 && hit(b);k++){ x += w + 1; b = [x, y, w, h]; } }
-    else { x = +X(st.list[0].tx) - w/2; y = yB + farB; let b = [x, y, w, h]; for(let k=0;k<6 && hit(b);k++){ y += h + 1; b = [x, y, w, h]; } }
+    const ex = RPROT ? Math.max(0, (w - h)/2) + 7 : 0;      // 1.66.0: mặt bằng xoay → nhãn đứng thẳng chiếm chỗ theo chiều kia
+    if(st.dir === "h"){ x = xR + farR; y = +Y(st.list[0].ty) - h/2; let b = [x, y, w, h]; for(let k=0;k<6 && hit(b);k++){ x += (RPROT ? h : w) + 1; b = [x, y, w, h]; } }
+    else { x = +X(st.list[0].tx) - w/2; y = yB + farB + ex; let b = [x, y, w, h]; for(let k=0;k<6 && hit(b);k++){ y += (RPROT ? w : h) + 1; b = [x, y, w, h]; } }
     boxes.push([x, y, w, h]);
-    s += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="#FDECEA" stroke="#C0392B" stroke-width="0.3"/><text x="${(x + w/2).toFixed(2)}" y="${(y + h - 1.05).toFixed(2)}" font-family="Arial" font-size="${fs}" font-weight="bold" fill="#C0392B" text-anchor="middle">${esc(t)}</text>`; });
+    s += (RPROT ? `<g${repUp(x + w/2, y + h/2)}>` : "") + `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="#FDECEA" stroke="#C0392B" stroke-width="0.3"/><text x="${(x + w/2).toFixed(2)}" y="${(y + h - 1.05).toFixed(2)}" font-family="Arial" font-size="${fs}" font-weight="bold" fill="#C0392B" text-anchor="middle">${esc(t)}</text>` + (RPROT ? "</g>" : ""); });
   return s;
 }
 // số trục ngang / dọc có nhãn gãy (để chừa lề giấy)
