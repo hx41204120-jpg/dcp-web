@@ -215,6 +215,7 @@ function decodeDxf(buf){
 }
 function parseDXF(text){
   const { DxfParser } = require("dxf-json");
-  return normalize(new DxfParser().parseSync(text), "dxf");
+  // 1.65.2: ảnh thumbnail để dạng hex – mặc định base64 dùng Buffer (chỉ có ở Node) → trên web / APK file có THUMBNAILIMAGE bị lỗi, rơi về bộ đọc đơn giản một màu
+  return normalize(new DxfParser({thumbnailImageFormat: "hex"}).parseSync(text), "dxf");
 }
 module.exports = { parseDWG, parseDXF, decodeDxf, normalize };

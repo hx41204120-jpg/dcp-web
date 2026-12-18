@@ -2140,7 +2140,7 @@ ${a10.cause.stack}`), super(t10), oy(this, "line", void 0), this.line = r10;
       }
       function parseDXF2(text) {
         const { DxfParser: DxfParser2 } = require_bundle();
-        return normalize2(new DxfParser2().parseSync(text), "dxf");
+        return normalize2(new DxfParser2({ thumbnailImageFormat: "hex" }).parseSync(text), "dxf");
       }
       module.exports = { parseDWG: parseDWG2, parseDXF: parseDXF2, decodeDxf: decodeDxf2, normalize: normalize2 };
     }
@@ -4240,7 +4240,7 @@ ${a10.cause.stack}`), super(t10), oy(this, "line", void 0), this.line = r10;
     }
   }
   function parseDXF(text) {
-    return normalize(new DxfParser().parseSync(text), "dxf");
+    return normalize(new DxfParser({ thumbnailImageFormat: "hex" }).parseSync(text), "dxf");
   }
   async function parseDWG(u8) {
     const m = await import(new URL("./libredwg/dist/libredwg-web.js", location.href).href);
