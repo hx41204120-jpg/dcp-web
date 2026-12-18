@@ -1,6 +1,10 @@
 // tỉ lệ ký hiệu riêng cho báo cáo PDF / DXF (chỉnh trong màn xem trước) – tách hẳn với màn hình đo
 function repMK(){ const k = +REP.mk; return k > 0 ? k : 1; }
 function repNK(){ const k = +REP.nk; return k > 0 ? k : repMK(); }
+// 1.65.3: mũi tên độ lệch theo kiểu bản vẽ kỹ thuật – thân là nét cố định 0,25 mm, đầu mũi kín tô đặc tỉ lệ rộng : dài = 1 : 3,
+// dài 2,5 mm × hệ số "Mũi tên" (không quá 60% chiều dài mũi tên). Chiều dài mũi tên L = 6,4·NK·MK mm → h = L·arwHK().
+const ARW_STD_W = Math.atan(1/6), ARW_SW = 0.25;
+function arwHK(){ return Math.min(0.6, 2.5/(6.4*repNK())); }
 "use strict";
 /* =====================================================================
    Báo cáo PDF (A3 ngang) · Xuất DXF · Xuất GSI-16
@@ -193,16 +197,16 @@ function planSVG(rows, Wmm, Hmm){
       // 1.53.4: vượt dung sai CHỈ thêm mây – số giữ nguyên màu / nét như điểm đạt
       const C_OK = "#1F6E4A", C_BAD = "#C0392B", cX = C_OK, cY = C_OK, bwX = "", bwY = "";
       const cloudD = (cx, cy, R)=>cloudSVG(cx, cy, R, C_BAD, 0.3).replace("<path ", '<path stroke-dasharray="0.9 0.6" ');
-      const arr = (x2, y2, c)=>{ const a = Math.atan2(y2-oy, x2-ox), h = L*ARW_HEAD, w = ARW_WR;
+      const arr = (x2, y2, c)=>{ const a = Math.atan2(y2-oy, x2-ox), h = L*arwHK(), w = ARW_STD_W;
         const tx0 = ox - Math.cos(a)*L*0.2, ty0 = oy - Math.sin(a)*L*0.2;      // đuôi mũi tên vượt qua tâm / trục 20% chiều dài
         const bx = x2 - Math.cos(a)*h*0.85, by = y2 - Math.sin(a)*h*0.85;       // thân dừng trong đầu mũi → không lòi nét mảnh ra trước mũi
-        const sw = 0.58*Math.sqrt(MK), hp = `M${(x2+Math.cos(a)*0.15).toFixed(2)} ${(y2+Math.sin(a)*0.15).toFixed(2)}L${(x2-h*Math.cos(a-w)).toFixed(2)} ${(y2-h*Math.sin(a-w)).toFixed(2)}L${(x2-h*Math.cos(a+w)).toFixed(2)} ${(y2-h*Math.sin(a+w)).toFixed(2)}Z`;
-        const halo = `<line x1="${tx0.toFixed(2)}" y1="${ty0.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="#fff" stroke-width="${(sw + 0.7).toFixed(2)}" stroke-linecap="round"/><path d="${hp}" fill="#fff" stroke="#fff" stroke-width="0.7" stroke-linejoin="round"/>`;
-        return halo + `<line x1="${tx0.toFixed(2)}" y1="${ty0.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="${c}" stroke-width="${(0.58*Math.sqrt(MK)).toFixed(2)}"/><path d="M${(x2+Math.cos(a)*0.15).toFixed(2)} ${(y2+Math.sin(a)*0.15).toFixed(2)}L${(x2-h*Math.cos(a-w)).toFixed(2)} ${(y2-h*Math.sin(a-w)).toFixed(2)}L${(x2-h*Math.cos(a+w)).toFixed(2)} ${(y2-h*Math.sin(a+w)).toFixed(2)}Z" fill="${c}"/>`; };
+        const sw = ARW_SW, hp = `M${(x2+Math.cos(a)*0.15).toFixed(2)} ${(y2+Math.sin(a)*0.15).toFixed(2)}L${(x2-h*Math.cos(a-w)).toFixed(2)} ${(y2-h*Math.sin(a-w)).toFixed(2)}L${(x2-h*Math.cos(a+w)).toFixed(2)} ${(y2-h*Math.sin(a+w)).toFixed(2)}Z`;
+        const halo = `<line x1="${tx0.toFixed(2)}" y1="${ty0.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="#fff" stroke-width="${(sw + 0.3).toFixed(2)}" stroke-linecap="round"/><path d="${hp}" fill="#fff" stroke="#fff" stroke-width="0.3" stroke-linejoin="round"/>`;
+        return halo + `<line x1="${tx0.toFixed(2)}" y1="${ty0.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="${c}" stroke-width="${sw.toFixed(2)}"/><path d="M${(x2+Math.cos(a)*0.15).toFixed(2)} ${(y2+Math.sin(a)*0.15).toFixed(2)}L${(x2-h*Math.cos(a-w)).toFixed(2)} ${(y2-h*Math.sin(a-w)).toFixed(2)}L${(x2-h*Math.cos(a+w)).toFixed(2)} ${(y2-h*Math.sin(a+w)).toFixed(2)}Z" fill="${c}"/>`; };
       if(shX) ARWL += arr(ox + sx*L, oy, cA);
       if(shY) ARWL += arr(ox, oy - sy*L, cA);
       // thân + đầu mũi tên của chính điểm này: số / mây không được che (trước đây mây đè làm mũi tên chỉ còn "<")
-      const HH = Math.max(0.3, 0.8*L*ARW_HEAD*Math.tan(ARW_WR));   // 1.58.0: vật cản = đúng bề rộng đầu mũi (số được nằm sát cạnh đầu mũi)
+      const HH = Math.max(0.3, 0.8*L*arwHK()*Math.tan(ARW_STD_W));   // 1.58.0: vật cản = đúng bề rộng đầu mũi (số được nằm sát cạnh đầu mũi)
       if(shX) placed.push([Math.min(ox, ox + sx*L) - 0.2, oy - HH, L + 0.4, 2*HH, 8]);
       if(shY) placed.push([ox - HH, Math.min(oy, oy - sy*L) - 0.2, 2*HH, L + 0.4, 8]);
       const LT = r.p.labTxt || {}, fsN = 3.2*MN, tX = LT.x != null ? esc(String(LT.x)) : String(Math.abs(dx)), tY = LT.y != null ? esc(String(LT.y)) : String(Math.abs(dy)),   // labTxt: số người dùng sửa trong màn xem trước
@@ -561,7 +565,7 @@ function buildDXF(){
       if(rd){ // 1.62.8: đúng như báo cáo – mũi tên, số (cạnh đầu mũi tên, đã né chồng), mây, vòng ΔZ; đổi mm giấy → m thực (Y giấy hướng xuống)
         const kq = RD.k, W = v=>v/kq, dv = r.dv, ox = dv.tx, oy = dv.ty, L = W(rd.L), cloudOn = DEVSET.cloud !== false, lay = "LECH_DAT";
         const dx = Math.round(dv.dx*1000), dy = Math.round(dv.dy*1000), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1, LT = r.p.labTxt || {};
-        const arr = (x2, y2)=>{ const a = Math.atan2(y2-oy, x2-ox), h = L*ARW_HEAD, w = ARW_WR; line(lay, ox - Math.cos(a)*L*0.2, oy - Math.sin(a)*L*0.2, x2 - Math.cos(a)*h*0.85, y2 - Math.sin(a)*h*0.85);
+        const arr = (x2, y2)=>{ const a = Math.atan2(y2-oy, x2-ox), h = L*arwHK(), w = ARW_STD_W; line(lay, ox - Math.cos(a)*L*0.2, oy - Math.sin(a)*L*0.2, x2 - Math.cos(a)*h*0.85, y2 - Math.sin(a)*h*0.85);
           g(0,"SOLID"); g(8,lay); g(10,U(x2)); g(20,U(y2)); g(30,0); g(11,U(x2-h*Math.cos(a-w))); g(21,U(y2-h*Math.sin(a-w))); g(31,0);
           g(12,U(x2-h*Math.cos(a+w))); g(22,U(y2-h*Math.sin(a+w))); g(32,0); g(13,U(x2-h*Math.cos(a+w))); g(23,U(y2-h*Math.sin(a+w))); g(33,0); };
         const num = (q, t, ol)=>{ const x = ox + W(q[0]), y = oy - W(q[1]); text(lay, x, y, W(rd.fsN)/u, t);
@@ -576,7 +580,7 @@ function buildDXF(){
       const MK = repMK(), shX = tolPos() && dvS(r.dv,"x"), shY = tolPos() && dvS(r.dv,"y"), thm = th*MK;
       const dv = r.dv, ox = dv.tx, oy = dv.ty, tol = +DEVSET.tol || 10, L = tm*4.6*ARW_L*MK, cloudOn = DEVSET.cloud !== false;
       const dx = Math.round(dv.dx*1000), dy = Math.round(dv.dy*1000), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
-      const arr = (x2, y2, lay)=>{ const a = Math.atan2(y2-oy, x2-ox), h = L*ARW_HEAD, w = ARW_WR; line(lay, ox - Math.cos(a)*L*0.2, oy - Math.sin(a)*L*0.2, x2 - Math.cos(a)*h*0.85, y2 - Math.sin(a)*h*0.85);
+      const arr = (x2, y2, lay)=>{ const a = Math.atan2(y2-oy, x2-ox), h = L*arwHK(), w = ARW_STD_W; line(lay, ox - Math.cos(a)*L*0.2, oy - Math.sin(a)*L*0.2, x2 - Math.cos(a)*h*0.85, y2 - Math.sin(a)*h*0.85);
         g(0,"SOLID"); g(8,lay); g(10,U(x2)); g(20,U(y2)); g(30,0); g(11,U(x2-h*Math.cos(a-w))); g(21,U(y2-h*Math.sin(a-w))); g(31,0);
         g(12,U(x2-h*Math.cos(a+w))); g(22,U(y2-h*Math.sin(a+w))); g(32,0); g(13,U(x2-h*Math.cos(a+w))); g(23,U(y2-h*Math.sin(a+w))); g(33,0); };
       const lx = "LECH_DAT", ly = "LECH_DAT";   // mũi tên luôn xanh; điểm vượt có đám mây ở layer MAY_VUOT
