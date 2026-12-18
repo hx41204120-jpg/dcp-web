@@ -40,7 +40,7 @@ function ufPick(after){
     {val:"std", label:"Mẫu chuẩn DCP", sub:"khung báo cáo của phần mềm"},
     {val:"ptsc", label:"PTSC – Dimensional Draft Report (A3)", sub:"khung form PETROLEUM TECHNICAL SERVICE CORP."},
     ...L.map(f=>({val:"u:" + f.id, label:f.name, sub:"đã nạp " + (f.t || "")})),
-    {val:"#new", label:"＋ Nạp form mới từ ảnh", sub:"ảnh chụp / scan form (PDF: chụp màn hình hoặc xuất ảnh trang 1)"},
+    {val:"#new", label:"＋ Nạp form mới (PDF / ảnh)", sub:"file PDF form của khách hàng, hoặc ảnh chụp / scan"},
     {val:"#imp", label:"⇩ Nhập file form (.dcpform)"},
     ...(L.length ? [{val:"#man", label:"✎ Sửa / xuất / xoá form đã nạp"}] : [])],
     onPick: v=>{
@@ -85,6 +85,38 @@ function ufImg(file){ return new Promise((res, rej)=>{ const u = URL.createObjec
     res({bg: c.toDataURL("image/jpeg", 0.85), ar: im.width/im.height}); };
   im.onerror = ()=>{ URL.revokeObjectURL(u); rej(new Error("không mở được ảnh")); }; im.src = u; }); }
 
+/* ---------- 1.67.0: nạp form từ file PDF – trang được chọn → ảnh JPEG như form ảnh ----------
+   Không thêm thư viện vào src/: pdf.js 3.11.174 (bản UMD) chỉ tải từ CDN lúc nạp PDF lần đầu (cần mạng), có kiểm tra mã băm SHA-384 cố định. */
+const UF_PDFJS = {v: "3.11.174", base: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/",
+  lib: "sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e", wk: "sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2", p: null};
+async function ufSha384(buf){ const h = new Uint8Array(await crypto.subtle.digest("SHA-384", buf)); let b = ""; h.forEach(x=>b += String.fromCharCode(x)); return "sha384-" + btoa(b); }
+function ufPdfLib(){
+  if(UF_PDFJS.p) return UF_PDFJS.p;
+  UF_PDFJS.p = (async ()=>{
+    if(!window.pdfjsLib) await new Promise((res, rej)=>{ const sc = document.createElement("script"); sc.src = UF_PDFJS.base + "pdf.min.js"; sc.integrity = UF_PDFJS.lib; sc.crossOrigin = "anonymous";
+      sc.onload = res; sc.onerror = ()=>rej(new Error("không tải được bộ đọc PDF (cần mạng Internet lần đầu)")); document.head.appendChild(sc); });
+    const r = await fetch(UF_PDFJS.base + "pdf.worker.min.js"); if(!r.ok) throw new Error("không tải được bộ đọc PDF (" + r.status + ")");
+    const buf = await r.arrayBuffer(); if(await ufSha384(buf) !== UF_PDFJS.wk) throw new Error("bộ đọc PDF tải về không đúng – thử lại sau");
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([buf], {type: "text/javascript"}));
+    return window.pdfjsLib; })();
+  UF_PDFJS.p.catch(()=>{ UF_PDFJS.p = null; });
+  return UF_PDFJS.p;
+}
+async function ufPdfImg(file){
+  toast("Đang đọc PDF…", 3000);
+  const L = await ufPdfLib(), doc = await L.getDocument({data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false}).promise;
+  let n = 1;
+  if(doc.numPages > 1) n = await new Promise(res=>mpick({title:"PDF có " + doc.numPages + " trang – chọn trang làm form", value: 1,
+    items: Array.from({length: Math.min(doc.numPages, 30)}, (_, i)=>({val: i + 1, label: "Trang " + (i + 1)})), onPick: v=>res(+v || 1)}));
+  const pg = await doc.getPage(n), v1 = pg.getViewport({scale: 1}), k = 2400/Math.max(v1.width, v1.height), vp = pg.getViewport({scale: k});
+  const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  await pg.render({canvasContext: g, viewport: vp}).promise;
+  const out = document.createElement("canvas"), kk = Math.min(1, 2000/Math.max(c.width, c.height)); out.width = Math.round(c.width*kk); out.height = Math.round(c.height*kk);
+  out.getContext("2d").drawImage(c, 0, 0, out.width, out.height); try{ doc.destroy(); }catch(e){}
+  return {bg: out.toDataURL("image/jpeg", 0.88), ar: c.width/c.height};
+}
+
 /* ---------- trình nạp / sửa form: 3 bước ---------- */
 const UFE = {F: null, step: 1, sel: -1, after: null};
 function ufEdit(F, after){
@@ -107,10 +139,10 @@ function ufEdit(F, after){
 function ufClose(){ const mp = $("mpick"); if(mp) mp.style.zIndex = ""; const M = $("ufEd"); if(M){ M.hidden = true; M.innerHTML = ""; } }
 function ufRender(){
   const M = $("ufEd"), F = UFE.F, s = UFE.step, sel = F.fields[UFE.sel];
-  const note = s === 1 ? "Bước 1/3 · Chọn ảnh form (ảnh chụp / scan, khổ A3 hoặc A4 ngang). Đặt tên form." :
+  const note = s === 1 ? "Bước 1/3 · Chọn file form: PDF (lấy 1 trang) hoặc ảnh chụp / scan, khổ A3 hoặc A4 ngang. Đặt tên form." :
     s === 2 ? "Bước 2/3 · Kéo 1 hình chữ nhật: mặt bằng độ lệch sẽ co vừa vùng này." :
     "Bước 3/3 · Chạm chỗ trống trên form để đặt ô thông tin. Kéo ô để chỉnh vị trí; chạm ô để chọn, đổi cỡ chữ, xoá." + (innerWidth < innerHeight ? " (Xoay ngang điện thoại cho dễ đặt.)" : "");
-  const bar = s === 1 ? `<input id="ufName" placeholder="Tên form (vd: Vietsovpetro – QC A3)" value="${ufEsc(F.name)}" style="flex:1;min-width:180px"><button id="ufPickImg">${F.bg ? "Đổi ảnh" : "Chọn ảnh…"}</button>` :
+  const bar = s === 1 ? `<input id="ufName" placeholder="Tên form (vd: Vietsovpetro – QC A3)" value="${ufEsc(F.name)}" style="flex:1;min-width:180px"><button id="ufPickImg">${F.bg ? "Đổi ảnh / PDF" : "Chọn ảnh / PDF…"}</button>` :
     s === 2 ? `<span>${F.plot ? "Đã khoanh vùng – kéo lại để đổi" : "Chưa có vùng vẽ"}</span>` :
     sel ? `<b>${ufEsc((UF_KEYS.find(k=>k[0] === sel.k) || [,""])[1])}</b>${sel.k === "text" ? `<input id="ufTxt" value="${ufEsc(sel.v)}" placeholder="nội dung" style="flex:1;min-width:140px">` : ""}
       <label>Cỡ <select id="ufFs">${[6,7,8,9,10,11,12,14,16,18,20].map(n=>`<option ${n === (sel.fs || 9) ? "selected" : ""}>${n}</option>`).join("")}</select></label><button id="ufDel">🗑 Xoá ô</button><button id="ufDesel">Bỏ chọn</button>` :
@@ -131,7 +163,7 @@ function ufWire(){
   on("ufNext", "onclick", ()=>{ if(UFE.step === 1){ F.name = ($("ufName").value || "").trim(); if(!F.bg) return toast("Chọn ảnh form trước"); if(!F.name) return toast("Đặt tên form"); }
     if(UFE.step === 2 && !F.plot) return toast("Kéo khoanh vùng vẽ mặt bằng trước"); UFE.step++; ufRender(); });
   on("ufName", "oninput", e=>{ F.name = e.target.value; });
-  on("ufPickImg", "onclick", ()=>ufFile("image/*", async f=>{ try{ const r = await ufImg(f); F.bg = r.bg; if(!F.name) F.name = f.name.replace(/\.\w+$/, "");
+  on("ufPickImg", "onclick", ()=>ufFile("image/*,application/pdf,.pdf", async f=>{ try{ const r = /\.pdf$/i.test(f.name) || f.type === "application/pdf" ? await ufPdfImg(f) : await ufImg(f); F.bg = r.bg; if(!F.name) F.name = f.name.replace(/\.\w+$/, "");
     if(r.ar < 1) toast("Ảnh đang dọc – form sẽ được kéo theo khổ A3 ngang"); ufRender(); }catch(e){ toast(e.message); } }));
   on("ufSave", "onclick", ()=>{ const L = ufList(), i = L.findIndex(x=>x.id === F.id); if(i >= 0) L[i] = F; else L.push(F);
     if(!ufSaveList(L)) return; REP.page1 = "u:" + F.id; ufClose(); toast("Đã lưu form " + F.name); ufDone(UFE.after); });
