@@ -107,3 +107,56 @@ function formPanelHTML(){
     return `<label>${l}<input data-fk="${k}" type="${ty === "date" ? "date" : "text"}" value="${e(v[k])}"></label>`; }).join("") + `</details>`).join("")
     + `<div class="fpbtns"><button id="fmReset">Về mặc định</button></div>`;
 }
+/* ---------- 1.68.0: form PTSC khổ A3 ĐỨNG (REP.orient = "v") – cùng nội dung form ngang, xếp lại cho trang 297 × 420 mm ----------
+   Thông tin 2 cột × 5 hàng (CHECKING LOCATION xuống hàng 5, REV chung hàng DWG NO); mặt bằng giữ hướng bản vẽ; chân: duyệt, điều kiện đo, chú giải, ô ký 4 cột. */
+const FORMV = (()=>{ const X0 = 6, X1 = 291, Y0 = 5, Y1 = 412, r0 = Y0 + 25, rh = 6.6, NR = 5, pY = r0 + NR*rh + 1.5, sR = 5.6, sY = Y1 - 5*sR, lgY = sY - 7, cY = lgY - 2*6.2, aY = cY - 8;
+  return {X0, X1, Y0, Y1, r0, rh, NR, sR, sY, lgY, cY, aY, plot: {x: X0 + 1, y: pY, w: X1 - X0 - 2, h: +(aY - pY - 1.5).toFixed(1)}}; })();
+function formFrameSVGv(v){
+  const e = s=>String(s ?? "").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const {X0, X1, Y0, Y1, r0, rh, NR, sR, sY, lgY, cY, aY} = FORMV, mid = (X0 + X1)/2;
+  const L = (x1,y1,x2,y2,w=0.35)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${w}"/>`;
+  const T = (x,y,s,fs=3.4,o="")=>`<text x="${x}" y="${y}" font-family="Arial, Helvetica, sans-serif" fill="#000" font-size="${fs}" ${o}>${e(s)}</text>`;
+  const C = (key, x, y, w, inner)=>`<g data-tx="form:${key}"><rect x="${x}" y="${y}" width="${w}" height="${rh - 0.4}" fill="#fff" fill-opacity="0"/>${inner}</g>`;
+  let g = `<rect x="${X0}" y="${Y0}" width="${X1-X0}" height="${Y1-Y0}" fill="none" stroke="#000" stroke-width="0.45"/>`;
+  g += C("title1", X0 + 40, Y0 + 2.5, X1 - X0 - 80, T(mid, Y0+7, v.title1, 4.2, 'text-anchor="middle"')) + C("title2", X0 + 40, Y0 + 8.5, X1 - X0 - 80, T(mid, Y0+12.5, v.title2, 4.2, 'text-anchor="middle"'))
+    + C("title3", X0 + 40, Y0 + 15, X1 - X0 - 80, T(mid, Y0+21, v.title3, 5.4, 'text-anchor="middle"'));
+  const rows = [[["client","CLIENT:"],["location","LOCATION:"]], [["project","PROJECT:"],["item","ITEM CHECK:"]], [["contract","CONTRACT NO:"],["status","STATUS:"]], [["dwg","DWG NO:"],["date","SURVEY DATE:"]], [null,["checkloc","CHECKING LOCATION:"]]];
+  for(let i = 0; i <= NR; i++) g += L(X0, r0 + i*rh, X1, r0 + i*rh);
+  g += L(mid, r0, mid, r0 + NR*rh);
+  rows.forEach((r, i)=>{ const y = r0 + i*rh;
+    if(r[0]) g += C(r[0][0], X0 + 0.5, y + 0.2, r[0][0] === "dwg" ? mid - X0 - 30 : mid - X0 - 1, T(X0 + 2, y + 4.6, r[0][1] + "  " + (v[r[0][0]] || ""), 3.3));
+    if(r[0] && r[0][0] === "dwg") g += C("rev", mid - 29, y + 0.2, 28, T(mid - 27, y + 4.6, "REV:  " + (v.rev || ""), 3.3));
+    g += C(r[1][0], mid + 0.5, y + 0.2, X1 - mid - 1, T(mid + 2, y + 4.6, r[1][1] + "  " + (v[r[1][0]] || ""), 3.3)); });
+  // duyệt
+  g += T(X0+2, aY+5.2, "Approved to proceed:", 3.3);
+  g += `<g data-tx="form:resacc"><rect x="${X0+46}" y="${aY+1}" width="16" height="5.5" fill="#fff" fill-opacity="0"/>` + T(X0+48, aY+5.2, "ACC", 3.3) + `<rect x="${X0+56}" y="${aY+1.6}" width="4.4" height="4.2" fill="none" stroke="#000" stroke-width="0.3"/></g>`;
+  g += `<g data-tx="form:resrej"><rect x="${X0+68}" y="${aY+1}" width="16" height="5.5" fill="#fff" fill-opacity="0"/>` + T(X0+70, aY+5.2, "REJ", 3.3) + `<rect x="${X0+77.5}" y="${aY+1.6}" width="4.4" height="4.2" fill="none" stroke="#000" stroke-width="0.3"/></g>`;
+  const XX = x=>`<path d="M${x+0.7} ${aY+2.3} L${x+3.7} ${aY+5.1} M${x+3.7} ${aY+2.3} L${x+0.7} ${aY+5.1}" stroke="${v.result === "rej" ? "#c0261e" : "#1d7f3f"}" stroke-width="0.6" stroke-linecap="round"/>`;
+  if(v.result === "acc") g += XX(X0+56); if(v.result === "rej") g += XX(X0+77.5);
+  // điều kiện đo, chú giải
+  [cY, cY+6.2, lgY, sY].forEach(y=>g += L(X0, y, X1, y));
+  g += L(mid, cY, mid, lgY);
+  g += C("refer", X0 + 0.5, cY + 0.2, mid - X0 - 1, T(X0+2, cY+4.3, "Refer to:  " + (v.refer || ""), 3.3)) + T(mid+2, cY+4.3, "All dimensions are in mm", 3.3);
+  g += C("ambient", X0 + 0.5, cY + 6.4, mid - X0 - 1, T(X0+2, cY+10.5, "Ambient Condition:  " + (v.ambient || "") + (v.ambient !== "" && /^-?[\d.,]+$/.test(v.ambient) ? "°C" : ""), 3.3))
+    + C("equip", mid + 0.5, cY + 6.4, X1 - mid - 1, T(mid+2, cY+10.5, "Measuring Equipment:  " + (v.equip || ""), 3.3));
+  g += T(X0+2, lgY+4.8, "Legend:", 3.1) + `<g transform="translate(${X0+16} ${lgY+1.2}) scale(0.24)"><path d="M3 15 c-5 0 -6 -6 -2 -7 c-3 -4 2 -8 6 -6 c1 -4 8 -5 10 -1 c3 -3 9 -1 9 3 c4 0 5 6 1 7 c3 3 -1 7 -5 5 c-1 3 -7 4 -9 1 c-3 2 -8 1 -10 -2z" fill="none" stroke="#d9302b" stroke-width="1.3"/></g>`
+    + T(X0+23.5, lgY+4.8, "Out Of Tolerance; xxxx Actual dimension; [xxxx] Required dimension; +/−xxx Variances · Arrows indicate differences from (0,0,0)", 2.8);
+  // ô ký
+  const cx = [X0, X0+22, X0+22+(X1-X0-22)/4, X0+22+(X1-X0-22)/2, X0+22+3*(X1-X0-22)/4, X1];
+  for(let i = 1; i < 5; i++) g += L(X0, sY + i*sR, X1, sY + i*sR);
+  cx.slice(1, 5).forEach(x=>g += L(x, sY, x, Y1));
+  ["Rev.", "Company:", "Name:", "Sign:", "Date:"].forEach((s, i)=>g += T(X0+2, sY + i*sR + 4, s, 3.1));
+  [["iss", "Issued by"], ["app", "Approved by"], ["rv1", "Reviewed/Approved by"], ["rv2", "Reviewed/Approved by"]].forEach(([w, t], i)=>{
+    const m = (cx[i+1] + cx[i+2])/2, cw = cx[i+2] - cx[i+1];
+    g += T(m, sY + 4, t, 3.1, 'text-anchor="middle"');
+    ["Company", "Name", "Sign", "Date"].forEach((f, j)=>{ const y = sY + (j + 1)*sR, img = f === "Sign" && v[w + "SignImg"] ? `<image href="${v[w + "SignImg"]}" x="${m - cw*0.35}" y="${y + 0.2}" width="${cw*0.7}" height="${sR - 0.4}" preserveAspectRatio="xMidYMid meet"/>` : "";
+      g += C(w + f, cx[i+1] + 0.3, y + 0.2, cw - 0.6, img + T(m, y + 4, v[w + f] || "", 3.1, 'text-anchor="middle"')); }); });
+  return `<svg class="fframe" viewBox="0 0 297 420" width="297mm" height="420mm" style="position:absolute;left:0;top:0">${g}</svg>`;
+}
+function formPage1v(plot, nBad, total){
+  const v = formVals(nBad), P = FORMV.plot;
+  return `<section class="page formp pv">${formFrameSVGv(v)}
+    <div class="fplot" style="left:${P.x}mm;top:${P.y}mm;width:${P.w}mm;height:${P.h}mm">${plot.svg}</div>
+    <div class="fscale" style="left:${(P.x+1.5).toFixed(2)}mm;top:${(P.y+1.5).toFixed(2)}mm">Scale 1:${plot.scale} (A3)</div>
+    <div class="pfoot fpf"><span>DIMENSIONAL CONTROL PRO · ${today()}</span><span>Trang 1/${total || 1}</span></div></section>`;
+}

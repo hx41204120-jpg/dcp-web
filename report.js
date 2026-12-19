@@ -12,8 +12,9 @@ let RPROT = 0, RPROT_LAST = 0;
 function repAngN(a){ const o = RPROT ? 90 : 0; a -= o; while(a > 90) a -= 180; while(a <= -90) a += 180; return a + o; }   // góc chữ dọc theo nét: luôn đọc xuôi trên giấy
 function repUp(cx, cy){ return RPROT ? ` transform="rotate(90 ${(+cx).toFixed(2)} ${(+cy).toFixed(2)})"` : ""; }        // xoay ngược 1 nhãn quanh tâm của nó
 function planSVGR(rows, Wmm, Hmm){
-  const m = String(REP.rot || "auto");
+  // 1.68.0: bỏ xoay mặt bằng theo yêu cầu – thay bằng khổ trang ĐỨNG (REP.orient = "v"); phần dưới giữ lại nhưng không chạy
   RPROT = 0; RPROT_LAST = 0;
+  const m = "0";
   if(m === "0") return planSVG(rows, Wmm, Hmm);
   RPROT = 1; let B; try{ B = planSVG(rows, Hmm, Wmm); } finally { RPROT = 0; }
   if(m === "auto"){ const A = planSVG(rows, Wmm, Hmm); if(!B.scale || (A.scale && A.scale <= B.scale)) return A;      // không lớn hơn → giữ nguyên
@@ -346,8 +347,10 @@ function buildReportHTML1(){
   const FORM1 = REP.page1 === "ptsc" && typeof formPage1 === "function";     // trang 1 theo form PTSC
   const UF1 = !FORM1 && typeof ufCur === "function" ? ufCur() : null, UFP = UF1 ? ufPlotMM(UF1) : null;   // 1.65.0: form nạp từ ảnh
   // form PTSC: vùng bản vẽ chia 2 – trái mặt bằng, phải cột ~330 px (tổng hợp, dung sai, độ thẳng, chú giải)
-  const SIDE_W = 0;      // 1.49.2: bỏ cột tổng hợp / dung sai / chú giải bên phải form PTSC – mặt bằng chiếm cả vùng vẽ
-  const plot = UFP ? planSVGR(rows, +UFP.w.toFixed(1), +UFP.h.toFixed(1)) : FORM1 ? planSVGR(rows, +(FORM_PLOT.w - SIDE_W - 1.5).toFixed(1), +FORM_PLOT.h.toFixed(1)) : planSVGR(rows, 400, 240);          // trang 1 chỉ có mặt bằng → khung lớn hơn
+  const SIDE_W = 0;
+  // 1.68.0: khổ A3 ĐỨNG cho mẫu chuẩn và form PTSC (form nạp từ ảnh / PDF giữ khổ của form). Trang 1 đứng; các trang sau (bảng…) là trang ngang xoay 90° trong tờ đứng → cả file 1 khổ đứng
+  const VPG = REP.orient === "v" && !UF1 && (FORM1 ? typeof formPage1v === "function" : true);      // 1.49.2: bỏ cột tổng hợp / dung sai / chú giải bên phải form PTSC – mặt bằng chiếm cả vùng vẽ
+  const plot = UFP ? planSVGR(rows, +UFP.w.toFixed(1), +UFP.h.toFixed(1)) : VPG ? planSVGR(rows, FORM1 ? FORMV.plot.w : 277, FORM1 ? FORMV.plot.h : 352) : FORM1 ? planSVGR(rows, +(FORM_PLOT.w - SIDE_W - 1.5).toFixed(1), +FORM_PLOT.h.toFixed(1)) : planSVGR(rows, 400, 240);          // trang 1 chỉ có mặt bằng → khung lớn hơn
   const calTxt = CAL.T ? `${calModeName(CAL.pairs.filter(p=>p.X!=null&&p.E!=null).length)} · xoay ${dms(CAL.T.th)} · k=${CAL.T.k.toFixed(6)} · RMS ${(CAL.T.rms*1000).toFixed(1)} mm` : "Không";
   const info = (l,v)=>`<div><span>${l}</span><b>${esc(v||"—")}</b></div>`;
   const head = (page,total)=>`<header class="hd"><div class="tt"><div class="t1">DIMENSIONAL CONTROL PRO · BÁO CÁO KIỂM TRA KÍCH THƯỚC</div><div class="t2">${esc(REP.proj||"Dự án")} — ${esc(REP.item||"Hạng mục")}${REP_FLI != null ? ` · <span data-tx="fl:${REP_FLI}" class="flnm">${esc(levelName(REP_FLI))}</span>` : ""}</div></div>
@@ -443,7 +446,11 @@ function buildReportHTML1(){
       <div style="grid-column:1/3;color:#6b7782">Ghi chú tại điểm: X/Y/H = độ lệch tâm đo − thiết kế (mm)</div></div>
   </div>`);
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${esc(baseName())}_BaoCao</title><style>
-@page{size:A3 landscape;margin:0}
+@page{size:A3 ${VPG ? "portrait" : "landscape"};margin:0}
+${VPG ? `.page.pv{width:297mm;height:420mm}.page.pv .hd{grid-template-columns:1fr 18mm;grid-template-areas:'t p' 'i i'}.page.pv .hd .tt{grid-area:t}.page.pv .hd .pg{grid-area:p}.page.pv .hd .info{grid-area:i;margin-top:2mm}
+.page.pv .t1{font-size:12.5pt;white-space:normal}.page.pv .plot{width:277mm;height:352mm}
+.shv{width:297mm;height:420mm;position:relative;overflow:hidden;page-break-after:always}.shv:last-child{page-break-after:auto}
+.shv>.page{position:absolute;left:0;top:0;transform-origin:0 0;transform:translate(0,420mm) rotate(-90deg);page-break-after:auto}` : ""}
 *{box-sizing:border-box}body{margin:0;font-family:Arial,"Segoe UI",sans-serif;color:#17201c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{width:420mm;height:297mm;padding:10mm;position:relative;page-break-after:always;overflow:hidden}
 .pfoot.last{border-top:0.5mm solid #0f4c5c;color:#33424d}.credit{font-size:8.5pt;letter-spacing:.06em}.credit b{color:#0f4c5c}
@@ -489,11 +496,14 @@ tr.grp td{background:#eef2f5;color:#0f3f6e;font-weight:bold;text-align:left;font
 ${typeof PHOTO_REPORT_CSS !== "undefined" ? PHOTO_REPORT_CSS : ""}
 ${typeof UF_CSS !== "undefined" ? UF_CSS : ""}
 </style></head><body>
-${!P1 ? "" : UF1 ? ufPage1(UF1, plot, rows.filter(x=>x.dv && !x.dv.ok).length + repStrBad(), total) : FORM1 ? formPage1(plot, rows.filter(x=>x.dv && !x.dv.ok).length + repStrBad(), total, "", SIDE_W) : `<section class="page">${head(1,total)}
+${!P1 ? "" : UF1 ? ufPage1(UF1, plot, rows.filter(x=>x.dv && !x.dv.ok).length + repStrBad(), total) : VPG && FORM1 ? formPage1v(plot, rows.filter(x=>x.dv && !x.dv.ok).length + repStrBad(), total) : VPG ? `<section class="page pv">${head(1,total)}
+  <div class="plot">${plot.svg}</div>
+  <div class="scale">Tỉ lệ 1:${plot.scale} (khổ A3)</div>
+</section>` : FORM1 ? formPage1(plot, rows.filter(x=>x.dv && !x.dv.ok).length + repStrBad(), total, "", SIDE_W) : `<section class="page">${head(1,total)}
   <div class="plot">${plot.svg}</div>
   <div class="scale">Tỉ lệ 1:${plot.scale} (khổ A3)</div>
 </section>`}
-${tablePages}
+${VPG ? tablePages.replace(/<section class="page/g, '<div class="shv"><section class="page').replace(/<\/section>/g, "</section></div>") : tablePages}
 </body></html>`;
 }
 
