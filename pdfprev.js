@@ -3,13 +3,13 @@
 const PV = { z: 0, drag: null, undo: [] };
 // quay lại: chụp trạng thái nhãn trước mỗi thay đổi (kéo, ẩn, dời khung, tỉ lệ, đặt lại)
 function pvSnap(){ const st = {pts: pts.map(p=>[p.labR ? JSON.parse(JSON.stringify(p.labR)) : null, p.labHide ? {...p.labHide} : null, p.labTxt ? {...p.labTxt} : null]),
-  labC: JSON.parse(JSON.stringify(REP.labC || {})), pdx: REP.pdx || 0, pdy: REP.pdy || 0, scale: REP.scale, orient: REP.orient, names: !!REP.names, mk: REP.mk, nk: REP.nk, page1: REP.page1, txt: JSON.parse(JSON.stringify(REP.edt || {}))};
+  labC: JSON.parse(JSON.stringify(REP.labC || {})), pdx: REP.pdx || 0, pdy: REP.pdy || 0, scale: REP.scale, orient: REP.orient, names: !!REP.names, mk: REP.mk, nk: REP.nk, al: REP.al, page1: REP.page1, txt: JSON.parse(JSON.stringify(REP.edt || {}))};
   PV.undo.push(st); if(PV.undo.length > 60) PV.undo.shift(); pvUndoUi(); }
 function pvUndoUi(){ const b = $("pvUndo"); if(b){ b.disabled = !PV.undo.length; b.textContent = PV.undo.length ? `↶ Quay lại (${PV.undo.length})` : "↶ Quay lại"; } }
 function pvUndo(){
   const st = PV.undo.pop(); if(!st){ toast("Không còn thao tác để quay lại"); return; }
   st.pts.forEach((v, i)=>{ const p = pts[i]; if(!p) return; if(v[0]) p.labR = v[0]; else delete p.labR; if(v[1]) p.labHide = v[1]; else delete p.labHide; if(v[2]) p.labTxt = v[2]; else delete p.labTxt; });
-  REP.labC = st.labC; REP.pdx = st.pdx; REP.pdy = st.pdy; REP.scale = st.scale; REP.orient = st.orient; REP.names = st.names; REP.mk = st.mk; REP.nk = st.nk; REP.page1 = st.page1; REP.edt = st.txt || {}; if(PV.formUi) PV.formUi();
+  REP.labC = st.labC; REP.pdx = st.pdx; REP.pdy = st.pdy; REP.scale = st.scale; REP.orient = st.orient; REP.names = st.names; REP.mk = st.mk; REP.nk = st.nk; REP.al = st.al; REP.page1 = st.page1; REP.edt = st.txt || {}; if(PV.formUi) PV.formUi();
   try{ $("pvOri").value = REP.orient === "v" ? "v" : "h"; }catch(e){}
   try{ $("pvScale").value = REP.scale || "auto"; $("repScale").value = REP.scale || "auto"; $("pvNames").checked = !!REP.names; }catch(e){}
   pvSaveRep(); save(); pvMk(); draw(); pvUndoUi(); pvRender(true);

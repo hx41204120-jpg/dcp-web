@@ -162,6 +162,8 @@ function pdsInit(){
   $("pvmTl").addEventListener("change", e=>{ const rk = e.target.closest("input[data-rk]"); if(rk){ REP[rk.dataset.rk] = rk.checked; try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(err){} try{ pvRender(true); }catch(err){} pvmTl(true); return; }
     const c = e.target.closest("input[data-tk]"); if(!c) return; tolSet(c.dataset.tk, c.checked); try{ pvRender(true); }catch(err){} pvmTl(true); });
   $("pvmK").addEventListener("click", e=>{ const i = e.target.closest("i[data-k]"); if(!i) return; const k = i.dataset.k, up = +i.dataset.d > 0;
+    if(k === "al"){ try{ pvSnap(); }catch(er){} REP.al = Math.round(Math.min(4, Math.max(0.5, repAL() + (up ? 0.1 : -0.1)))*10)/10;      // 1.68.2: chiều dài mũi tên
+      try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(er){} try{ pvSaveRep(); }catch(er){} pvRender(true); pvmK(true); return; }
     $(k === "mk" ? (up ? "pvMkP" : "pvMkM") : (up ? "pvNkP" : "pvNkM")).click(); pvmK(true); });
   new MutationObserver(()=>{ $("pvmUndo").disabled = $("pvUndo").disabled; }).observe($("pvUndo"), {attributes:true, attributeFilter:["disabled"]}); $("pvmUndo").disabled = $("pvUndo").disabled;
   // điện thoại: nút Báo cáo PDF → màn hình ①; máy tính: như cũ
@@ -192,7 +194,7 @@ function pvmTl(on){ const p = $("pvmTl"), b = $("pvmTol"); if(!p) return; p.hidd
   const r = b.getBoundingClientRect(), q = (p.offsetParent || $("pv")).getBoundingClientRect(); p.style.top = Math.max(8, Math.min(r.top - q.top, q.height - p.offsetHeight - 8)) + "px"; }
 // nút cỡ chữ số & mũi tên độ lệch (dưới ✋): bảng nổi Mũi tên −/+ · Cỡ chữ số −/+ (như mục Bản vẽ trên giấy), xem ngay trên trang
 function pvmK(on){ const p = $("pvmK"), b = $("pvmTx"); if(!p) return; p.hidden = !on; if(b) b.setAttribute("aria-pressed", String(!!on));
-  if(on){ $("pvmKmk").textContent = repMK().toFixed(1); $("pvmKnk").textContent = repNK().toFixed(1); const r = b.getBoundingClientRect(), q = (p.offsetParent || $("pv")).getBoundingClientRect(); p.style.top = Math.max(8, r.top - q.top) + "px"; } }
+  if(on){ $("pvmKmk").textContent = repMK().toFixed(1); $("pvmKnk").textContent = repNK().toFixed(1); $("pvmKal").textContent = repAL().toFixed(1); const r = b.getBoundingClientRect(), q = (p.offsetParent || $("pv")).getBoundingClientRect(); p.style.top = Math.max(8, r.top - q.top) + "px"; } }
 // (1.51.0 – không dùng nút nữa) Chỉnh chữ: bật = chạm vào ô form / chữ / số là mở hộp sửa (tắt ✋ kéo nhãn)
 function pvmTx(on){ if(typeof PV === "undefined") return; PV.txMode = !!on; if(on){ pvmEdit(false); if(PV.sel && typeof pvSelect === "function") pvSelect(null); }
   const b = $("pvmTx"); if(b) b.setAttribute("aria-pressed", String(!!on)); $("pv").classList.toggle("pvm-tx", !!on); pvmStat(); if(on) toast("Chỉnh chữ: chạm vào ô / chữ / số cần sửa – kéo để cuộn trang", 2500); }
