@@ -40,7 +40,9 @@ async function updOpen(){
     return;
   }
   const u = updLink(); if(!u){ toast("Chưa có link tải."); return; }
-  try{ window.open(u, "_blank"); }catch(e){ location.href = u; }
+  let ok = false;
+  if(typeof bridge !== "undefined" && bridge && bridge.openUrl){ try{ ok = await bridge.openUrl(u); }catch(e){} }    // 1.68.1: Android – mở bằng trình duyệt của máy
+  if(!ok){ try{ window.open(u, "_blank"); }catch(e){ location.href = u; } }
   toast("Mở trang tải bản " + (UPD.latest && UPD.latest.version || "") + " (đăng nhập GitHub nếu được hỏi).", 3500); }
 // dòng trong trang Về & kích hoạt
 function updRowHtml(){
