@@ -199,7 +199,7 @@ function planSVG(rows, Wmm, Hmm){
   if(typeof abDiagObst === "function") abDiagObst(X, Y).forEach(b=>placed.push([b[0], b[1], b[2], b[3], 2]));   // [.., trọng số] nét dẫn mảnh: né nhưng không đẩy vòng ΔZ đi xa      // số độ lệch né mũi dẫn đường chéo
   // lượt 1: thân mũi tên của mọi điểm vào danh sách vật cản (số / tên của điểm khác sẽ né)
   if(DEVSET.style !== "line" && tolPos()) rows.forEach(r=>{ const dv = r.dv; if(!dv || !(!r.k || showK()) || dvHidden(dv)) return;
-    const MK = repMK(), L = 2*3.2*repNK()*MK*repAL(), ox = +X(dv.tx), oy = +Y(dv.ty), sx = dv.dx < 0 ? -1 : 1, sy = dv.dy < 0 ? -1 : 1;
+    const MK = repMK(), L = 2*3.2*repAL(), ox = +X(dv.tx), oy = +Y(dv.ty), sx = dv.dx < 0 ? -1 : 1, sy = dv.dy < 0 ? -1 : 1;
     const T = 0.3;   // 1.58.0: chỉ thân mũi tên (mảnh) – số được nằm sát cạnh
     if(dvS(dv,"x")) placed.push([Math.min(ox, ox + sx*L), oy - T, L, 2*T]);
     if(dvS(dv,"y")) placed.push([ox - T, Math.min(oy, oy - sy*L), 2*T, L]); });
@@ -210,14 +210,14 @@ function planSVG(rows, Wmm, Hmm){
     if(dv && kd && dimpro){
       // kiểu DIM PRO tại giao điểm trục thiết kế
       const MK = repMK(), shX = tolPos() && dvS(dv,"x") && !(r.p.labHide||{}).x, shY = tolPos() && dvS(dv,"y") && !(r.p.labHide||{}).y, lab = r.p.lab || {}, labR = r.p.labR || {}, LU = 0.15*MK, MN = repNK(), IDX = repIdx(r.p);   // labR: vị trí kéo trong màn xem trước PDF (mm so với nút); lab: kéo trên màn hình
-      const ox = +X(dv.tx), oy = +Y(dv.ty), tol = +DEVSET.tol || 10, L = 2*3.2*MN*MK*repAL(), cloudOn = DEVSET.cloud !== false;
+      const ox = +X(dv.tx), oy = +Y(dv.ty), tol = +DEVSET.tol || 10, L = 2*3.2*repAL(), cloudOn = DEVSET.cloud !== false;      // 1.68.3: 3 chỉnh ĐỘC LẬP – Dài mũi tên (L), Mũi tên (cỡ đầu mũi), Cỡ chữ số
       const dx = Math.round(dv.dx*1000), dy = Math.round(dv.dy*1000), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
       const MONO = DEVSET.repMono !== false, cA = MONO ? "#d01c1c" : "#1e9e3e";   // mũi tên đỏ
       // Đạt / Vượt phân biệt bằng HÌNH DẠNG (in đen trắng vẫn đọc được): Vượt = chữ đậm + mây đứt nét + đỏ; Đạt = chữ thường, màu trung tính
       // 1.53.4: vượt dung sai CHỈ thêm mây – số giữ nguyên màu / nét như điểm đạt
       const C_OK = "#1F6E4A", C_BAD = "#C0392B", cX = C_OK, cY = C_OK, bwX = "", bwY = "";
       const cloudD = (cx, cy, R)=>cloudSVG(cx, cy, R, C_BAD, 0.3).replace("<path ", '<path stroke-dasharray="0.9 0.6" ');
-      const arr = (x2, y2, c)=>{ const a = Math.atan2(y2-oy, x2-ox), h = Math.min(0.6*L, 2.5*MK), w = ARW_STD_W;
+      const arr = (x2, y2, c)=>{ const a = Math.atan2(y2-oy, x2-ox), h = 2.5*MK, w = ARW_STD_W;
         const tx0 = ox - Math.cos(a)*L*0.2, ty0 = oy - Math.sin(a)*L*0.2;      // đuôi mũi tên vượt qua tâm / trục 20% chiều dài
         const bx = x2 - Math.cos(a)*h*0.85, by = y2 - Math.sin(a)*h*0.85;       // thân dừng trong đầu mũi → không lòi nét mảnh ra trước mũi
         const sw = ARW_SW, hp = `M${(x2+Math.cos(a)*0.15).toFixed(2)} ${(y2+Math.sin(a)*0.15).toFixed(2)}L${(x2-h*Math.cos(a-w)).toFixed(2)} ${(y2-h*Math.sin(a-w)).toFixed(2)}L${(x2-h*Math.cos(a+w)).toFixed(2)} ${(y2-h*Math.sin(a+w)).toFixed(2)}Z`;
@@ -226,7 +226,7 @@ function planSVG(rows, Wmm, Hmm){
       if(shX) ARWL += arr(ox + sx*L, oy, cA);
       if(shY) ARWL += arr(ox, oy - sy*L, cA);
       // thân + đầu mũi tên của chính điểm này: số / mây không được che (trước đây mây đè làm mũi tên chỉ còn "<")
-      const HH = Math.max(0.3, 0.8*Math.min(0.6*L, 2.5*MK)*Math.tan(ARW_STD_W));   // 1.58.0: vật cản = đúng bề rộng đầu mũi (số được nằm sát cạnh đầu mũi)
+      const HH = Math.max(0.3, 0.8*2.5*MK*Math.tan(ARW_STD_W));   // 1.58.0: vật cản = đúng bề rộng đầu mũi (số được nằm sát cạnh đầu mũi)
       if(shX) placed.push([Math.min(ox, ox + sx*L) - 0.2, oy - HH, L + 0.4, 2*HH, 8]);
       if(shY) placed.push([ox - HH, Math.min(oy, oy - sy*L) - 0.2, 2*HH, L + 0.4, 8]);
       const LT = r.p.labTxt || {}, fsN = 3.2*MN, tX = LT.x != null ? esc(String(LT.x)) : String(Math.abs(dx)), tY = LT.y != null ? esc(String(LT.y)) : String(Math.abs(dy)),   // labTxt: số người dùng sửa trong màn xem trước
@@ -595,7 +595,7 @@ function buildDXF(){
       if(rd){ // 1.62.8: đúng như báo cáo – mũi tên, số (cạnh đầu mũi tên, đã né chồng), mây, vòng ΔZ; đổi mm giấy → m thực (Y giấy hướng xuống)
         const kq = RD.k, W = v=>v/kq, dv = r.dv, ox = dv.tx, oy = dv.ty, L = W(rd.L), cloudOn = DEVSET.cloud !== false, lay = "LECH_DAT";
         const dx = Math.round(dv.dx*1000), dy = Math.round(dv.dy*1000), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1, LT = r.p.labTxt || {};
-        const arr = (x2, y2)=>{ const a = Math.atan2(y2-oy, x2-ox), h = Math.min(0.6*L, W(2.5*repMK())), w = ARW_STD_W; line(lay, ox - Math.cos(a)*L*0.2, oy - Math.sin(a)*L*0.2, x2 - Math.cos(a)*h*0.85, y2 - Math.sin(a)*h*0.85);
+        const arr = (x2, y2)=>{ const a = Math.atan2(y2-oy, x2-ox), h = W(2.5*repMK()), w = ARW_STD_W; line(lay, ox - Math.cos(a)*L*0.2, oy - Math.sin(a)*L*0.2, x2 - Math.cos(a)*h*0.85, y2 - Math.sin(a)*h*0.85);
           g(0,"SOLID"); g(8,lay); g(10,U(x2)); g(20,U(y2)); g(30,0); g(11,U(x2-h*Math.cos(a-w))); g(21,U(y2-h*Math.sin(a-w))); g(31,0);
           g(12,U(x2-h*Math.cos(a+w))); g(22,U(y2-h*Math.sin(a+w))); g(32,0); g(13,U(x2-h*Math.cos(a+w))); g(23,U(y2-h*Math.sin(a+w))); g(33,0); };
         const num = (q, t, ol)=>{ const x = ox + W(q[0]), y = oy - W(q[1]); text(lay, x, y, W(rd.fsN)/u, t);
@@ -608,9 +608,9 @@ function buildDXF(){
           if(cloudOn && dv.oz) cloudDXFput(g, U, zx, zy, W(rd.z[4])); }
         return; }
       const MK = repMK(), shX = tolPos() && dvS(r.dv,"x"), shY = tolPos() && dvS(r.dv,"y"), thm = th*MK;
-      const dv = r.dv, ox = dv.tx, oy = dv.ty, tol = +DEVSET.tol || 10, L = tm*4.6*ARW_L*MK, cloudOn = DEVSET.cloud !== false;
+      const dv = r.dv, ox = dv.tx, oy = dv.ty, tol = +DEVSET.tol || 10, L = tm*4.6*ARW_L*repAL(), cloudOn = DEVSET.cloud !== false;
       const dx = Math.round(dv.dx*1000), dy = Math.round(dv.dy*1000), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
-      const arr = (x2, y2, lay)=>{ const a = Math.atan2(y2-oy, x2-ox), h = L*arwHK(), w = ARW_STD_W; line(lay, ox - Math.cos(a)*L*0.2, oy - Math.sin(a)*L*0.2, x2 - Math.cos(a)*h*0.85, y2 - Math.sin(a)*h*0.85);
+      const arr = (x2, y2, lay)=>{ const a = Math.atan2(y2-oy, x2-ox), h = tm*4.6*ARW_L*arwHK()*repMK(), w = ARW_STD_W; line(lay, ox - Math.cos(a)*L*0.2, oy - Math.sin(a)*L*0.2, x2 - Math.cos(a)*h*0.85, y2 - Math.sin(a)*h*0.85);
         g(0,"SOLID"); g(8,lay); g(10,U(x2)); g(20,U(y2)); g(30,0); g(11,U(x2-h*Math.cos(a-w))); g(21,U(y2-h*Math.sin(a-w))); g(31,0);
         g(12,U(x2-h*Math.cos(a+w))); g(22,U(y2-h*Math.sin(a+w))); g(32,0); g(13,U(x2-h*Math.cos(a+w))); g(23,U(y2-h*Math.sin(a+w))); g(33,0); };
       const lx = "LECH_DAT", ly = "LECH_DAT";   // mũi tên luôn xanh; điểm vượt có đám mây ở layer MAY_VUOT
