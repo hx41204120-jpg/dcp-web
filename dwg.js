@@ -367,28 +367,19 @@ function memSnapshot(){
 }
 function memLabel(m){
   if(!m) return "Bắn tâm";
+  if(m.ctr) return `Tâm cột ${m.bw}×${m.bh} (2 mặt, gương ${m.off})`;
   if(m.type==="pipe") return `Ống OD${m.od} + gương ${m.off}`;
   if(m.type==="box") return `Hộp ${m.bw}×${m.bh} + gương ${m.off}`;
   return `Mặt phẳng + gương ${m.off}`;
 }
 function memShift(m, ux, uy){                 // mét
-  if(!m) return 0;
+  if(!m || m.ctr) return 0;
   const half = m.type==="pipe" ? m.od/2 : m.type==="box" ? (Math.abs(ux) >= Math.abs(uy) ? m.bw/2 : m.bh/2) : 0;
   return (half + m.off)/1000;
 }
-function memReach(m){ return m ? (Math.max(m.type==="pipe"?m.od/2:0, m.type==="box"?Math.max(m.bw,m.bh)/2:0) + m.off)/1000 : 0; }
+function memReach(m){ return m && !m.ctr ? (Math.max(m.type==="pipe"?m.od/2:0, m.type==="box"?Math.max(m.bw,m.bh)/2:0) + m.off)/1000 : 0; }
 // cao độ chuẩn (Z = 0) = cao độ mốc K (hoặc trung bình K) + hiệu chỉnh "Fix cao độ" (CAL.zFix, mm, ±1 mỗi lần bấm)
 function zBase(){ return CAL.T && CAL.T.z0 != null ? CAL.T.z0 + (+CAL.zFix || 0)/1000 : 0; }
-function twoDraw2D(acc){
-  const mk = (q, lab, col)=>{ const [x, y] = toPx(q.x, q.y); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.setLineDash([]);
-    ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI*2); ctx.stroke(); ctx.font = "bold 12px " + css("--sans"); ctx.fillText(lab, x + 9, y - 8); ctx.restore(); return [x, y]; };
-  if(TWO.first) mk(disp(TWO.first), "Lần 1 (X) – chờ lần 2", "#d97706");
-  const last = pts.length ? pts[pts.length-1] : null;
-  if(last && last.two){ const m = toPx(...Object.values(disp(last)));
-    const a = mk(disp(last.two.x), "X", "#d97706"), b = mk(disp(last.two.y), "Y", "#2563eb");
-    ctx.save(); ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2; ctx.strokeStyle = "#d97706"; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(m[0], m[1]); ctx.stroke();
-    ctx.strokeStyle = "#2563eb"; ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(m[0], m[1]); ctx.stroke(); ctx.restore(); }
-}
 // cao độ các tầng khung (m, cùng hệ với zU): K3D có LEVELS trong bản vẽ; Khung lưới trục có "Trục Z" → từ Z0 đi LÊN theo chiều cao tầng
 function frameLevels(){
   if(DWG.levels && DWG.levels.length > 1) return DWG.levels.slice().sort((a, b)=>a - b);
@@ -415,7 +406,7 @@ const tolPos = ()=>DEVSET.posOn !== false, tolZ = ()=>DEVSET.zOn !== false, tolO
 function dvHidden(dv){ return tolOnlyBad() && dv && dv.ok; }       // "Chỉ điểm vượt": ẩn mũi tên, số, vòng ΔZ của điểm đạt
 function deviation0(p){
   if(!DEVSET.show) return null;
-  if(p.ctrOf || p._ctrIn) return null;
+  if(p.ctrOf || p._ctrIn || p.tl) return null;            // p.tl: điểm đo độ nghiêng cột – kết quả riêng (coltilt.js)
   if(typeof DPT !== "undefined" && DPT.list.length){ if(p._dv === DEVVER) return p._dev; const dd = dpDev(p, disp(p)); if(dd){ p._dv = DEVVER; p._dev = dd; return dd; } }   // 1.51: điểm thiết kế trong vùng quét – ưu tiên trước
   if(p.col && typeof colDev === "function"){ if(p._dv === DEVVER) return p._dev; const cd = colDev(p); if(cd){ p._dv = DEVVER; p._dev = cd; return cd; } }   // 1.54: độ thẳng cột
   if(p.pp && p.pp.u === "free" && typeof ppDev === "function"){ if(p._dv === DEVVER) return p._dev; const fd = ppDev(p); if(fd){ p._dv = DEVVER; p._dev = fd; return fd; } }   // 1.53: ống không vẽ
@@ -628,6 +619,7 @@ function dwgDrawOver(){
   });
   // bắn 2 lần: lần 1 đang chờ (lấy X) + 2 phát gốc của điểm ghép gần nhất
   if(typeof TWO !== "undefined") twoDraw2D(acc);
+  if(typeof tiltDraw2D === "function") tiltDraw2D();
   if(typeof CTR !== "undefined") ctrDraw2D();
   if(typeof PIPE !== "undefined" && PIPE.on) pipeDraw2D();
   if(typeof TR !== "undefined" && TR.on){ trimDrawHover(); return; }

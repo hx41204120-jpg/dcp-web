@@ -109,7 +109,7 @@ ctArm = function(){
   const msg = {move: ["Move: chạm nét / đường tâm cần dời", "Move: chạm ĐIỂM GỐC", "Move: chạm ĐIỂM ĐẾN"][st], copy: ["Copy: chạm nét / đường tâm cần sao chép", "Copy: chạm ĐIỂM GỐC", "Copy: chạm ĐIỂM ĐẾN (chạm tiếp để sao chép thêm)"][st],
     mir: ["Mirror: chạm nét / đường tâm cần lấy đối xứng", "Mirror: chạm ĐIỂM 1 của trục đối xứng", "Mirror: chạm ĐIỂM 2 của trục đối xứng"][st],
     ext: "Extend: chạm gần ĐẦU MÚT cần kéo dài – kéo tới đường gần nhất", fil: st ? "Fillet: chạm ĐƯỜNG THẲNG 2 (phía giữ lại)" : "Fillet: chạm ĐƯỜNG THẲNG 1 (phía giữ lại)",
-    div: "Chia đều: chạm đoạn thẳng (nét vẽ, đường tâm, đoạn bản vẽ)", txt: "Ghi chú: chạm vị trí đặt chữ", ldr: n ? "Leader: chạm vị trí đặt CHỮ" : "Leader: chạm ĐIỂM MŨI TÊN",
+    div: "Chia đều: chạm đoạn thẳng (nét vẽ, đường tâm, đoạn bản vẽ)", txt: "Ghi chú: chạm vị trí đặt chữ", ldr: n ? "QLeader: chạm vị trí đặt CHỮ" : "QLeader: chạm chỗ cần chỉ, KÉO ra rồi thả",
     ang: ["Đo góc: chạm ĐIỂM 1 (trên cạnh 1)", "Đo góc: chạm ĐỈNH góc", "Đo góc: chạm ĐIỂM 2 (trên cạnh 2)"][n] || "", area: n ? `Đo diện tích: điểm ${n + 1} · ✓ Xong khi đủ` : "Đo diện tích: chạm ĐIỂM 1 của vùng"}[k];
   ctHint(msg); ctInUi(k, (k === "move" || k === "copy" || k === "mir") ? (st ? 1 : 0) : n);
   const pickObj = (k === "move" || k === "copy" || k === "mir") && !st || k === "ext" || k === "fil" || k === "div";

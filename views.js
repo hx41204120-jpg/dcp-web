@@ -104,6 +104,8 @@ const ICONS = {
   chipsBar: IC(`<rect x="26" y="8" width="40" height="76" rx="7" fill="#fff" stroke="${VK}" stroke-width="3"/><rect x="31" y="17" width="30" height="9" rx="3" fill="${O}"/><path d="M33 44h26M33 54h26M33 64h18" stroke="${G}" stroke-width="2.6"/><path d="M74 36l8-8 8 8M82 28v22" stroke="${VK}" stroke-width="3"/>`),
   shotBar: IC(`<rect x="26" y="8" width="40" height="76" rx="7" fill="#fff" stroke="${VK}" stroke-width="3"/><rect x="31" y="64" width="30" height="11" rx="3" fill="${O}"/><path d="M33 24h26M33 34h26M33 44h18" stroke="${G}" stroke-width="2.6"/><path d="M74 58l8 8 8-8M82 66V44" stroke="${VK}" stroke-width="3"/>`),
   // 1.69.0
+  cloudf: IC(`<path d="M24 50h40a13 13 0 0 0 2-25.9A19 19 0 0 0 28 20a15 15 0 0 0-4 30z" fill="#fff" stroke="${VK}" stroke-width="3" stroke-linejoin="round"/><path d="M22 62h48M22 72h48M22 82h30" stroke="${O}" stroke-width="4" stroke-linecap="round"/>`),
+  colc: IC(`<rect x="34" y="16" width="44" height="40" fill="#fff" stroke="${VK}" stroke-width="3.4"/><circle cx="56" cy="36" r="5" fill="${O}"/><path d="M14 36h36M56 82V44" stroke="${O}" stroke-width="3"/><circle cx="12" cy="36" r="6" fill="#fff" stroke="${R}" stroke-width="3"/><circle cx="56" cy="82" r="6" fill="#fff" stroke="${R}" stroke-width="3"/>`),
   trys: IC(`<circle cx="46" cy="46" r="26" stroke="${VK}" stroke-width="3" stroke-dasharray="7 6"/><circle cx="46" cy="46" r="6" fill="${O}"/><path d="M46 8v14M46 70v14M8 46h14M70 46h14" stroke="${VK}" stroke-width="3"/><path d="M66 66l16 16M82 66L66 82" stroke="${R}" stroke-width="4"/>`),
   stk: IC(`<circle cx="46" cy="40" r="28" fill="#fff" stroke="${VK}" stroke-width="3"/><circle cx="46" cy="40" r="15" stroke="${O}" stroke-width="3"/><circle cx="46" cy="40" r="4" fill="${O}"/><path d="M46 40V86M38 78l8 9 8-9" stroke="${R}" stroke-width="3"/>`),
   area: IC(`<path d="M16 68L26 22l46-6 6 44-34 20z" fill="${F}" stroke="${O}" stroke-width="3"/><g fill="${VK}"><circle cx="16" cy="68" r="5"/><circle cx="26" cy="22" r="5"/><circle cx="72" cy="16" r="5"/><circle cx="78" cy="60" r="5"/><circle cx="44" cy="80" r="5"/></g><text x="47" y="55" text-anchor="middle" font-family="Segoe UI,Arial" font-size="18" font-weight="700" fill="${VK}">m²</text>`),
@@ -123,13 +125,13 @@ const HOME_TABS = [
     ["lastCard","Điểm mới nhất", ()=>mobLastOpen(), false, "phone"], ["chipsBar","Hàng thông tin trên", ()=>mobToggle("chipsOff"), false, "phone"], ["shotBar","Thanh bắn điểm", ()=>mobToggle("barOff"), false, "phone"],
     H_("Từ file & bản vẽ"),
     ["dwg","Bản vẽ DXF / DWG", click("btnDwgOpen")], ["gsi","Nhập dữ liệu", ()=>gsiImportOpen()], ["rxf","Nhận file từ máy", ()=>rxfPage()], ["doff","Dời điểm đo (offset)", ()=>doffDlg()],
-    ["grid","Khung lưới trục", ()=>fpGrid()], ["pfree","Bắn ống không vẽ", ()=>ppStart("free","top")], ["colv","Độ thẳng cột", ()=>colStart()], ["pdraw","Vẽ ống", ()=>plNew("pipe")], ["ptrap","Vẽ hình thang", ()=>plNew("trap")], ["pdel","Chọn đối tượng", ()=>pickDelete()], ["ctool","Công cụ vẽ", ()=>ctOpen()], ["dpt","Điểm thiết kế", ()=>dpPage()], ["trys","Đo không lưu", ()=>tryToggle()], ["stk","Bố trí điểm", ()=>stkPage()], ["mlin","Đo thẳng", ()=>meNew("lin")], ["mali","Đo xiên", ()=>meNew("ali")], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
+    ["grid","Khung lưới trục", ()=>fpGrid()], ["pfree","Bắn ống không vẽ", ()=>ppStart("free","top")], ["colv","Độ thẳng cột", ()=>colPick()], ["pdraw","Vẽ ống", ()=>plNew("pipe")], ["ptrap","Vẽ hình thang", ()=>plNew("trap")], ["pdel","Chọn đối tượng", ()=>pickDelete()], ["ctool","Công cụ vẽ", ()=>ctOpen()], ["dpt","Điểm thiết kế", ()=>dpPage()], ["trys","Đo thử (không lưu)", ()=>{ homeClose(); tryMeasure(); }], ["stk","Bố trí điểm", ()=>stkPage()], ["mlin","Đo thẳng", ()=>meNew("lin")], ["mali","Đo xiên", ()=>meNew("ali")], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
   {id:"cal", name:"② Chọn chế độ", icon:"refline", tiles:[
     ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["ctr","Nội suy tâm", ()=>ctrPage()], ["pipeAx","Nội suy tâm ống", ()=>pipeOpen()], ["resect","Giao hội nghịch", click("btnResPanel")],
     ["member","Cấu kiện hộp", click("btnMemPanel")]]},
   {id:"out", name:"③ Kết quả", icon:"plan", tiles:[
     ["plan","Mặt bằng sai số", ()=>fsvOpen("plan"), true], ["data","Số liệu điểm đo", ()=>fsvOpen("data")], ["coords","Toạ độ trước / sau xét trục", ()=>fsvOpen("coords")],
-    ["straight","Độ thẳng trục", ()=>fsvOpen("straight")], ["area","Đo diện tích", ()=>fsvOpen("area")], ["gmap","Bản đồ vệ tinh", ()=>fsvOpen("map")], ["frame","Kích thước & đường chéo", ()=>fpDims()], ["meas","Bắn 2 lần (X rồi Y)", ()=>twoPage()]]},
+    ["straight","Độ thẳng trục", ()=>fsvOpen("straight")], ["area","Đo diện tích", ()=>fsvOpen("area")], ["gmap","Bản đồ vệ tinh", ()=>fsvOpen("map")], ["frame","Kích thước & đường chéo", ()=>fpDims()], ["colc","Nội suy tâm cột", ()=>colcDlg()], ["meas","Bắn 2 lần cho 1 điểm", ()=>twoPage()]]},
   {id:"rep", name:"④ Báo cáo & Xuất", icon:"pdf", tiles:[
     H_("Báo cáo"),
     ["devShow","Chỉnh sửa trên màn đo", ()=>labEdit(true)],
@@ -142,7 +144,7 @@ const HOME_TABS = [
   {id:"set", name:"⑤ Cài đặt", icon:"menu", tiles:[
     ["tol","Dung sai & độ thẳng", ()=>fpTol()], ["devShow","Hiển thị độ lệch", ()=>fpDev()], ["theme","Sáng / Ngoài trời / Tối", click("railTheme")], ["phone","Giao diện điện thoại / máy tính", ()=>uiPick()], ["outk","Độ dày nét & cỡ chữ ngoài trời", ()=>fpOutdoor()],
     ["names","Ẩn / hiện tên điểm", click("railNames")], ["sound","Âm báo bật / tắt", "sound"], ["snap","Bắt điểm & kính lúp", ()=>fpSnap()], ["feat","Bật / tắt tính năng", ()=>featPanel()], ["tiles","Tuỳ chỉnh Trang chủ", ()=>tilePanel()], ["menu","Tuỳ chỉnh đầy đủ", ()=>openMenu()],
-    ["sim","Giả lập bắn", click("btnSimPanel")], ["adm","Admin & bảo mật", ()=>admPage()], ["cloud","Sao lưu Google Drive", ()=>cloudPage()],
+    ["sim","Giả lập bắn", click("btnSimPanel")], ["adm","Admin & bảo mật", ()=>admPage()], ["cloud","Sao lưu Google Drive", ()=>cloudPage()], ["cloudf","File trên Google Drive", ()=>cloudFiles()],
     ["guide","Hướng dẫn sử dụng", ()=>guideView()]]},
 ];
 /* Ngoài trời: chỉnh độ dày nét và cỡ chữ trên màn hình đo (lưu lại, chỉ áp dụng ở giao diện Ngoài trời) */

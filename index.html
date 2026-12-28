@@ -703,7 +703,7 @@ body.mob-ui .zoombar .z3d{font:800 15px var(--sans)}
 body.mob-ui .zoombar #zSpan,body.mob-ui .zoombar #zLast{display:none}
 body.mob-ui .mflds{display:flex;flex-direction:column;gap:6px;position:absolute;left:8px;bottom:12px;z-index:5;max-width:calc(100% - 110px)}
 body.mob-ui .mfld{display:block;text-align:left;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1.5px solid #8a9096;border-radius:6px;padding:5px 10px;font-size:14px;color:var(--muted);min-height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.mob-ui .mfld b{color:var(--fg);font-size:18px;margin:0 3px}
+body.mob-ui .mtry{align-self:flex-start;min-height:46px;padding:5px 16px;border:2px solid var(--accent);border-radius:8px;background:var(--panel);color:var(--accent);font-size:17px;font-weight:800}#btnTry{min-height:44px;font-weight:700;border:2px solid var(--accent);color:var(--accent);background:var(--panel)}.qlbox{position:fixed;z-index:60;background:var(--panel);border:2px solid var(--accent);border-radius:10px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.3);width:min(320px,calc(100vw - 12px));box-sizing:border-box}.qlbox input{width:100%;box-sizing:border-box;min-height:44px;font-weight:700}.qlbox div{display:flex;gap:6px;margin-top:6px}.qlbox button{flex:1;min-height:42px}body.mob-ui .mfld b{color:var(--fg);font-size:18px;margin:0 3px}
 body.mob-ui .mfld .mtwo{font-style:normal;font-size:12px;font-weight:800;color:#fff;background:var(--warn,#b8860b);border-radius:8px;padding:1px 6px}
 body.mob-ui .mmeas{display:flex;align-items:center;justify-content:center;position:absolute;right:12px;bottom:14px;z-index:5;width:88px;height:88px;border-radius:50%;background:var(--accent);color:var(--on-accent);border:3px solid #fff;font:800 24px var(--sans);box-shadow:0 4px 12px rgba(0,0,0,.35);padding:0}
 body.mob-ui .mmeas:active{transform:scale(.95)}
@@ -820,7 +820,7 @@ body.lic-locked{overflow:hidden}
 body.mob-ui .flbar{bottom:122px}
 .flbar.ctrbar{top:56px;bottom:auto;border-color:#d97706;border-width:2px}body.mob-ui .flbar.ctrbar{top:54px;bottom:auto;left:8px;right:62px;width:auto;max-width:none;margin:0;justify-content:flex-start;gap:5px;padding:5px 7px}body.mob-ui .flbar.ctrbar button{min-height:34px;padding:0 8px;font-size:14px}body.mob-ui .flbar.ctrbar .flst{text-align:left;font-size:12.5px}.ctrset{display:flex;flex-direction:column;gap:10px}.ctrset label{display:flex;flex-direction:column;gap:4px;font-weight:600}.ctrset p{margin:0;color:var(--muted);font-size:14px}.ctrset label.ctrck{flex-direction:row;align-items:center}.ctrset label.ctrck input{width:20px;height:20px;vertical-align:middle;margin-right:6px}
 body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--accent)}
-.twoinfo{margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(217,119,6,.12);font-size:13px}.twoinfo.wait{background:rgba(217,119,6,.25)}
+.twoinfo{margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(217,119,6,.12);font-size:13px}body.mob-ui #tiltBar{left:58px!important;right:auto!important;width:fit-content!important;max-width:calc(100% - 176px)!important;top:62px!important}body.mob-ui:not(.pc-wide) #tiltBar{z-index:6}@media (max-width:700px){body.mob-ui #tiltBar{top:106px!important}}@media (max-width:700px){.ctbar:has([data-ct="ldr"].on) .ctgrid{display:none}}body.pnEd #pvmSide,body.pnEd #pvPad{display:none!important}.twoinfo button{min-height:32px;margin-left:4px;padding:2px 10px}.cftool{display:flex;gap:8px;margin-bottom:8px}.cftool input{flex:1;min-width:0}.cftool input,.cftool select{min-height:44px;font-size:16px}.jl .cfr{flex-direction:row;align-items:center;gap:6px;padding:4px 10px}.cfr input{width:22px;height:22px;flex:none}.cfo{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:none;border:0;padding:8px 4px;min-height:48px}.cfo .jlt{overflow-wrap:anywhere}.cftbl{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:8px}.cftbl table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.cftbl th{position:sticky;top:0;background:var(--panel)}.cftbl th,.cftbl td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line)}.cftbl th:first-child,.cftbl td:first-child{text-align:left}.twoinfo.wait{background:rgba(217,119,6,.25)}
 .ph-and{display:none}html.android .ph-and{display:block}html.android .ph-rw,html.android .ph-win{display:none!important}
 @media (max-width:760px){body>main{grid-template-columns:1fr;grid-template-rows:58vh auto}aside{border-left:0;border-top:1px solid var(--line)}.tbl{max-height:40vh}}
 /* hộp sửa chữ trên màn xem trước PDF (chạm vào tên sàn, ô toạ độ, chữ kích thước, số độ lệch) */
@@ -847,7 +847,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.69.0</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.70.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -975,6 +975,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
         <button class="mobx" id="barHide" type="button" title="Ẩn thanh bắn điểm cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn thanh bắn điểm"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       </div>
       <button class="primary" id="btnMeas" title="Gửi lệnh GSI online: máy đo và trả điểm về app (phím F9)">Đo &amp; Ghi · F9</button>
+      <button id="btnTry" title="Đo 1 lần nhưng chưa lưu – xem kết quả rồi chọn Lưu hoặc Bỏ qua">Đo thử</button>
     </div>
     <details>
       <summary>Cài đặt toạ độ</summary>
@@ -1287,6 +1288,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
 <script src="qr.js"></script>
 <script src="license.js"></script>
 <script src="update.js"></script>
+<script src="twoshot.js"></script>
 <script src="mobui.js"></script>
 <script src="view3d.js"></script>
 <script src="ctr.js"></script>
@@ -1299,6 +1301,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
 <script src="sign.js"></script>
 <script src="pipe2.js"></script>
 <script src="cotv.js"></script>
+<script src="coltilt.js"></script>
 <script src="rxfile.js"></script>
 <script src="doff.js"></script>
 <script src="tolbar.js"></script>
@@ -1307,7 +1310,9 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
 <script src="areamap.js"></script>
 <script src="objedit.js"></script>
 <script src="handfont.js"></script>
+<script src="penfont.js"></script>
 <script src="pdfnote.js"></script>
+<script src="pdfql.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -1431,10 +1436,13 @@ function handleLine(line){
   // chế độ Nội suy tâm ống: điểm vào mặt cắt đang đo của ống, không vào danh sách điểm khung
   if(typeof PIPE !== "undefined" && PIPE.on){ measPending = 0; pipeAdd(p); return; }
   if(typeof TWO !== "undefined" && TWO.on && !CAL.capturing){
-    if(!TWO.first){ TWO.first = p; measPending = 0; log(`  Bắn 2 lần: đã có lần 1 (lấy X) – bắn lần 2 để lấy Y`); measSt("Lần 1 xong (lấy X) – bắn lần 2 để lấy Y", "ok", 5000); beep("rec"); twoUi(); return; }
-    p = twoMerge(TWO.first, p); TWO.first = null; twoUi(); try{ measSt("Lần 2 xong – đã ghép X (lần 1) + Y (lần 2)","ok",3000); }catch(e){}
+    p = twoShot(p, r0); if(!p) return;                // 1.70.0: twoshot.js
   }
-  if(typeof tryTake === "function"){ if(r0 && r0["21"] != null && r0["31"] != null) p.pol = {hz:r0["21"], v:r0["22"] ?? Math.PI/2, sd:r0["31"], ht:r0["87"] ?? 0}; if(tryTake(p)) return; }   // 1.69.0: đo không lưu / bố trí điểm
+  ptFlow(p, r0);
+}
+// phần sau khi đã có 1 điểm trọn vẹn (bắn thường, hoặc đã ghép 2 lần)
+function ptFlow(p, r0){
+  if(typeof tryTake === "function"){ if(!p.two && r0 && r0["21"] != null && r0["31"] != null) p.pol = {hz:r0["21"], v:r0["22"] ?? Math.PI/2, sd:r0["31"], ht:r0["87"] ?? 0}; if(tryTake(p)) return; }   // 1.69.0: đo không lưu / bố trí điểm
   if(measPending && Date.now()-measPending < 30000){
     measPending = 0;
     if($("autoNum").checked){
@@ -1448,11 +1456,12 @@ function handleLine(line){
   } else {
     setNextId(incId(p.id));   // điểm từ ALL/Export: theo số của máy
   }
-  if(r0 && r0["21"] != null && r0["31"] != null) p.pol = {hz:r0["21"], v:r0["22"] ?? Math.PI/2, sd:r0["31"], ht:r0["87"] ?? 0};
-  p.mem = memSnapshot();
-  if(typeof plTagPt === "function") plTagPt(p);
+  if(!p.two && r0 && r0["21"] != null && r0["31"] != null) p.pol = {hz:r0["21"], v:r0["22"] ?? Math.PI/2, sd:r0["31"], ht:r0["87"] ?? 0};
+  p.mem = p.two && p.two.md !== "xy" ? twoMemOf(p.two.k) : memSnapshot();
+  if(typeof tryDrop === "function") tryDrop();
+  if(!(typeof tiltTag === "function" && tiltTag(p)) && typeof plTagPt === "function") plTagPt(p);
   // dịch điểm bắn theo X / Y / Z (mm, hệ bản vẽ) – Cấu kiện › Dịch điểm bắn; không áp cho điểm mốc K
-  if(!CAL.capturing && (+DEVSET.shx || +DEVSET.shy || +DEVSET.shz)){ p.sh = {x: (+DEVSET.shx || 0)/1000, y: (+DEVSET.shy || 0)/1000}; if(p.H != null && +DEVSET.shz){ p.H += (+DEVSET.shz)/1000; p.sh.z = (+DEVSET.shz)/1000; } }
+  if(!CAL.capturing && !p.tl && (+DEVSET.shx || +DEVSET.shy || +DEVSET.shz)){ p.sh = {x: (+DEVSET.shx || 0)/1000, y: (+DEVSET.shy || 0)/1000}; if(p.H != null && +DEVSET.shz){ p.H += (+DEVSET.shz)/1000; p.sh.z = (+DEVSET.shz)/1000; } }
   ptCommit(p);
 }
 // ghi 1 điểm vào danh sách chính thức + tính, báo, vẽ (dùng chung cho bắn thường và Lưu sau khi "Đo không lưu")
@@ -1463,6 +1472,7 @@ function ptCommit(p){
   phonePushShot(p);
   { const dv = deviation(p); if(dv){ beep(dv.warn ? "warn" : dv.ok ? "ok" : "bad"); if(dv.warn) log("⚠ " + p.id + ": " + dv.warn); if(typeof shotAlert === "function" && typeof isPhoneUI === "function" && isPhoneUI()) shotAlert(dv); } else beep("rec"); }
   if(pts.length===1) fit(); else ensureVisible(p);
+  if(p.tl) tiltCommit(p);
   renderTable(); draw(); showLast(p);
 }
 
@@ -1666,6 +1676,7 @@ function renderTable(){
   if(window.phonePushState) phonePushState();
 }
 function showLast(p){
+  if(p.tl){ $("lastBody").innerHTML = lastNav(p) + tiltCard(p); if(!mobLastOff()) $("last").hidden = false; return; }
   const q = disp(p), dv = deviation(p), ax = CAL.T ? ["X","Y"] : ["E","N"], tol = +DEVSET.tol || 10;
   const v = x => (x>=0?"+":"−") + Math.abs(x*1000).toFixed(0);
   let html = `<div class="lh"><span class="pid">${esc(p.id)}</span><span class="where">${dv ? "so với " + esc(dv.type) : DWG.loaded ? "ngoài vùng trục" : "chưa có bản vẽ"}</span>`
@@ -1684,9 +1695,7 @@ function showLast(p){
     : `<div class="coords"><span>E ${p.E.toFixed(3)}</span><span>N ${p.N.toFixed(3)}</span><span>H ${p.H==null?"—":p.H.toFixed(3)}</span></div>`;
   if(dv){ let open = true; try{ open = localStorage.getItem("ts16_gauge") !== "0"; }catch(e){}
     if(typeof featOn !== "function" || featOn("gauge")) html += `<details class="more" id="gaugeBox"${open?" open":""}><summary>Sơ đồ hướng lệch</summary>${devGauge(dv, p)}</details>`; }
-  if(p.two){ const fx = q=>{ const d = disp(q); return `${d.x.toFixed(3)}, ${d.y.toFixed(3)}`; };
-    html += `<div class="twoinfo"><b>Bắn 2 lần:</b> X lấy lần 1 (${fx(p.two.x)}) · Y lấy lần 2 (${fx(p.two.y)}) · cao độ ${p.two.z === "x" ? "lần 1" : p.two.z === "y" ? "lần 2" : "trung bình"}</div>`; }
-  else if(typeof TWO !== "undefined" && TWO.first) html += `<div class="twoinfo wait"><b>Bắn 2 lần:</b> đã có lần 1 (lấy X, điểm ${esc(TWO.first.id)}) – bắn lần 2 để lấy Y</div>`;
+  html += twoInfo(p);
   if(typeof lastNav === "function") html = lastNav(p) + html;
   $("lastBody").innerHTML = html; if(!mobLastOff()) $("last").hidden = false;
   const gb = $("gaugeBox"); if(gb) gb.addEventListener("toggle", ()=>{ try{ localStorage.setItem("ts16_gauge", gb.open?"1":"0"); }catch(e){} });
@@ -1861,6 +1870,7 @@ function measure(){
   if(!bridge){ log("Chỉ có trong bản .exe."); measSt("Chưa kết nối máy", "bad", 2500); return; }
   if(state!=="on"){ log("Chưa kết nối máy."); measSt(state === "retry" ? "Đang kết nối máy… chờ chút rồi bấm Đo lại" : "Chưa kết nối máy – bấm Kết nối máy", "bad", 3500); return; }
   const cmd = $("measCmd").value;
+  if(typeof TRY !== "undefined") TRY.once = false;        // tryMeasure() bật lại ngay sau khi gửi lệnh
   const t0 = measPending = Date.now();
   measSt("Đang gửi lệnh đo…");
   if(cmd === "GEOCOM"){ gcMeasure(t0); return; }
@@ -1932,7 +1942,7 @@ $("nextId").addEventListener("change", ()=>{ setNextId($("nextId").value.trim()|
   try{ const v=localStorage.getItem("ts16_"+id); if(v!==null) $(id).checked = v==="1"; }catch(e){}
   $(id).addEventListener("change",()=>{ try{ localStorage.setItem("ts16_"+id,$(id).checked?"1":"0"); }catch(e){} });
 });
-$("btnMeas").onclick = measure;
+$("btnMeas").onclick = measure; $("btnTry").onclick = ()=>tryMeasure();
 $("btnStation").onclick = ()=>{ if(!bridge || state!=="on"){ log("Chưa kết nối máy."); return; } if($("measCmd").value === "GEOCOM"){ log("» GeoCOM: lấy toạ độ trạm"); gcStation(); return; } const c = "GET/I/WI84/WI85/WI86"; log("» " + c + " (lấy toạ độ trạm)"); bridge.write(c + "\r\n"); };
 document.addEventListener("keydown", e=>{ if(e.key==="F9"){ e.preventDefault(); measure(); }});
 try{ const v=localStorage.getItem("ts16_measCmd"); if(v) $("measCmd").value=v; }catch(e){}
@@ -2398,7 +2408,7 @@ function jobReset(){
       else { localStorage.setItem("ts16_jobBackup", JSON.stringify(jobSnapshot())); where = "bộ nhớ trình duyệt"; } }catch(e){}
     // tắt các chế độ đang chạy
     try{ if(typeof PP !== "undefined" && PP.on) ppStop(); }catch(e){}
-    try{ if(typeof COLV !== "undefined" && COLV.on) colStop(); }catch(e){}
+    try{ if(typeof COLV !== "undefined" && COLV.on) colStop(); if(TLT.on) tiltStop(); TLT.ref = null; tiltSave(); }catch(e){}
     try{ const b = $("dfBar"); if(b) b.hidden = true; }catch(e){}
     try{ if(typeof ctClose === "function") ctClose(); }catch(e){}
     try{ if(typeof V3 !== "undefined" && V3.on) v3Toggle(false); }catch(e){}

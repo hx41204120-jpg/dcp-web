@@ -90,7 +90,7 @@ function repContentBox(rows){
   return {x0, x1, y0, y1};
 }
 function planSVG(rows, Wmm, Hmm){
-  rows = rows.filter(r=>!(r.dv && r.dv.ppMerged) && !r.p.col)          // điểm độ thẳng cột: thay bằng ô tóm tắt (colPlanSVG)          // điểm hông đã ghép vào điểm đỉnh cùng mặt cắt → vòng ΔZ đặt tại gốc mũi tên của điểm đỉnh
+  rows = rows.filter(r=>!(r.dv && r.dv.ppMerged) && !r.p.col && !(r.p.tl && (DWG.loaded || pts.some(p=>!p.tl))))          // điểm độ thẳng cột: thay bằng ô tóm tắt (colPlanSVG)          // điểm hông đã ghép vào điểm đỉnh cùng mặt cắt → vòng ΔZ đặt tại gốc mũi tên của điểm đỉnh
     .map(r=>r.dv && r.dv.ppZdh != null ? Object.assign({}, r, {dv: Object.assign({}, r.dv, {dh: r.dv.ppZdh, oz: r.dv.ppZoz, ok: r.dv.ok && !r.dv.ppZoz})}) : r);
   let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;
   let ex = dwgExtents();
@@ -415,7 +415,8 @@ function buildReportHTML1(){
   for(let i = 0; i < NR || !PG.length; ){ let e = Math.min(NR, i + (PG.length ? perPage : firstN));
     while(e < NR && e - 1 > i && rowArr[e-1].startsWith('<tr class="grp"')) e--;
     PG.push([i, e]); if(e >= NR) break; i = e; }
-  const NOPL = !rows.length && !DWG.loaded;   // 1.64.3: job chỉ có ống / ảnh (không điểm, không bản vẽ) → bỏ trang mặt bằng trống + bảng trống
+  const NOPL = !DWG.loaded && !rows.some(r=>!r.p.tl);      // 1.70.0: job chỉ đo nghiêng cột cũng bỏ trang mặt bằng trống
+    // 1.64.3: job chỉ có ống / ảnh (không điểm, không bản vẽ) → bỏ trang mặt bằng trống + bảng trống
   if(!TAB || NOPL) PG.length = 0;                     // tắt trang bảng kết quả: chỉ còn mặt bằng (+ các trang ống / cột / ảnh nếu có)
   const tPages = PG.length, pgStart = i=>PG[i][0], pgEnd = i=>PG[i][1];
   const lastN = tPages ? NR - pgStart(tPages-1) : 0, strOwn = !!strT && tPages && lastN > (tPages === 1 ? 8 : 16);

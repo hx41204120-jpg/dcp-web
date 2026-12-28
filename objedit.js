@@ -27,12 +27,13 @@ function odSave(o){ if(o.k === "ch") devSave(); else if(o.k === "me") meSave(); 
 function odEdit(o){
   if(o.k === "me"){ meShow(o.i, false); return; }
   if(o.k === "ch"){ mpick({menu: true, title: odName(o), items: [{val: "r", label: "Về vị trí tự động"}], onPick: ()=>{ if(DEVSET.chOff) delete DEVSET.chOff[o.key]; odSave(o); }}); return; }
-  const d = CLN.drw[o.i]; if(!d) return; const nt = d.t === "txt" || d.t === "ldr", del = ()=>{ $("ctrDlg").hidden = true; CLN.drw.splice(o.i, 1); OED.sel = null; clSave(); draw(); toast("Đã xoá – bấm ↶ để khôi phục", 1800); };
+  const d = CLN.drw[o.i]; if(!d) return; if(d.t === "txt" || d.t === "ldr"){ qlEdit(d, false, o.i); return; } const nt = d.t === "txt" || d.t === "ldr", del = ()=>{ $("ctrDlg").hidden = true; CLN.drw.splice(o.i, 1); OED.sel = null; clSave(); draw(); toast("Đã xoá – bấm ↶ để khôi phục", 1800); };
   ctrDlg(nt ? (d.t === "ldr" ? "QLeader" : "Ghi chú") : "Nét vẽ", `<div class="plset">${nt ? `<label>Nội dung<input id="oeS" type="text" value="${esc(d.s || "")}"></label><label>Cỡ chữ (mm trên giấy)<input id="oeH" type="number" min="1" max="12" step="0.2" value="${d.h || 2.6}"></label>` : ""}<div class="plbt">${d.t === "ldr" ? `<button type="button" id="oeK">${d.p.length > 2 ? "Bỏ khuỷu" : "Thêm khuỷu"}</button>` : ""}<button type="button" id="oeD" class="bad">Xoá</button></div></div>`,
     ()=>{ if(nt){ const s = $("oeS").value.trim(); if(!s){ toast("Nội dung trống – chưa đổi"); return; } d.s = s; d.h = Math.max(1, Math.min(12, +$("oeH").value || 2.6)); clSave(); draw(); } }, "Lưu");
   $("oeD").onclick = del; if($("oeK")) $("oeK").onclick = ()=>{ $("ctrDlg").hidden = true; if(d.p.length > 2) d.p = [d.p[0], d.p[d.p.length - 1]]; else { const a = d.p[0], b = d.p[1]; d.p = [a, {x: a.x + (b.x - a.x)*0.6, y: b.y}, b]; } clSave(); draw(); };
 }
 function objDraw(){
+  qlDraw();
   if(!LAB.on) return; ctx.save(); ctx.setLineDash([]); const dot = (q, on)=>{ ctx.beginPath(); ctx.rect(q[0] - 5, q[1] - 5, 10, 10); ctx.fillStyle = on ? "#f07d1a" : "#fff"; ctx.strokeStyle = "#1f6fd1"; ctx.lineWidth = 2; ctx.fill(); ctx.stroke(); };
   const o = OED.sel; if(o && o.k === "drw" && CLN.drw[o.i]) CLN.drw[o.i].p.forEach((q, j)=>dot(toPx(q.x, q.y), j === o.h));
   if(o && o.k === "me" && MEAS.list[o.i] && MEAS.list[o.i]._hit) dot(MEAS.list[o.i]._hit.mid, true);
@@ -55,3 +56,23 @@ function objInit(){
   cv.addEventListener("pointerup", e=>end(e, false), true); cv.addEventListener("pointercancel", e=>end(e, true), true);
 }
 window.addEventListener("load", objInit);
+
+/* ---------- 1.70.0: QLeader trên màn đo – chạm điểm mũi tên, kéo ra, thả, gõ chữ tại chỗ (chạm từng điểm như cũ vẫn được) ---------- */
+const QLD = {d: null, box: null};
+function qlEdit(d, fresh, i){                       // ô gõ ngay cạnh chữ
+  qlDone(); const q = toPx(d.p[d.p.length - 1].x, d.p[d.p.length - 1].y), r = cv.getBoundingClientRect(), left = d.t === "ldr" && q[0] < toPx(d.p[0].x, d.p[0].y)[0], B = document.createElement("div"); B.className = "qlbox";
+  B.innerHTML = `<input type="text" maxlength="120" placeholder="Gõ chữ" autocomplete="off"><div><button type="button" data-a="-">A−</button><button type="button" data-a="+">A+</button>${!fresh && d.t === "ldr" ? `<button type="button" data-a="k">${d.p.length > 2 ? "Bỏ gãy" : "Gãy"}</button>` : ""}<button type="button" data-a="d" class="bad">✕</button><button type="button" data-a="ok" class="primary">Xong</button></div>`; document.body.appendChild(B); const I = B.querySelector("input"); I.value = d.s || ""; let h = d.h || CT.lastH || 2.6; const w = B.offsetWidth;
+  B.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + q[0] - (left ? w : 0))) + "px"; B.style.top = Math.max(6, Math.min(innerHeight - 110, r.top + q[1] - 26)) + "px"; const fz = ()=>{ I.style.fontSize = Math.max(16, 5*h) + "px"; }; fz();
+  QLD.box = {B, save(){ const s = I.value.trim(); if(s){ CT.lastH = d.h = h; d.s = s; CLN.drw = CLN.drw || []; if(fresh) CLN.drw.push(d); clSave(); } else if(!fresh) toast("Chữ trống – giữ chữ cũ", 1500); }};
+  I.onkeydown = e=>{ e.stopPropagation(); if(e.key === "Enter") qlDone(); else if(e.key === "Escape") qlDone(true); }; B.onclick = e=>{ const a = e.target.dataset.a; if(a === "-" || a === "+"){ h = +Math.max(1, Math.min(12, h + (a === "+" ? 0.4 : -0.4))).toFixed(1); fz(); I.focus(); } else if(a === "ok") qlDone(); else if(a === "k"){ if(d.p.length > 2) d.p = [d.p[0], d.p[d.p.length - 1]]; else d.p = qlGeo(d.p[0], ...toPx(d.p[1].x, d.p[1].y)); clSave(); qlDone(); } else if(a === "d"){ if(!fresh){ CLN.drw.splice(i, 1); OED.sel = null; clSave(); toast("Đã xoá – bấm ↶ để khôi phục", 1800); } qlDone(true); } };
+  setTimeout(()=>I.focus(), 30); }
+function qlDone(cancel){ const b = QLD.box; if(!b) return; QLD.box = null; b.B.remove(); QLD.d = null; if(!cancel) b.save(); draw(); if(CT.tool === "ldr" || CT.tool === "txt") ctArm(); }
+document.addEventListener("pointerdown", e=>{ if(QLD.box && !QLD.box.B.contains(e.target)){ e.stopPropagation(); e.preventDefault(); qlDone(); } }, true);
+function qlGeo(a, x, y){ const e = toPx(a.x, a.y), sg = x < e[0] ? -1 : 1, W = q=>{ const w = toWorld(q[0], q[1]); return {x: w[0], y: w[1]}; }; return [{x: a.x, y: a.y}, W([x - sg*14, y]), W([x, y])]; }
+function qlDraw(){ const D = QLD.d; if(!D || !D.P) return; const P = D.P.map(q=>toPx(q.x, q.y)), a = P[0], an = Math.atan2(P[1][1] - a[1], P[1][0] - a[0]); ctx.save(); ctx.strokeStyle = ctx.fillStyle = drCol(); ctx.lineWidth = 1.8; ctx.setLineDash([]); ctx.beginPath(); P.forEach((q, j)=>j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke(); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(a[0] + 11*Math.cos(an - 0.3), a[1] + 11*Math.sin(an - 0.3)); ctx.lineTo(a[0] + 11*Math.cos(an + 0.3), a[1] + 11*Math.sin(an + 0.3)); ctx.fill(); ctx.restore(); }
+window.addEventListener("load", ()=>{
+  const at = e=>{ const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener("pointerdown", e=>{ if(QLD.d){ QLD.d = null; draw(); return; } if(CT.tool !== "ldr" || !pickCb || (CT.pts || []).length || !e.isPrimary || e.button > 0) return; const [x, y] = at(e), h = snapAt(x, y, e.pointerType !== "mouse"), w = toWorld(x, y); QLD.d = {id: e.pointerId, x, y, a: h && h.snap ? {x: h.x, y: h.y} : {x: w[0], y: w[1]}, P: null}; }, true);
+  cv.addEventListener("pointermove", e=>{ const D = QLD.d; if(!D || QLD.box || e.pointerId !== D.id) return; const [x, y] = at(e); if(!D.P && Math.hypot(x - D.x, y - D.y) < 14) return; if(!D.P){ touchPick = false; LOUPE.on = false; loupeDraw(); drag = null; downAt = null; pickHover = null; } e.stopImmediatePropagation(); D.P = qlGeo(D.a, x, y); draw(); }, true);
+  cv.addEventListener("pointerup", e=>{ const D = QLD.d; if(!D || QLD.box || e.pointerId !== D.id) return; if(!D.P){ QLD.d = null; return; } e.stopImmediatePropagation(); TP.delete(e.pointerId); endPick(); qlEdit({t: "ldr", p: D.P, s: ""}, true); }, true);
+  cv.addEventListener("pointercancel", ()=>{ if(!QLD.box){ QLD.d = null; } }, true); });

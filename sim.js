@@ -59,12 +59,18 @@ function simShot(design, dev, opts={}){
   const before = pts.length;
   // Bắn 2 lần (offset): lần 1 gương lệch theo Y (X đúng), lần 2 lệch theo X (Y đúng) → app ghép lại thành 1 điểm
   if(typeof TWO !== "undefined" && TWO.on && !CAL.capturing && !opts.exact){
+    // 1.70.0: Auto / tâm cột – 2 lần theo thứ tự ngẫu nhiên
+    if(TWO.md !== "xy"){ const k = twoK(), sg = ()=>Math.random() < 0.5 ? -1 : 1, nx = tx + (nz ? rnd(-nz, nz) : 0), ny = ty + (nz ? rnd(-nz, nz) : 0), hx = k ? (k.bw/2 + k.off)/1000 : 0.15, hy = k ? (k.bh/2 + k.off)/1000 : 0.15, h1 = H + rnd(-0.002, 0.002);
+      const P = k ? [[nx + sg()*hx, ny + rnd(-0.25, 0.25)*k.bh/1000], [nx + rnd(-0.25, 0.25)*k.bw/1000, ny + sg()*hy]] : [[nx, ny + sg()*hy], [nx + sg()*hx, ny]]; if(Math.random() < 0.5) P.reverse();
+      P.forEach((q, i)=>{ const I = simToInst(q[0], q[1]); handleLine(`*110001+${id.padStart(16,"0")} ${w16("81",I.E)} ${w16("82",I.N)} ${w16("83",i ? 2*H - h1 : h1)}`); });
+    } else {
     const off = 0.08 + Math.random()*0.1, sgn = ()=>Math.random() < 0.5 ? -1 : 1;
     const I1 = simToInst(mx, my + sgn()*off), I2 = simToInst(mx + sgn()*off, my), H1 = H + rnd(-0.002, 0.002), H2 = 2*H - H1;
     handleLine(`*110001+${id.padStart(16,"0")} ${w16("81",I1.E)} ${w16("82",I1.N)} ${w16("83",H1)}`);
     line = `*110001+${id.padStart(16,"0")} ${w16("81",I2.E)} ${w16("82",I2.N)} ${w16("83",H2)}`;
+    }
   }
-  handleLine(line);
+  if(!(typeof TWO !== "undefined" && TWO.on && TWO.md !== "xy" && !CAL.capturing && !opts.exact)) handleLine(line);
   if(pts.length === before) return null;
   const p = pts[pts.length-1]; p.sim = true; save();
   const r = simEval({p, id:p.id, set:dev, design, shiftMm, mem:m, exact:!!opts.exact});

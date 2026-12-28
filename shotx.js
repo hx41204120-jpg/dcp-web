@@ -1,6 +1,6 @@
 "use strict";
 /* =====================================================================
-   1.69.0: CỘT OFFSET + KHÔNG XÉT ĐỘ LỆCH (mục 14, 22) · ĐO KHÔNG LƯU (mục 10) · BỐ TRÍ ĐIỂM (mục 9)
+   1.69.0: CỘT OFFSET + KHÔNG XÉT ĐỘ LỆCH (mục 14, 22) · ĐO THỬ, KHÔNG LƯU (mục 10) · BỐ TRÍ ĐIỂM (mục 9)
            · ĐIỂM MỚI NHẤT: la bàn hướng Bắc, xem điểm trước (mục 4)
    Số đo gốc (E, N, H của máy) không bao giờ bị sửa ở đây.
    ===================================================================== */
@@ -56,26 +56,28 @@ function ofsDlg(i, then){
 // ô trong cột Offset của bảng điểm
 function ofsCell(p){ const t = ofsTxt(p), k = skipOn(p); return `<button type="button" class="ofc${t || k ? " on" : ""}" data-of="${pts.indexOf(p)}" title="Offset / không xét">${t || (k ? "" : "＋")}${k ? `<small>bỏ ${skipTxt(p)}</small>` : ""}</button>`; }
 
-/* ---------- Đo không lưu ---------- */
-const TRY = {on: false, p: null, list: []};
-function tryToggle(on){ TRY.on = on == null ? !TRY.on : !!on; tryBar(); toast(TRY.on ? "Đo không lưu: BẬT – bắn xong mới chọn Lưu hoặc Bỏ qua" : "Đo không lưu: TẮT – điểm bắn được lưu như thường", 2800); draw(); }
+/* ---------- Đo thử (đo không lưu) – 1.70.0: 1 nút trên màn đo, mỗi lần bấm đo 1 lần ---------- */
+const TRY = {once: false, p: null, list: []};
+function tryMeasure(){ if($("btnMeas") && $("btnMeas").disabled) return; measPending = 0; measure(); TRY.once = !!measPending; }
+const tryIs = ()=>TRY.once && !!measPending && Date.now() - measPending < 60000;
+function tryDrop(){ if(TRY.p){ TRY.p._skip = true; TRY.p = null; tryBar(); } }          // đo tiếp mà chưa chọn → điểm thử cũ tự bỏ qua
 // trả true = đã giữ lại, không ghi vào danh sách chính thức
 function tryTake(p){
-  const st = STK.on; if((!TRY.on && !st) || CAL.capturing) return false; if(typeof calArmed === "function" && !CAL.T && calArmed()) return false;
-  measPending = 0; p.mem = st ? null : memSnapshot();
+  const st = STK.on, tr = tryIs(); TRY.once = false; if((!tr && !st) || CAL.capturing) return false; if(typeof calArmed === "function" && !CAL.T && calArmed()) return false;
+  measPending = 0; p.mem = st ? null : p.two && p.two.md !== "xy" ? twoMemOf(p.two.k) : memSnapshot();
   if(!st && (+DEVSET.shx || +DEVSET.shy || +DEVSET.shz)){ p.sh = {x: (+DEVSET.shx || 0)/1000, y: (+DEVSET.shy || 0)/1000}; if(p.H != null && +DEVSET.shz){ p.H += (+DEVSET.shz)/1000; p.sh.z = (+DEVSET.shz)/1000; } }
   if(st){ stkShot(p); return true; }
-  p.id = ($("nextId").value.trim() || "1"); p._try = true; TRY.p = p; TRY.list.push(p); if(TRY.list.length > 50) TRY.list.shift();
+  tryDrop(); if(typeof tiltTag === "function" && tiltTag(p)) p.mem = null; p.id = ($("nextId").value.trim() || "1"); p._try = true; TRY.p = p; TRY.list.push(p); if(TRY.list.length > 50) TRY.list.shift();
   measSt("Đã đo – CHƯA LƯU", "ok", 2500); { const dv = deviation(p); beep(dv ? (dv.ok ? "ok" : "bad") : "rec"); }
   ensureVisible(p); draw(); showLast(p); tryBar(); return true;
 }
-function trySave(){ const p = TRY.p; if(!p) return; TRY.list = TRY.list.filter(q=>q !== p); TRY.p = null; delete p._try; delete p._skip; p.id = ($("nextId").value.trim() || p.id); ptCommit(p); setNextId(incId(p.id)); if($("pushId").checked) pushIdToInstrument($("nextId").value); toast("Đã lưu điểm " + p.id, 1800); tryBar(); }
+function trySave(){ const p = TRY.p; if(!p) return; TRY.list = TRY.list.filter(q=>q !== p); TRY.p = null; delete p._try; delete p._skip; if(p.tl){ TLT.on ? tiltTag(p) : 0; } p.id = ($("nextId").value.trim() || p.id); ptCommit(p); setNextId(incId(p.id)); if($("pushId").checked) pushIdToInstrument($("nextId").value); toast("Đã lưu điểm " + p.id, 1800); tryBar(); }
 function trySkip(){ const p = TRY.p; if(!p) return; p._skip = true; TRY.p = null; toast("Đã bỏ qua – kết quả vẫn xem được trong phiên này", 2000); draw(); showLast(p); tryBar(); }
 function tryBar(){
   let B = $("tryBar"); if(!B){ B = document.createElement("div"); B.id = "tryBar"; B.className = "flbar ctrbar trybar"; document.body.appendChild(B); }
-  B.hidden = !TRY.on && !TRY.p; if(B.hidden) return;
-  B.innerHTML = `<b>Đo không lưu</b><span>${TRY.p ? `điểm vừa đo chưa lưu` : TRY.list.length ? TRY.list.length + " lần đo trong phiên" : "chờ bắn"}</span>${TRY.p ? `<button type="button" data-a="s" class="pri">Lưu</button><button type="button" data-a="k">Bỏ qua</button>` : ""}<button type="button" data-a="x">Tắt</button>`;
-  B.onclick = e=>{ const a = (e.target.closest("[data-a]") || {dataset: {}}).dataset.a; if(a === "s") trySave(); else if(a === "k") trySkip(); else if(a === "x"){ if(TRY.p) trySkip(); tryToggle(false); } };
+  B.hidden = !TRY.p || !($("last").hidden || mobLastOff()); if(B.hidden) return;           // bảng Điểm mới nhất đã có Lưu / Bỏ qua → chỉ hiện thanh này khi bảng đó đang ẩn
+  B.innerHTML = `<b>Đo thử</b><span>chưa lưu</span><button type="button" data-a="s" class="pri">Lưu</button><button type="button" data-a="k">Bỏ qua</button>`;
+  B.onclick = e=>{ const a = (e.target.closest("[data-a]") || {dataset: {}}).dataset.a; if(a === "s") trySave(); else if(a === "k") trySkip(); };
 }
 
 /* ---------- Điểm mới nhất: xem điểm trước + la bàn ---------- */
@@ -159,7 +161,7 @@ function shotxDraw(){
 function ofsPos(p){ const q = disp(p), d = p.doff; return d ? {x: q.x + (+d.x || 0)/1000, y: q.y + (+d.y || 0)/1000} : q; }
 // dữ liệu riêng của job: xoá khi tạo job mới (j = null), nạp lại khi mở job
 function jobXReset(j){
-  TRY.p = null; TRY.list = []; TRY.on = false; tryBar(); stkStop(); LAST_P = null;
+  TRY.p = null; TRY.list = []; TRY.once = false; tryBar(); stkStop(); LAST_P = null;
   STK.list = (j && j.stk && j.stk.list) || []; if(j && j.stk && j.stk.tol) STK.tol = j.stk.tol; stkSave();
   AREA.list = (j && j.area && j.area.list) || []; AREA.cur = null; areaSave();
   GM.ctl = (j && j.map && j.map.ctl) || []; if(j && j.map){ GM.mode = j.map.mode || GM.mode; GM.cm = j.map.cm || GM.cm; GM.k0 = j.map.k0 || GM.k0; } GM.cen = null; gmSave();

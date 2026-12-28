@@ -19,7 +19,7 @@ function pvHTML(){
   const css = `<style id="pvcss">html{background:#6b7480}body{margin:0;padding:0}#pvs{margin:0 auto;position:relative;overflow:hidden}#pvz{position:absolute;left:0;top:0;transform-origin:0 0;padding:18px;width:max-content}
     .page{margin:0 auto 18px;box-shadow:0 4px 18px rgba(0,0,0,.35);background:#fff}
     svg{touch-action:none}
-    [data-dwg] path{pointer-events:stroke}.pvh{display:inline!important}[data-lab]{cursor:grab}[data-lab]:hover{filter:drop-shadow(0 0 0.5px #f07d1a) drop-shadow(0 0 0.5px #f07d1a)}
+    [data-dwg] path{pointer-events:stroke}.pvh{display:inline!important}.pnh.on,.pnf.on{display:inline!important}.pnbox{position:absolute;z-index:50;box-sizing:border-box}.pnbox textarea{display:block;width:100%;box-sizing:border-box;border:1.5px dashed #c2570c;background:#fff;padding:2px 6px;margin:0;line-height:1.35;resize:none;overflow:hidden;outline:0;border-radius:0}.pngrip{position:absolute;top:0;bottom:0;right:-14px;width:28px;cursor:ew-resize;touch-action:none}.pnbox.l .pngrip{right:auto;left:-14px}.pntb{position:absolute;top:100%;margin-top:8px;display:flex;gap:4px;background:#1f2937;border-radius:10px;padding:5px;white-space:nowrap}.pntb button{min-width:36px;height:40px;border:0;border-radius:7px;background:none;color:#fff;font:700 15px Arial;padding:0 6px;cursor:pointer}.pntb button i{display:block;width:22px;height:22px;border-radius:4px;margin:auto;border:1px solid #9ca3af;box-sizing:border-box}.pntb button.on i{border:2px solid #fff;outline:1px solid #fff}.pntb .x{color:#fca5a5}.pntb .ok{background:#c2570c}[data-lab]{cursor:grab}[data-lab]:hover{filter:drop-shadow(0 0 0.5px #f07d1a) drop-shadow(0 0 0.5px #f07d1a)}
     [data-lab].pvsel{filter:drop-shadow(0 0 0.6px #1f6fd1) drop-shadow(0 0 0.6px #1f6fd1) drop-shadow(0 0 0.6px #1f6fd1)}
     /* 1.58.0: số đã sửa tay không gạch chân (bỏ text-decoration:underline) */
     [data-tx]{cursor:text}td[data-tx]:hover,span[data-tx]:hover{outline:1px dashed #f07d1a;outline-offset:-1px}text[data-tx]:hover{fill-opacity:.7}
@@ -73,12 +73,13 @@ function pvTopTap(doc, labAt, x, y){
 }
 function pvTopApply(d){ (REP.labTop || []).forEach(k=>{ const g = d && d.querySelector(`[data-lab="${k}"]`); if(g && g.parentNode) g.parentNode.appendChild(g); }); }
 function pvSelect(key){
-  PV.sel = key || null;
+  key = pnBase(key); PV.sel = key || null;
   const d = $("pvFrame").contentDocument;
   if(d) d.querySelectorAll(".pvsel").forEach(e=>e.classList.remove("pvsel"));
   const g = d && key ? d.querySelector(`[data-lab="${key}"]`) : null;
   if(key && !g) PV.sel = null;
-  if(g) g.classList.add("pvsel");
+  if(d) pnMarkSel(d);
+  if(g && !g.closest("[data-note]")) g.classList.add("pvsel");
   if(g && PV.topMode) pvRaise(key, true);
   const box = $("pvSelBox"); box.classList.toggle("off", !PV.sel); if($("pvPad")) $("pvPad").hidden = !PV.sel; if(!PV.sel) return;
   if($("pvPadName")){ $("pvPadName").textContent = pvSelName(PV.sel); const ax = g.dataset.ax || "";
@@ -201,22 +202,24 @@ function pvBind(doc){
   const labAt = (x, y, R)=>{          // trúng nhãn, hoặc nhãn gần nhất trong 14 px (ngón tay: 26 px) – chữ nhỏ vẫn bắt được
     const el = doc.elementFromPoint(x, y), g0 = el && el.closest && el.closest("[data-lab]"); if(g0) return g0;
     let best = null, bd = R || 14;
-    doc.querySelectorAll("[data-lab]").forEach(g=>{ const r = g.getBoundingClientRect(); const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), dd = Math.hypot(dx, dy); if(dd < bd){ bd = dd; best = g; } });
+    doc.querySelectorAll("[data-lab]").forEach(g=>{ const r = g.getBoundingClientRect(); if(!r.width && !r.height) return; const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), dd = Math.hypot(dx, dy); if(dd < bd){ bd = dd; best = g; } });
     return best;
   };
   doc.addEventListener("pointerdown", e=>{
+    if(PNI.on){ if(!(e.target.closest && e.target.closest(".pnbox"))){ e.preventDefault(); pnCommit(); } return; }      // đang gõ ghi chú: chạm ra ngoài = xong
     P.set(e.pointerId, [e.clientX, e.clientY]);
-    if(P.size === 2){                                   // 2 ngón: huỷ kéo, chuyển sang phóng / cuộn
+    if(P.size === 2){ if(PNA.d) pnDrop(doc, true);                                  // 2 ngón: huỷ kéo, chuyển sang phóng / cuộn
       if(PV.drag){ PV.drag.g.removeAttribute("transform"); PV.drag.g.classList.remove("pvsel"); PV.drag = null; doc.body.classList.remove("pvdrag"); }
       const [a, b] = [...P.values()]; PV.pinch = {d: Math.hypot(a[0]-b[0], a[1]-b[1]), z: pvZoom(), c: [(a[0]+b[0])/2, (a[1]+b[1])/2]}; PV.pan = null; return;
     }
     if(P.size > 2) return;
+    if(PNA.k){ e.preventDefault(); try{ doc.body.setPointerCapture(e.pointerId); }catch(err){} pnDown(doc, e); return; }
     // Máy tính bảng (ngón tay / bút): chạm = chọn; chỉ kéo được đối tượng ĐÃ chọn; kéo chỗ khác = cuộn trang → không còn dời nhầm khi cuộn
     const touch = e.pointerType !== "mouse";
     // điện thoại, ✋ Chỉnh nhãn đang TẮT (PV.lock): chạm chỉ để cuộn / phóng, không chọn / kéo nhầm nhãn
     // ✎ Chỉnh chữ: chạm = mở hộp sửa chữ / số / ô form ngay; kéo = cuộn trang (không dời nhãn)
     if(PV.txMode){ try{ doc.body.setPointerCapture && doc.body.setPointerCapture(e.pointerId); }catch(err){} PV.pan = {p0: [e.clientX, e.clientY], s0: [win.scrollX, win.scrollY], moved: false, tx: true, th: touch ? 10 : 4}; doc.body.classList.add("pvpan"); e.preventDefault(); return; }
-    const g0 = PV.lock ? null : labAt(e.clientX, e.clientY, touch ? 26 : 14), g = touch && g0 && g0.dataset.lab !== PV.sel ? null : g0;
+    const g0 = PV.lock ? null : labAt(e.clientX, e.clientY, touch ? 26 : 14), g = touch && g0 && pnBase(g0.dataset.lab) !== PV.sel ? null : g0;
     try{ doc.body.setPointerCapture ? doc.body.setPointerCapture(e.pointerId) : null; }catch(err){}
     if(!g){ PV.pan = {p0: [e.clientX, e.clientY], s0: [win.scrollX, win.scrollY], moved: false, tap: touch ? g0 : null, th: touch ? 10 : 4}; doc.body.classList.add("pvpan"); e.preventDefault(); return; }
     const svg = g.ownerSVGElement; if(!svg) return;
@@ -224,12 +227,13 @@ function pvBind(doc){
     const vb = svg.viewBox.baseVal, rc = svg.getBoundingClientRect(), mmPx = vb.width / rc.width;
     const isC = g.dataset.lab.startsWith("c:"), ax = g.dataset.ax || "", rel = isC ? +g.dataset.rel || 0 : (g.dataset.rel || "0,0").split(",").map(Number);
     PV.drag = {g, sel0: PV.sel, mmPx, p0: [e.clientX, e.clientY], rel, isC, ax, u: (g.dataset.u || "0,0").split(",").map(Number), out: +g.dataset.out || 1, moved: false, d: [0, 0], raf: 0, th: touch ? 8 : 4};
-    g.classList.add("pvsel"); doc.body.classList.add("pvdrag");
+    if(!g.closest("[data-note]")) g.classList.add("pvsel"); doc.body.classList.add("pvdrag");
   }, {passive: false});
   doc.addEventListener("pointermove", e=>{
     if(!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]);
     if(PV.pinch && P.size === 2){ const [a, b] = [...P.values()], dd = Math.hypot(a[0]-b[0], a[1]-b[1]), c = [(a[0]+b[0])/2, (a[1]+b[1])/2];
       pvZoomAt(PV.pinch.z * dd / Math.max(1, PV.pinch.d), c[0], c[1]); win.scrollBy(PV.pinch.c[0] - c[0], PV.pinch.c[1] - c[1]); PV.pinch.c = c; return; }
+    if(PNA.d){ pnMoveTo(doc, e); return; }
     if(PV.pan){ if(Math.hypot(e.clientX - PV.pan.p0[0], e.clientY - PV.pan.p0[1]) > PV.pan.th) PV.pan.moved = true; if(!PV.pan.moved) return; win.scrollTo(PV.pan.s0[0] - (e.clientX - PV.pan.p0[0]), PV.pan.s0[1] - (e.clientY - PV.pan.p0[1])); return; }
     const D = PV.drag; if(!D) return;
     let dx = (e.clientX - D.p0[0])*D.mmPx, dy = (e.clientY - D.p0[1])*D.mmPx;
@@ -238,7 +242,7 @@ function pvBind(doc){
     D.moved = true; D.d = [dx, dy];
     if(D.raf) return;
     D.raf = win.requestAnimationFrame(()=>{ D.raf = 0;
-      let tx = D.d[0], ty = D.d[1];
+      let tx = D.d[0], ty = D.d[1]; if(/^g:[nabkw]\d/.test(D.g.dataset.lab)){ pnLiveDrag(doc, D.g.dataset.lab, tx, ty); return; }
       if(D.ax === "y"){ tx = 0; } else if(D.ax === "x"){ ty = 0; }                       // hàng kích thước: chỉ dời vuông góc với hàng
       else if(D.ax === "d"){ const t = D.d[0]*D.u[0] + D.d[1]*D.u[1]; tx = D.u[0]*t; ty = D.u[1]*t; }   // đường chéo: dọc theo mũi dẫn
       D.g.setAttribute("transform", `translate(${tx.toFixed(2)} ${ty.toFixed(2)})`); });
@@ -246,6 +250,7 @@ function pvBind(doc){
   const end = (e, cancel)=>{
     P.delete(e.pointerId);
     if(PV.pinch){ if(P.size < 2) PV.pinch = null; return; }
+    if(PNA.d){ pnDrop(doc, cancel); return; }
     if(PV.pan){ const pp = PV.pan; PV.pan = null; doc.body.classList.remove("pvpan");
       if(pp.moved || cancel) return;
       if(pp.tx){ const t = txAt(pp.p0[0], pp.p0[1], 22); if(t){ pvTxEdit(t.dataset.tx, t.textContent.trim()); return; }
@@ -257,13 +262,13 @@ function pvBind(doc){
       const t = txAt(pp.p0[0], pp.p0[1], e.pointerType === "mouse" ? 0 : 16); if(t){ pvTxEdit(t.dataset.tx, t.textContent.trim()); return; }      // ô bảng / ô form: sửa ngay
       pvSelect(null); return; }
     const D = PV.drag; if(!D) return; PV.drag = null; doc.body.classList.remove("pvdrag"); D.g.classList.remove("pvsel");
-    if(cancel){ D.g.removeAttribute("transform"); return; }
+    if(cancel){ D.g.removeAttribute("transform"); if(D.g.dataset.lab.startsWith("g:")) pvRender(true); return; }
     const key = D.g.dataset.lab;
-    if(!D.moved){ const was = D.sel0 === key; pvSelect(key);       // bấm lần 1 = chọn (kéo để dời); bấm lại nhãn đang chọn = hộp sửa chữ
+    if(!D.moved){ const was = D.sel0 === pnBase(key); pvSelect(key);       // bấm lần 1 = chọn (kéo để dời); bấm lại nhãn đang chọn = hộp sửa chữ
       if(!was){ toast("Đã chọn – kéo để dời; bấm lần nữa để sửa chữ", 1800); return; }
-      if(key.startsWith("g:")){ gEdit(key); return; }
+      if(key.startsWith("g:")){ gEdit(pnBase(key)); return; }
       const t = txAt(D.p0[0], D.p0[1]); if(t) pvTxEdit(t.dataset.tx, t.textContent.trim()); else if(!key.startsWith("c:")) pvTxEdit("lab:" + key, D.g.dataset.val || ""); return; }
-    pvSnap(); PV.sel = key;
+    if(D.raf){ win.cancelAnimationFrame(D.raf); D.raf = 0; } pvSnap(); PV.sel = pnBase(key);
     if(key.startsWith("g:")) gMove(key, D.d[0], D.d[1]);
     else if(D.isC){ const k = key.slice(2); REP.labC = REP.labC || {};
       { const dv = D.ax === "y" ? D.d[1]*D.out : D.ax === "x" ? D.d[0]*D.out : (D.d[0]*D.u[0] + D.d[1]*D.u[1]);
@@ -290,7 +295,7 @@ function pvOpen(){
   $("pv").hidden = false; document.body.classList.add("pvOn");
   PV.z = 0; PV.undo = []; PV.sel = null; $("pvSelBox").classList.add("off"); pvUndoUi(); pvMk(); requestAnimationFrame(()=>pvRender(false));
 }
-function pvClose(){ $("pv").hidden = true; document.body.classList.remove("pvOn"); PV.drag = null; $("pvFrame").srcdoc = ""; draw(); }
+function pvClose(){ pnCommit(); pnArm(null); $("pv").hidden = true; document.body.classList.remove("pvOn"); PV.drag = null; $("pvFrame").srcdoc = ""; draw(); }
 function pvMk(){ $("pvMk").textContent = uK("mk").toFixed(1); $("pvNk").textContent = uK("nk").toFixed(1); $("pvAl").textContent = uK("al").toFixed(1); }
 function pvInit(){
   if(!$("pv")) return;

@@ -13,7 +13,7 @@ async function jobListPanel(){
       <label class="chk"><input type="checkbox" id="jlAuto"> Hiện bản tự động</label><button id="jlOther">Mở file khác…</button></div>
     <div id="jlList" class="jllist"><p class="fpnote">Đang đọc danh sách job…</p></div>
     <h4 class="jlh">Bản sao lưu trên Google Drive</h4><div id="jlCloud" class="jllist"><p class="fpnote">Đang đọc Google Drive…</p></div>
-    <div class="gsiact"><button id="jlClNow">Sao lưu job hiện tại ngay</button><button onclick="cloudFiles()">Xoá file trên Drive…</button><button id="jlClSet">Cài đặt sao lưu Google Drive</button></div></div>`;
+    <div class="gsiact"><button id="jlClNow">Sao lưu job hiện tại ngay</button><button onclick="cloudFiles()">File trên Google Drive…</button><button id="jlClSet">Cài đặt sao lưu Google Drive</button></div></div>`;
   fpanOpen("Mở job", "jobOpen", [], {cls:"jl", top});
   const list = await bridge.jobList().catch(()=>[]);
   const fmtT = t=>{ const d = new Date(t); return isNaN(d) ? t : d.toLocaleString("vi-VN", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"}); };
