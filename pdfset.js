@@ -61,8 +61,9 @@ function pdsRender(){
     + `</section><section class="pdg"><h3>Bản vẽ trên giấy</h3>`
       + pdsRow("scale", "Tỉ lệ", pdsVal(pdsScaleTxt()))
       + pdsRow("ori", "Khổ trang", pdsVal(REP.orient === "v" ? "A3 đứng" : "A3 ngang"))
-      + pdsRow("mk", "Mũi tên", pdsStep("mk", repMK()), "nobtn")
-      + pdsRow("nk", "Cỡ chữ số", pdsStep("nk", repNK()), "nobtn")
+      + pdsRow("autok", "Auto cỡ mũi tên, số <small>theo khổ giấy và độ dày điểm</small>", pdsCb(autoOn()))
+      + pdsRow("mk", "Mũi tên", pdsStep("mk", uK("mk")), "nobtn")
+      + pdsRow("nk", "Cỡ chữ số", pdsStep("nk", uK("nk")), "nobtn")
       + pdsRow("pan", `Dời khung <small>${pdx || pdy ? `ngang ${pdx} · dọc ${pdy} mm` : "đang ở giữa trang"}</small>`, `<span class="pdpan"><i data-m="-5,0" aria-label="Trái">◀</i><i data-m="0,-5" aria-label="Lên">▲</i><i data-m="0,5" aria-label="Xuống">▼</i><i data-m="5,0" aria-label="Phải">▶</i><i data-m="c" class="c">Giữa</i></span>`, "nobtn")
     + `</section><section class="pdg"><h3>Nhãn trên trang</h3>`
       + pdsRow("auto", "Đặt lại vị trí tự động <small>bỏ các nhãn đã kéo tay</small>", PDS_CHEV)
@@ -97,6 +98,7 @@ function pdsAct(k){
     case "pan": pdsPan(); break;
     case "auto": pts.forEach(p=>{ delete p.labR; }); REP.labTop = []; if(REP.labC) Object.keys(REP.labC).forEach(c=>{ if(REP.labC[c] !== "hide") delete REP.labC[c]; }); save(); pdsSave(); toast("Đã đặt lại vị trí tự động cho các nhãn"); break;
     case "show": pts.forEach(p=>{ delete p.labHide; }); if(REP.labC) Object.keys(REP.labC).forEach(c=>{ if(REP.labC[c] === "hide") delete REP.labC[c]; }); save(); pdsSave(); draw(); toast("Đã hiện lại các nhãn đã xoá"); break;
+    case "autok": autoSet(!autoOn()); pdsRender(); break;
     case "mk": case "nk": break;
   }
   void kc;
@@ -128,8 +130,8 @@ function pdsInit(){
   $("pdsBody").addEventListener("click", e=>{
     const st = e.target.closest(".pdst i");
     if(st){ const k = st.parentElement.dataset.st, d = +st.dataset.d*0.1, kc = v=>Math.round(Math.min(3, Math.max(0.2, v))*10)/10;
-      if(k === "mk" && !(+REP.nk > 0)) REP.nk = repNK();
-      REP[k] = kc((k === "mk" ? repMK() : repNK()) + d); pdsSave(); if(typeof pvMk === "function") pvMk(); pdsRender(); return; }
+      if(k === "mk" && !(+REP.nk > 0)) REP.nk = uK("mk");
+      REP[k] = kc(uK(k) + d); pdsSave(); if(typeof pvMk === "function") pvMk(); pdsRender(); return; }
     const pm = e.target.closest(".pdpan i");          // dời khung ngay trên dòng (mỗi lần 5 mm)
     if(pm){ if(pm.dataset.m === "c"){ REP.pdx = 0; REP.pdy = 0; } else { const [dx, dy] = pm.dataset.m.split(",").map(Number); REP.pdx = (+REP.pdx || 0) + dx; REP.pdy = (+REP.pdy || 0) + dy; } pdsSave(); pdsRender(); return; }
     const r = e.target.closest(".pdr"); if(!r || r.classList.contains("nobtn")) return;
@@ -151,6 +153,7 @@ function pdsInit(){
     try{ pvSaveRep(); }catch(e){} pvRender(true); };
   $("pvmScale").onclick = ()=>mpick({title:"Tỉ lệ in", value: REP.scale || "auto", items: pdsScaleOpts().map(([v, l])=>({val:v, label:l})), onPick: v=>pvSet("scale", v)});
   $("pvmOri").onclick = ()=>mpick({title:"Khổ trang", value: REP.orient === "v" ? "v" : "h", items: PDS_ORI, onPick: v=>pvSet("orient", v)});
+  $("pvmNote").onclick = pnMenu; $("pvmAutoK").onclick = ()=>{ autoSet(!autoOn()); pvmK(true); };
   $("pvmUndo").onclick = ()=>$("pvUndo").click();
   $("pvmAuto").onclick = ()=>$("pvAuto").click();
   $("pvmEdit").onclick = ()=>{ pvmTx(false); pvmEdit(!!PV.lock); };
@@ -162,7 +165,7 @@ function pdsInit(){
   $("pvmTl").addEventListener("change", e=>{ const rk = e.target.closest("input[data-rk]"); if(rk){ REP[rk.dataset.rk] = rk.checked; try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(err){} try{ pvRender(true); }catch(err){} pvmTl(true); return; }
     const c = e.target.closest("input[data-tk]"); if(!c) return; tolSet(c.dataset.tk, c.checked); try{ pvRender(true); }catch(err){} pvmTl(true); });
   $("pvmK").addEventListener("click", e=>{ const i = e.target.closest("i[data-k]"); if(!i) return; const k = i.dataset.k, up = +i.dataset.d > 0;
-    if(k === "al"){ try{ pvSnap(); }catch(er){} REP.al = Math.round(Math.min(4, Math.max(0.5, repAL() + (up ? 0.1 : -0.1)))*10)/10;      // 1.68.2: chiều dài mũi tên
+    if(k === "al"){ try{ pvSnap(); }catch(er){} REP.al = Math.round(Math.min(4, Math.max(0.5, uK("al") + (up ? 0.1 : -0.1)))*10)/10;      // 1.68.2: chiều dài mũi tên
       try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(er){} try{ pvSaveRep(); }catch(er){} pvRender(true); pvmK(true); return; }
     $(k === "mk" ? (up ? "pvMkP" : "pvMkM") : (up ? "pvNkP" : "pvNkM")).click(); pvmK(true); });
   new MutationObserver(()=>{ $("pvmUndo").disabled = $("pvUndo").disabled; }).observe($("pvUndo"), {attributes:true, attributeFilter:["disabled"]}); $("pvmUndo").disabled = $("pvUndo").disabled;
@@ -194,7 +197,7 @@ function pvmTl(on){ const p = $("pvmTl"), b = $("pvmTol"); if(!p) return; p.hidd
   const r = b.getBoundingClientRect(), q = (p.offsetParent || $("pv")).getBoundingClientRect(); p.style.top = Math.max(8, Math.min(r.top - q.top, q.height - p.offsetHeight - 8)) + "px"; }
 // nút cỡ chữ số & mũi tên độ lệch (dưới ✋): bảng nổi Mũi tên −/+ · Cỡ chữ số −/+ (như mục Bản vẽ trên giấy), xem ngay trên trang
 function pvmK(on){ const p = $("pvmK"), b = $("pvmTx"); if(!p) return; p.hidden = !on; if(b) b.setAttribute("aria-pressed", String(!!on));
-  if(on){ $("pvmKmk").textContent = repMK().toFixed(1); $("pvmKnk").textContent = repNK().toFixed(1); $("pvmKal").textContent = repAL().toFixed(1); const r = b.getBoundingClientRect(), q = (p.offsetParent || $("pv")).getBoundingClientRect(); p.style.top = Math.max(8, r.top - q.top) + "px"; } }
+  if(on){ $("pvmKmk").textContent = uK("mk").toFixed(1); $("pvmKnk").textContent = uK("nk").toFixed(1); $("pvmKal").textContent = uK("al").toFixed(1); autoUi(); const r = b.getBoundingClientRect(), q = (p.offsetParent || $("pv")).getBoundingClientRect(); p.style.top = Math.max(8, r.top - q.top) + "px"; } }
 // (1.51.0 – không dùng nút nữa) Chỉnh chữ: bật = chạm vào ô form / chữ / số là mở hộp sửa (tắt ✋ kéo nhãn)
 function pvmTx(on){ if(typeof PV === "undefined") return; PV.txMode = !!on; if(on){ pvmEdit(false); if(PV.sel && typeof pvSelect === "function") pvSelect(null); }
   const b = $("pvmTx"); if(b) b.setAttribute("aria-pressed", String(!!on)); $("pv").classList.toggle("pvm-tx", !!on); pvmStat(); if(on) toast("Chỉnh chữ: chạm vào ô / chữ / số cần sửa – kéo để cuộn trang", 2500); }

@@ -9,7 +9,7 @@ CT_TOOLS.push(
   ["fil", CTI('<path d="M4 20V11a7 7 0 0 1 7-7h9"/>'), "Fillet góc"],
   ["div", CTI('<path d="M3 12h18"/><circle cx="3" cy="12" r="1.5" fill="currentColor"/><circle cx="9" cy="12" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="21" cy="12" r="1.5" fill="currentColor"/>'), "Chia đều"],
   ["txt", CTI('<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'), "Ghi chú chữ"],
-  ["ldr", CTI('<path d="M4 20l9-9h7"/><path d="M4 20l1-4 3 3z" fill="currentColor"/>'), "Leader"],
+  ["ldr", CTI('<path d="M4 20l9-9h7"/><path d="M4 20l1-4 3 3z" fill="currentColor"/>'), "QLeader"],
   ["ang", CTI('<path d="M4 20h16M4 20L16 6"/><path d="M11 20a7 7 0 0 0-2-5"/>'), "Đo góc"],
   ["area", CTI('<path d="M4 18l4-12 12 4-3 9z" fill="currentColor" fill-opacity=".18"/>'), "Đo diện tích"],
   ["lay", CTI('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'), "Lớp & bắt điểm"]);
@@ -25,8 +25,9 @@ drDraw2D = function(){
   if(CLN.hide && CLN.hide.drw){ const keep = CLN.drw; CLN.drw = []; _drDraw2D(); CLN.drw = keep; }
   else { const keep = CLN.drw; CLN.drw = (keep || []).filter(d=>d.t !== "txt" && d.t !== "ldr"); _drDraw2D(); CLN.drw = keep;
     const T = (keep || []).filter(d=>d.t === "txt" || d.t === "ldr"); if(T.length){ ctx.save(); ctx.fillStyle = ctx.strokeStyle = drCol(); ctx.lineWidth = 1.4; ctx.font = "bold 13px " + css("--sans");
-      T.forEach(d=>{ const q = toPx(d.p[d.p.length - 1].x, d.p[d.p.length - 1].y);
-        if(d.t === "ldr"){ const a = toPx(d.p[0].x, d.p[0].y), an = Math.atan2(q[1] - a[1], q[0] - a[0]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+      T.forEach(d=>{ const q = toPx(d.p[d.p.length - 1].x, d.p[d.p.length - 1].y), fz = 5*(d.h || 2.6)*(typeof UIK !== "undefined" && UIK.fs || 1); ctx.font = `bold ${fz.toFixed(1)}px ` + css("--sans");      // 1.69.0: cỡ chữ theo mm đã chọn (2,6 mm = 13 px)
+        d._w = ctx.measureText(d.s || "").width; d._h = fz; d._r = d.t === "ldr" && q[0] < toPx(d.p[0].x, d.p[0].y)[0];
+        if(d.t === "ldr"){ const a = toPx(d.p[0].x, d.p[0].y), k = toPx(d.p[1].x, d.p[1].y), an = Math.atan2(k[1] - a[1], k[0] - a[0]); ctx.beginPath(); d.p.forEach((w, j)=>{ const u = toPx(w.x, w.y); j ? ctx.lineTo(u[0], u[1]) : ctx.moveTo(u[0], u[1]); }); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(a[0] + 10*Math.cos(an - 0.3), a[1] + 10*Math.sin(an - 0.3)); ctx.lineTo(a[0] + 10*Math.cos(an + 0.3), a[1] + 10*Math.sin(an + 0.3)); ctx.fill(); }
         ctx.textAlign = d.t === "ldr" && q[0] < toPx(d.p[0].x, d.p[0].y)[0] ? "right" : "left"; ctx.fillText(d.s || "", q[0] + (ctx.textAlign === "left" ? 4 : -4), q[1] - 4); });
       ctx.restore(); } }
@@ -44,8 +45,8 @@ clReportSVG = function(X, Y){
   if(CLN.col) s = s.split('stroke="#1565c0"').join(`stroke="${CLN.col}"`);
   if(!(CLN.hide && CLN.hide.drw)) (kd || []).forEach(d=>{ if(d.t !== "txt" && d.t !== "ldr") return; const q = d.p[d.p.length - 1], x = +X(q.x), y = +Y(q.y), c = CLN.col || "#1565c0";
     let right = false;
-    if(d.t === "ldr"){ const a = [+X(d.p[0].x), +Y(d.p[0].y)], an = Math.atan2(y - a[1], x - a[0]); right = x < a[0];
-      s += `<path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${x.toFixed(2)} ${y.toFixed(2)}" stroke="${c}" stroke-width="0.25" fill="none"/><path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${(a[0] + 2.2*Math.cos(an - 0.3)).toFixed(2)} ${(a[1] + 2.2*Math.sin(an - 0.3)).toFixed(2)}L${(a[0] + 2.2*Math.cos(an + 0.3)).toFixed(2)} ${(a[1] + 2.2*Math.sin(an + 0.3)).toFixed(2)}Z" fill="${c}"/>`; }
+    if(d.t === "ldr"){ const a = [+X(d.p[0].x), +Y(d.p[0].y)], an = Math.atan2(+Y(d.p[1].y) - a[1], +X(d.p[1].x) - a[0]); right = x < a[0];
+      s += `<path d="M${d.p.map(w=>(+X(w.x)).toFixed(2) + " " + (+Y(w.y)).toFixed(2)).join("L")}" stroke="${c}" stroke-width="0.25" fill="none"/><path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${(a[0] + 2.2*Math.cos(an - 0.3)).toFixed(2)} ${(a[1] + 2.2*Math.sin(an - 0.3)).toFixed(2)}L${(a[0] + 2.2*Math.cos(an + 0.3)).toFixed(2)} ${(a[1] + 2.2*Math.sin(an + 0.3)).toFixed(2)}Z" fill="${c}"/>`; }
     s += `<text x="${(x + (right ? -1 : 1)).toFixed(2)}" y="${(y - 0.8).toFixed(2)}" font-size="${(d.h || 2.6)}" font-family="Arial" font-weight="bold" fill="${c}" text-anchor="${right ? "end" : "start"}">${esc(d.s || "")}</text>`; });
   return s;
 };
@@ -208,12 +209,12 @@ function ct2Layers(){
     }});
 }
 /* ---- DXF: phần vẽ thêm (nét, đường tâm, ghi chú) ---- */
-function ct2DXF(line, text, circle){
+function ct2DXF(line, text, circle, solid){
   if(!(CLN.hide && CLN.hide.cl)) CLN.list.forEach(l=>line("TAM_TRUC", l.a.x, l.a.y, l.b.x, l.b.y));
   if(CLN.hide && CLN.hide.drw) return;
   (CLN.drw || []).forEach(d=>{
     if(d.t === "circ") return circle("VE_THEM", d.p[0].x, d.p[0].y, d.r || 0);
-    if(d.t === "txt" || d.t === "ldr"){ const q = d.p[d.p.length - 1]; if(d.t === "ldr") line("GHI_CHU", d.p[0].x, d.p[0].y, q.x, q.y); text("GHI_CHU", q.x, q.y, d.h, d.s || ""); return; }
+    if(d.t === "txt" || d.t === "ldr"){ const q = d.p[d.p.length - 1]; if(d.t === "ldr"){ for(let j = 1; j < d.p.length; j++) line("GHI_CHU", d.p[j-1].x, d.p[j-1].y, d.p[j].x, d.p[j].y); if(solid) solid("GHI_CHU", d.p[0], Math.atan2(d.p[1].y - d.p[0].y, d.p[1].x - d.p[0].x)); } text("GHI_CHU", q.x, q.y, d.h, d.s || ""); return; }
     const Q = drPath(d, (x, y)=>({x, y})); for(let j = 1; j < Q.length; j++) line("VE_THEM", Q[j-1].x, Q[j-1].y, Q[j].x, Q[j].y); });
 }
 const _ctDel = ctDel;

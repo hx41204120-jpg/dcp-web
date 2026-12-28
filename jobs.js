@@ -13,7 +13,7 @@ async function jobListPanel(){
       <label class="chk"><input type="checkbox" id="jlAuto"> Hiện bản tự động</label><button id="jlOther">Mở file khác…</button></div>
     <div id="jlList" class="jllist"><p class="fpnote">Đang đọc danh sách job…</p></div>
     <h4 class="jlh">Bản sao lưu trên Google Drive</h4><div id="jlCloud" class="jllist"><p class="fpnote">Đang đọc Google Drive…</p></div>
-    <div class="gsiact"><button id="jlClNow">Sao lưu job hiện tại ngay</button><button id="jlClSet">Cài đặt sao lưu Google Drive</button></div></div>`;
+    <div class="gsiact"><button id="jlClNow">Sao lưu job hiện tại ngay</button><button onclick="cloudFiles()">Xoá file trên Drive…</button><button id="jlClSet">Cài đặt sao lưu Google Drive</button></div></div>`;
   fpanOpen("Mở job", "jobOpen", [], {cls:"jl", top});
   const list = await bridge.jobList().catch(()=>[]);
   const fmtT = t=>{ const d = new Date(t); return isNaN(d) ? t : d.toLocaleString("vi-VN", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"}); };
@@ -85,16 +85,18 @@ function pointEdit(i){
     if(id !== p.id && pts.some((q,k)=>k !== i && q.id === id) && !$("peSave").dataset.arm){ $("peSave").dataset.arm = "1"; $("peSave").textContent = "Trùng tên – lưu?"; return; }
     const E = parseFloat($("peE").value), N = parseFloat($("peN").value), Hs = $("peH").value.trim(), H = Hs === "" ? null : parseFloat(Hs);
     if(!isFinite(E) || !isFinite(N)){ toast("E, N không hợp lệ"); return; }
-    const old = p.id, moved = Math.abs(E - p.E) > 1e-6 || Math.abs(N - p.N) > 1e-6 || (H ?? null) !== (p.H ?? null);
-    p.id = id; p.E = E; p.N = N; p.H = H; if($("peRep").checked) delete p.noRep; else p.noRep = true;
+    const rep = $("peRep").checked, mv = Math.abs(E - p.E) > 1e-6 || Math.abs(N - p.N) > 1e-6 || (H ?? null) !== (p.H ?? null);
+    const go = ()=>{ const old = p.id, moved = Math.abs(E - p.E) > 1e-6 || Math.abs(N - p.N) > 1e-6 || (H ?? null) !== (p.H ?? null);
+    p.id = id; p.E = E; p.N = N; p.H = H; if(rep) delete p.noRep; else p.noRep = true;
     if(moved){ delete p.pol; p.edited = true; }
     if(old !== id){ (CAL.pairs || []).forEach(q=>{ if(q.pid === old) q.pid = id; }); if(typeof PHOTOS !== "undefined") PHOTOS.forEach(ph=>{ if(ph.pid === old){ ph.pid = id; pdbPut(ph); } }); calSave(); }
-    fpanClose(true); after(`Đã sửa điểm ${old}${old !== id ? " → " + id : ""}${moved ? " (đổi toạ độ)" : ""}`);
+    fpanClose(true); after(`Đã sửa điểm ${old}${old !== id ? " → " + id : ""}${moved ? " (đổi toạ độ)" : ""}`); };
+    if(mv) adminGate(`Sửa toạ độ điểm ${p.id}`, go); else go();
   };
   $("peDel").onclick = ()=>{
     if(!$("peDel").dataset.arm){ $("peDel").dataset.arm = "1"; $("peDel").textContent = "Bấm lần nữa để xoá"; return; }
     const isK = (CAL.pairs || []).some(q=>q.pid === p.id);
-    pts.splice(i, 1); fpanClose(true); after(`Đã xoá điểm ${p.id}${isK ? " (điểm này đang dùng làm mốc K – định vị vẫn giữ)" : ""}`);
+    adminGate("Xoá điểm " + p.id, ()=>{ pts.splice(i, 1); fpanClose(true); after(`Đã xoá điểm ${p.id}${isK ? " (điểm này đang dùng làm mốc K – định vị vẫn giữ)" : ""}`); });
   };
   $("peCancel").onclick = ()=>fpanClose();
   setTimeout(()=>$("peId").select(), 50);

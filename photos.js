@@ -95,6 +95,7 @@ function photoPanel(filterPid){
       <button id="phShot" class="primary">📷 Chụp ảnh</button><button id="phPick">Chọn ảnh…</button>
       <label>Gắn vào điểm <select id="phPid">${opts(filterPid ?? lastPid())}</select></label>
       <label class="chk"><input type="checkbox" id="phOnly"${filterPid ? " checked" : ""}> Chỉ ảnh của điểm này</label>
+      <label>Bố cục báo cáo <select id="phLay">${PH_LAY.map(([v, l])=>`<option value="${v}"${(REP.phLay || "2x3") === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
       <input type="file" id="phFile" accept="image/*" multiple hidden>
       <span class="mut" id="phCnt"></span>
     </div>
@@ -109,6 +110,7 @@ function photoPanel(filterPid){
   $("phSnap").onclick = photoSnap; $("phCamX").onclick = photoCamStop;
   $("phPid").onchange = ()=>{ if($("phOnly").checked) photoRenderGrid(); };
   $("phOnly").onchange = photoRenderGrid;
+  $("phLay").onchange = ()=>{ REP.phLay = $("phLay").value; pvSaveRep(); toast("Bố cục ảnh: " + $("phLay").selectedOptions[0].textContent, 1500); };
   photoRenderGrid();
 }
 function photoRenderGrid(){
@@ -183,20 +185,23 @@ function photoHit(px, py){
 function photoReportPages(head, startPage, total, sign){
   const list = photoReportList(); if(!list.length) return "";
   let s = "";
-  for(let i=0; i<list.length; i+=6){
-    const cells = list.slice(i, i+6).map(p=>{
+  const [R0, C0] = photoLay(), NP = R0*C0; for(let i=0; i<list.length; i+=NP){
+    const cells = list.slice(i, i+NP).map(p=>{
       const pt = pts.find(q=>q.id === p.pid), dv = pt ? deviation(pt) : null;
       const dtx = dv ? `${!/x/.test(dv.na||"") ? "ΔX " + (dv.dx*1000).toFixed(1) + " " : ""}${!/y/.test(dv.na||"") ? "ΔY " + (dv.dy*1000).toFixed(1) + " " : ""}${dv.dh != null ? "ΔZ " + (dv.dh*1000).toFixed(1) : ""} mm — <b style="color:${dv.ok ? "#1d7f3f" : "#c0261e"}">${dv.ok ? "Đạt" : "Vượt"}</b>` : "";
       return `<figure class="phf"><div class="phi"><img src="${p.data}"></div><figcaption><b>${p.pid ? "Điểm " + esc(p.pid) : "Ảnh hiện trường"}</b>${dtx ? " · " + dtx : ""}${p.note ? `<br>${esc(p.note)}` : ""}<span>${new Date(p.t).toLocaleString("vi-VN")}</span></figcaption></figure>`;
     }).join("");
-    s += `<section class="page">${head(startPage + i/6, total)}<h2>Ảnh hiện trường</h2><div class="phpage">${cells}</div></section>`;
+    s += `<section class="page">${head(startPage + i/NP, total)}<h2>Ảnh hiện trường</h2><div class="phpage" style="grid-template-columns:repeat(${C0},minmax(0,1fr));grid-template-rows:repeat(${R0},${((231 - 5*(R0 - 1))/R0).toFixed(2)}mm)">${cells}</div></section>`;
   }
   return s;
 }
+// 1.69.0: bố cục ảnh (hàng × cột) – REP.phLay
+const PH_LAY = [["1x1", "Full trang (1 ảnh)"], ["1x2", "1 × 2 (2 ảnh)"], ["2x2", "2 × 2 (4 ảnh)"], ["2x3", "2 × 3 (6 ảnh)"], ["3x3", "3 × 3 (9 ảnh)"], ["3x4", "3 × 4 (12 ảnh)"]];
+function photoLay(){ const v = PH_LAY.some(l=>l[0] === REP.phLay) ? REP.phLay : "2x3"; return v.split("x").map(Number); }
 function photoReportList(){ return (typeof featOn !== "function" || featOn("photoReport")) ? PHOTOS.filter(p=>p.rep) : []; }
-function photoReportPageCount(){ return Math.ceil(photoReportList().length / 6); }
-const PHOTO_REPORT_CSS = `.phpage{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,113mm);gap:5mm}.phf{margin:0;border:0.3mm solid #b7c0c9;display:flex;flex-direction:column;overflow:hidden}
-.phi{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#f3f5f7}.phi img{max-width:100%;max-height:100%;object-fit:contain}
+function photoReportPageCount(){ return Math.ceil(photoReportList().length / (photoLay()[0]*photoLay()[1])); }
+const PHOTO_REPORT_CSS = `.phpage{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,113mm);gap:5mm}.phf{margin:0;min-height:0;min-width:0;border:0.3mm solid #b7c0c9;display:flex;flex-direction:column;overflow:hidden}
+.phi{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#f3f5f7}.phi img{width:100%;height:100%;object-fit:contain}
 .phf figcaption{padding:1.6mm 2.5mm;font-size:8.5pt;border-top:0.2mm solid #dde3e8;line-height:1.35}.phf figcaption span{display:block;color:#6b7782;font-size:7pt}`;
 
 /* ---------- Job ---------- */

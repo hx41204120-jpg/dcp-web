@@ -411,7 +411,7 @@ body.dropping::after{content:"Thả file .gsi / .dxf / .dwg hoặc ảnh vào đ
 .fpan.dock{left:auto;right:12px;top:70px;transform:none;width:380px}
 .fpan.dock .last{margin:0}
 .fpan .snaprow{flex-wrap:wrap;gap:10px}
-.toast{position:fixed;z-index:70;left:50%;bottom:40px;transform:translateX(-50%);padding:12px 22px;border-radius:24px;background:#1d2125;color:#fff;font-size:17px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast{pointer-events:none;position:fixed;z-index:70;left:50%;bottom:40px;transform:translateX(-50%);padding:12px 22px;border-radius:24px;background:#1d2125;color:#fff;font-size:17px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .toast[hidden]{display:none}
 #calBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:60;max-width:min(860px,calc(100vw - 120px));background:var(--panel);color:var(--fg);border:2px solid var(--accent);border-radius:12px;padding:10px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.6}
 body.labEdit #cv{cursor:pointer}
@@ -828,13 +828,26 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 .pvtx[hidden]{display:none}
 .pvtxc{background:var(--panel);color:var(--fg);border-radius:12px;padding:16px;width:min(420px,100%);box-shadow:0 10px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
 .pvtxc b{font-size:16px}.pvtxc input{font-size:20px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.pvtxc select{font-size:18px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);width:100%}
+.lnav{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px}.lnav span{flex:1;text-align:center;color:var(--muted)}.lnav button{min-width:40px;min-height:34px;font-size:16px}.lnav .pri,.trybar .pri,.stkf .pri{background:var(--accent);color:var(--on-accent)}
+.ofc{border:1px dashed #b9c0c7;background:transparent;border-radius:6px;padding:4px 8px;min-height:32px;font:13px var(--mono);color:#56616c;cursor:pointer}.ofc.on{border:1px solid #f07d1a;background:#fff3e8;color:#8a3d00;font-weight:700}.ofc small{display:block;font-weight:400}.plr small.ofs{display:block;font:11px var(--mono);color:var(--accent)}
+.admcodes{display:flex;flex-wrap:wrap;gap:8px}.admcodes code{font:700 24px var(--mono);letter-spacing:.12em;border:1px solid var(--line);border-radius:8px;padding:8px 12px;user-select:all}
+body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!important;max-width:none!important;transform:none!important;top:106px!important}
+.stkpan{position:fixed;right:12px;bottom:76px;z-index:44;width:min(400px,calc(100vw - 24px));background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);padding:10px 12px}.stkpan[hidden]{display:none}
+.stkh{display:flex;align-items:center}.stkh b{flex:1;font-size:16px}.stkh button{min-width:40px;min-height:36px;font-size:20px}.stkb{display:flex;gap:10px;align-items:center}.stkb svg{flex:0 0 150px;height:150px}.stkb .b1{fill:none;stroke:var(--muted);stroke-width:1}.stkm p{margin:2px 0;font-size:17px}.stkm b{font-size:21px}.stkm small{color:var(--muted)}.stkm .okb{color:var(--ok);font-weight:700;font-size:20px}
+.stkf{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.stkf button{flex:1 1 auto;min-height:44px}.stkp #stkQ{width:100%;font-size:16px;padding:10px;margin:8px 0}
+.arwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;min-height:calc(100vh - 110px)}.arsvg{position:relative;background:#fff;border:1px solid #d6d9dd;border-radius:12px;overflow:hidden;min-height:46vh}.arsvg svg,.arsvg canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.arzm{position:absolute;right:10px;bottom:26px;display:flex;flex-direction:column;gap:6px}.arzm button{width:44px;height:44px;font-size:20px;background:#fff;color:#1d2125;border:1px solid #b9c0c7;border-radius:8px}.arside{display:flex;flex-direction:column;gap:10px;min-width:0}.arside label{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}.arside input,.arside select{font-size:16px;padding:9px;border:1px solid #c3cad1;border-radius:8px;min-width:0;width:100%;background:#fff;color:#1d2125}.arside .gsiact{margin-top:8px}.arside .gsiact button{padding:0 14px;flex:1}
+.arA{font:700 34px var(--mono);color:#d4570f}.arA small{font-size:16px}.gmattr{position:absolute;left:0;bottom:0;background:rgba(255,255,255,.8);color:#222;font-size:11px;padding:2px 6px}.gminf{position:absolute;left:10px;top:10px;background:#fff;color:#1d2125;border-radius:10px;padding:8px 12px;box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:14px;user-select:text}.gmrow{display:flex;gap:6px;margin-bottom:6px}.gmrow select{flex:0 0 84px;width:84px}.gmrow button{min-width:42px;min-height:42px}
+@media(max-width:760px){.arwrap{grid-template-columns:minmax(0,1fr);min-height:0}.arsvg{height:50vh}}
+.pvau[aria-pressed=true]{background:#f07d1a!important;color:#fff!important;border-color:#f07d1a!important}.plset textarea{font:18px var(--sans);padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);width:100%}
 .pvtxb{display:flex;gap:8px}.pvtxb button{flex:1;font-size:16px;padding:10px}.pvtxb .pri{background:#b4530a;color:#fff;border-color:#b4530a}.pvtxc small{color:var(--muted)}
 </style>
 </head>
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.68.4</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.69.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -912,6 +925,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
       <button id="zIn" title="Phóng to (phím +)" aria-label="Phóng to">+</button>
       <button id="zOut" title="Thu nhỏ (phím −)" aria-label="Thu nhỏ">−</button>
       <button id="zLast" title="Về điểm mới nhất" aria-label="Về điểm mới nhất">◎</button>
+      <button id="zCard" title="Bật / tắt cửa sổ Điểm mới nhất" aria-label="Cửa sổ điểm mới nhất" onclick="lastToggle()">▤</button>
       <button id="zFit" title="Vừa khung" aria-label="Vừa khung">⛶</button>
       <select id="zSpan" title="Bề rộng khung nhìn" aria-label="Bề rộng khung nhìn">
         <option value="">— m</option><option value="2">2 m</option><option value="5">5 m</option><option value="10">10 m</option><option value="20">20 m</option><option value="50">50 m</option><option value="100">100 m</option><option value="200">200 m</option>
@@ -1049,6 +1063,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
     <span class="pvg" title="Dời khung bản vẽ trong trang (mỗi lần 5 mm)">Dời khung <button id="pvL">←</button><button id="pvU">↑</button><button id="pvD">↓</button><button id="pvR">→</button><button id="pvC">Giữa</button></span>
     <span class="pvg" title="Chỉ áp dụng cho báo cáo PDF / DXF – màn hình đo chỉnh riêng trong Hiển thị độ lệch">Mũi tên PDF <button id="pvMkM">−</button><b id="pvMk">1.0</b><button id="pvMkP">+</button></span>
     <span class="pvg" title="Chỉ áp dụng cho báo cáo PDF / DXF">Chữ số PDF <button id="pvNkM">−</button><b id="pvNk">1.0</b><button id="pvNkP">+</button></span>
+    <span class="pvg">Dài mũi tên <button id="pvAlM">−</button><b id="pvAl">1.0</b><button id="pvAlP">+</button></span><button id="pvAutoK" class="pvau" aria-pressed="true" title="Tự chọn cỡ mũi tên và số theo khổ giấy, độ dày điểm; các nút − / + là hệ số nhân thêm">Auto</button><button id="pvNote">✎ Ghi chú</button>
     <span class="pvg">Xem <button id="pvZm">−</button><button id="pvZf">Vừa trang</button><button id="pvZp">+</button></span>
     <label class="pvg">Trang 1 <select id="pvPage1"><option value="std">Mặc định</option><option value="ptsc">Form PTSC</option></select></label><button id="pvForm" hidden>Thông tin form</button><label class="pvg" id="pvAccBox" hidden>Duyệt <select id="pvAcc"><option value="auto">Tự động</option><option value="acc">ACC ☒</option><option value="rej">REJ ☒</option><option value="">Để trống</option></select></label>
     <label class="pvg"><input type="checkbox" id="pvNames"> Tên điểm</label>
@@ -1061,8 +1076,8 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
   </div>
   <div class="pvhint">Chuột: kéo số độ lệch / vòng cao độ / hàng kích thước để dời · Máy tính bảng: chạm để chọn, kéo đối tượng đã chọn hoặc dùng nút ◀▲▼▶ trên bảng nổi · phím mũi tên dời từng bước · kéo chỗ trống để cuộn · 2 ngón hoặc Ctrl + lăn chuột để phóng · <span id="pvStat"></span><span id="pvScaleTxt"></span></div>
   <div class="pvbody"><iframe id="pvFrame" title="Xem trước báo cáo"></iframe>
-    <div class="pvmside" id="pvmSide" role="toolbar" aria-label="Xem trước"><button id="pvmFit" title="Vừa trang" aria-label="Vừa trang"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="pvmScale" class="pvmtxt" title="Tỉ lệ in mặt bằng" aria-label="Tỉ lệ in"><span id="pvmScaleT">1:—</span></button><button id="pvmOri" aria-pressed="false" title="Khổ trang: A3 ngang / A3 đứng" aria-label="Khổ trang"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="15" rx="1"/><path d="M3 21h18" stroke-linecap="round"/><path d="M9 7h6M9 10.5h6M9 14h3" stroke-linecap="round"/></svg></button><button id="pvmEdit" aria-pressed="false" title="Chỉnh nhãn: chạm chọn, kéo số / vòng cao độ" aria-label="Chỉnh nhãn">✋</button><button id="pvmTop" aria-pressed="false" title="Đưa lên / xuống: bật rồi chạm số / nhãn / hàng kích thước → nổi lên trên cùng; chạm nét trục → nét trục xuống dưới (tên trục, chữ nổi lên có nền trắng)" aria-label="Đưa lên trên, nét trục xuống dưới"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4-8 4-8-4z" fill="currentColor" fill-opacity=".35"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/></svg></button><button id="pvmTol" aria-pressed="false" title="Bật / tắt dung sai, mây, kích thước… trên báo cáo" aria-label="Bật tắt hiển thị dung sai"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="6" height="6" rx="1"/><path d="M4.5 7l1.2 1.2L8 5.8"/><path d="M12 7h9"/><rect x="3" y="14" width="6" height="6" rx="1"/><path d="M12 17h9"/></svg></button><button id="pvmTx" aria-pressed="false" title="Cỡ chữ số & mũi tên độ lệch" aria-label="Cỡ chữ số và mũi tên độ lệch"><svg viewBox="0 0 28 24" width="30" height="26" aria-hidden="true"><text x="1" y="21" font-family="Arial,sans-serif" font-weight="700" font-size="12" fill="currentColor">A</text><text x="10" y="21" font-family="Arial,sans-serif" font-weight="700" font-size="21" fill="currentColor">A</text></svg></button><button id="pvmUndo" class="pvme" aria-label="Quay lại thao tác">↶</button><button id="pvmAuto" class="pvme" title="Vị trí tự động cho tất cả nhãn" aria-label="Vị trí tự động">A</button></div>
-    <div class="pvmk pvmtl" id="pvmTl" hidden></div><div class="pvmk" id="pvmK" hidden><div><span>Mũi tên</span><span class="pdst"><i data-k="mk" data-d="-1">−</i><b id="pvmKmk">1.0</b><i data-k="mk" data-d="1">+</i></span></div><div><span>Cỡ chữ số</span><span class="pdst"><i data-k="nk" data-d="-1">−</i><b id="pvmKnk">1.0</b><i data-k="nk" data-d="1">+</i></span></div><div><span>Dài mũi tên</span><span class="pdst"><i data-k="al" data-d="-1">−</i><b id="pvmKal">1.0</b><i data-k="al" data-d="1">+</i></span></div></div>
+    <div class="pvmside" id="pvmSide" role="toolbar" aria-label="Xem trước"><button id="pvmNote" title="Ghi chú: chữ, mũi tên, bảng note" aria-label="Ghi chú"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13 20h7"/></svg></button><button id="pvmFit" title="Vừa trang" aria-label="Vừa trang"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="pvmScale" class="pvmtxt" title="Tỉ lệ in mặt bằng" aria-label="Tỉ lệ in"><span id="pvmScaleT">1:—</span></button><button id="pvmOri" aria-pressed="false" title="Khổ trang: A3 ngang / A3 đứng" aria-label="Khổ trang"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="15" rx="1"/><path d="M3 21h18" stroke-linecap="round"/><path d="M9 7h6M9 10.5h6M9 14h3" stroke-linecap="round"/></svg></button><button id="pvmEdit" aria-pressed="false" title="Chỉnh nhãn: chạm chọn, kéo số / vòng cao độ" aria-label="Chỉnh nhãn">✋</button><button id="pvmTop" aria-pressed="false" title="Đưa lên / xuống: bật rồi chạm số / nhãn / hàng kích thước → nổi lên trên cùng; chạm nét trục → nét trục xuống dưới (tên trục, chữ nổi lên có nền trắng)" aria-label="Đưa lên trên, nét trục xuống dưới"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4-8 4-8-4z" fill="currentColor" fill-opacity=".35"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/></svg></button><button id="pvmTol" aria-pressed="false" title="Bật / tắt dung sai, mây, kích thước… trên báo cáo" aria-label="Bật tắt hiển thị dung sai"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="6" height="6" rx="1"/><path d="M4.5 7l1.2 1.2L8 5.8"/><path d="M12 7h9"/><rect x="3" y="14" width="6" height="6" rx="1"/><path d="M12 17h9"/></svg></button><button id="pvmTx" aria-pressed="false" title="Cỡ chữ số & mũi tên độ lệch" aria-label="Cỡ chữ số và mũi tên độ lệch"><svg viewBox="0 0 28 24" width="30" height="26" aria-hidden="true"><text x="1" y="21" font-family="Arial,sans-serif" font-weight="700" font-size="12" fill="currentColor">A</text><text x="10" y="21" font-family="Arial,sans-serif" font-weight="700" font-size="21" fill="currentColor">A</text></svg></button><button id="pvmUndo" class="pvme" aria-label="Quay lại thao tác">↶</button><button id="pvmAuto" class="pvme" title="Vị trí tự động cho tất cả nhãn" aria-label="Vị trí tự động">A</button></div>
+    <div class="pvmk pvmtl" id="pvmTl" hidden></div><div class="pvmk" id="pvmK" hidden><div><span>Tự động</span><button type="button" id="pvmAutoK" class="pvau" aria-pressed="true">Auto</button></div><div><span>Mũi tên</span><span class="pdst"><i data-k="mk" data-d="-1">−</i><b id="pvmKmk">1.0</b><i data-k="mk" data-d="1">+</i></span></div><div><span>Cỡ chữ số</span><span class="pdst"><i data-k="nk" data-d="-1">−</i><b id="pvmKnk">1.0</b><i data-k="nk" data-d="1">+</i></span></div><div><span>Dài mũi tên</span><span class="pdst"><i data-k="al" data-d="-1">−</i><b id="pvmKal">1.0</b><i data-k="al" data-d="1">+</i></span></div></div>
     <div class="pvmstat" id="pvmStat"></div>
     <div class="pvpad" id="pvPad" hidden role="toolbar" aria-label="Chỉnh đối tượng đã chọn">
       <div class="pph"><span class="ppgrip" id="pvPadGrip" title="Kéo để dời bảng">⋮⋮</span><b id="pvPadName"></b><button id="pvPadX" class="ppx" aria-label="Bỏ chọn">×</button></div>
@@ -1287,6 +1302,12 @@ body.mob-ui .fpan:not(.dock) .fpbody input[type=checkbox]{width:24px;height:24px
 <script src="rxfile.js"></script>
 <script src="doff.js"></script>
 <script src="tolbar.js"></script>
+<script src="admin.js"></script>
+<script src="shotx.js"></script>
+<script src="areamap.js"></script>
+<script src="objedit.js"></script>
+<script src="handfont.js"></script>
+<script src="pdfnote.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -1413,6 +1434,7 @@ function handleLine(line){
     if(!TWO.first){ TWO.first = p; measPending = 0; log(`  Bắn 2 lần: đã có lần 1 (lấy X) – bắn lần 2 để lấy Y`); measSt("Lần 1 xong (lấy X) – bắn lần 2 để lấy Y", "ok", 5000); beep("rec"); twoUi(); return; }
     p = twoMerge(TWO.first, p); TWO.first = null; twoUi(); try{ measSt("Lần 2 xong – đã ghép X (lần 1) + Y (lần 2)","ok",3000); }catch(e){}
   }
+  if(typeof tryTake === "function"){ if(r0 && r0["21"] != null && r0["31"] != null) p.pol = {hz:r0["21"], v:r0["22"] ?? Math.PI/2, sd:r0["31"], ht:r0["87"] ?? 0}; if(tryTake(p)) return; }   // 1.69.0: đo không lưu / bố trí điểm
   if(measPending && Date.now()-measPending < 30000){
     measPending = 0;
     if($("autoNum").checked){
@@ -1431,6 +1453,10 @@ function handleLine(line){
   if(typeof plTagPt === "function") plTagPt(p);
   // dịch điểm bắn theo X / Y / Z (mm, hệ bản vẽ) – Cấu kiện › Dịch điểm bắn; không áp cho điểm mốc K
   if(!CAL.capturing && (+DEVSET.shx || +DEVSET.shy || +DEVSET.shz)){ p.sh = {x: (+DEVSET.shx || 0)/1000, y: (+DEVSET.shy || 0)/1000}; if(p.H != null && +DEVSET.shz){ p.H += (+DEVSET.shz)/1000; p.sh.z = (+DEVSET.shz)/1000; } }
+  ptCommit(p);
+}
+// ghi 1 điểm vào danh sách chính thức + tính, báo, vẽ (dùng chung cho bắn thường và Lưu sau khi "Đo không lưu")
+function ptCommit(p){
   pts.push(p); save();
   if(bridge) bridge.appendPoint(p);
   if(!resOnPoint(p)) calOnPoint(p);
@@ -1584,6 +1610,8 @@ function draw(){
   if(typeof dpDraw2D === "function") dpDraw2D();
   if(typeof meDraw2D === "function") meDraw2D();
   dwgDrawOver();
+  if(typeof shotxDraw === "function") shotxDraw();
+  if(typeof objDraw === "function") objDraw();
   // Thước tỉ lệ
   ctx.strokeStyle = css("--fg"); ctx.lineWidth = 2;
   const bar = step*view.s, bx = w-bar-20, by = h-14;
@@ -1655,10 +1683,11 @@ function showLast(p){
     ? `<div class="coords"><span>X ${rX(q.x).toFixed(3)}</span><span>E ${p.E.toFixed(3)}</span><span>Y ${rY(q.y).toFixed(3)}</span><span>N ${p.N.toFixed(3)}</span><span>${CAL.T.z0?"Z":"H"} ${z==null?"—":z.toFixed(3)}</span><span>H ${p.H==null?"—":p.H.toFixed(3)}</span></div>`
     : `<div class="coords"><span>E ${p.E.toFixed(3)}</span><span>N ${p.N.toFixed(3)}</span><span>H ${p.H==null?"—":p.H.toFixed(3)}</span></div>`;
   if(dv){ let open = true; try{ open = localStorage.getItem("ts16_gauge") !== "0"; }catch(e){}
-    if(typeof featOn !== "function" || featOn("gauge")) html += `<details class="more" id="gaugeBox"${open?" open":""}><summary>Sơ đồ hướng lệch</summary>${devGauge(dv)}</details>`; }
+    if(typeof featOn !== "function" || featOn("gauge")) html += `<details class="more" id="gaugeBox"${open?" open":""}><summary>Sơ đồ hướng lệch</summary>${devGauge(dv, p)}</details>`; }
   if(p.two){ const fx = q=>{ const d = disp(q); return `${d.x.toFixed(3)}, ${d.y.toFixed(3)}`; };
     html += `<div class="twoinfo"><b>Bắn 2 lần:</b> X lấy lần 1 (${fx(p.two.x)}) · Y lấy lần 2 (${fx(p.two.y)}) · cao độ ${p.two.z === "x" ? "lần 1" : p.two.z === "y" ? "lần 2" : "trung bình"}</div>`; }
   else if(typeof TWO !== "undefined" && TWO.first) html += `<div class="twoinfo wait"><b>Bắn 2 lần:</b> đã có lần 1 (lấy X, điểm ${esc(TWO.first.id)}) – bắn lần 2 để lấy Y</div>`;
+  if(typeof lastNav === "function") html = lastNav(p) + html;
   $("lastBody").innerHTML = html; if(!mobLastOff()) $("last").hidden = false;
   const gb = $("gaugeBox"); if(gb) gb.addEventListener("toggle", ()=>{ try{ localStorage.setItem("ts16_gauge", gb.open?"1":"0"); }catch(e){} });
 }
@@ -1679,7 +1708,7 @@ function refreshChips(){
 }
 /* Sơ đồ hướng lệch: gốc = chân đường vuông góc xuống đường tâm trục gần nhất (hoặc tâm cột);
    mũi tên = hướng và độ lớn lệch; thang bên phải = ΔZ so với ±0 */
-function devGauge(dv){
+function devGauge(dv, p){
   // tâm (giao 2 đường E–N) = tâm thiết kế: giao trục, hoặc chân đường vuông góc gần nhất
   // chấm = điểm đo lệch trái/phải, lên/xuống; 3 vòng nét đứt 5 · 10 · 15 mm (tỉ lệ cố định)
   const tol = +DEVSET.tol || 10, dx = /x/.test(dv.na||"") ? 0 : dv.dx*1000, dy = /y/.test(dv.na||"") ? 0 : dv.dy*1000, d = Math.hypot(dx, dy);
@@ -1705,6 +1734,7 @@ function devGauge(dv){
     s += `<path d="M${(ex+3*Math.cos(a)).toFixed(1)} ${(ey+3*Math.sin(a)).toFixed(1)}L${(ex-h*Math.cos(a-0.5)).toFixed(1)} ${(ey-h*Math.sin(a-0.5)).toFixed(1)}L${(ex-h*Math.cos(a+0.5)).toFixed(1)} ${(ey-h*Math.sin(a+0.5)).toFixed(1)}Z" fill="${col}"/>`; }
   else s += `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="5.5" fill="${col}" stroke="var(--panel)" stroke-width="1.5"/>`;
   s += `<text x="4" y="152" font-size="9.5" fill="var(--muted)">tâm = ${dv.type === "trục" || dv.type === "cạnh" ? "chân vuông góc" : dv.type === "tâm" ? "tâm cột" : "giao trục"} · vòng 5·10·15 mm${out ? ` · lệch ${d.toFixed(0)} mm (ngoài 15)` : ""}</text>`;
+  if(typeof compassSVG === "function") s += compassSVG(p);      // 1.69.0: la bàn hướng Bắc (góc trái)
   // thang ΔZ
   const gx = 168, gy0 = 14, gh = 108, zc = gy0 + gh/2;
   s += `<line x1="${gx}" y1="${gy0}" x2="${gx}" y2="${gy0+gh}" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>`;
@@ -1804,7 +1834,7 @@ cv.addEventListener("wheel",e=>{
 /* ---------- Nút ---------- */
 $("btnFit").onclick = fit;
 $("btnClear").onclick = ()=>{
-  if($("btnClear").dataset.arm){ pts=[]; save(); renderTable(); draw(); $("lastBody").innerHTML="—"; delete $("btnClear").dataset.arm; $("btnClear").textContent="Xoá điểm"; return; }
+  if($("btnClear").dataset.arm){ delete $("btnClear").dataset.arm; $("btnClear").textContent="Xoá điểm"; adminGate("Xoá tất cả điểm đo", ()=>{ pts=[]; save(); renderTable(); draw(); $("lastBody").innerHTML="—"; }); return; }
   $("btnClear").dataset.arm="1"; $("btnClear").textContent="Bấm lần nữa để xoá";
   setTimeout(()=>{delete $("btnClear").dataset.arm; $("btnClear").textContent="Xoá điểm";},3000);
 };
@@ -2248,7 +2278,7 @@ function jobSnapshot(){
   const J = k=>{ try{ return JSON.parse(localStorage.getItem(k) || "null"); }catch(e){ return null; } };
   const st = {}; ["stE","stN","stH","stX","stY","hi"].forEach(id=>{ if($(id)) st[id] = $(id).value; });
   return {app:"DIMENSIONAL CONTROL PRO", ver:"1.21.0", time:new Date().toISOString(), pts:pts.map(p=>JSON.parse(JSON.stringify(p,(k,v)=>k[0]==="_"?undefined:v))),
-    cal:J("ts16_cal"), pipe:J("ts16_pipe"), pl:J("ts16_pl"), meas:J("ts16_meas"), cl:J("ts16_cl"), dpt:J("ts16_dpt"), dev:JSON.parse(JSON.stringify(DEVSET)), grid:J("ts16_grid"), res:J("ts16_res"), rep:J("ts16_rep"), station:st, stn: typeof STN !== "undefined" ? {E:STN.E, N:STN.N, H:STN.H, id:STN.id, src:STN.src} : null, photos: typeof photoSnapshot === "function" ? photoSnapshot() : [], nextId:$("nextId").value, drawingName: DWG.loaded ? DWG.name : ""};
+    cal:J("ts16_cal"), pipe:J("ts16_pipe"), pl:J("ts16_pl"), meas:J("ts16_meas"), cl:J("ts16_cl"), dpt:J("ts16_dpt"), stk:J("ts16_stk"), area:J("ts16_area"), map:J("ts16_map"), dev:JSON.parse(JSON.stringify(DEVSET)), grid:J("ts16_grid"), res:J("ts16_res"), rep:J("ts16_rep"), station:st, stn: typeof STN !== "undefined" ? {E:STN.E, N:STN.N, H:STN.H, id:STN.id, src:STN.src} : null, photos: typeof photoSnapshot === "function" ? photoSnapshot() : [], nextId:$("nextId").value, drawingName: DWG.loaded ? DWG.name : ""};
 }
 // Job mới xoá hết → giữ bản chụp job cũ (cả bản vẽ đang mở) để nút ↶ khôi phục lại được
 let JOB_PREV = null;
@@ -2279,6 +2309,8 @@ function jobClearAll(keep){
     if(!keep){ const d0 = {tol:13, tolV:2, strOn:true, strRate:3, strPerM:1, strMin:3, strMax:10, strHl:true, ctrlDev:true, chains:true, cloud:true, markK:1}; Object.assign(DEVSET, d0); }
     devSave(); if(typeof devUiFill === "function") devUiFill();
     CAL.T = null; CAL.res = null; CAL.pairs = []; CAL.capturing = false; CAL.part = 1; $("calPanel").hidden = true; CAL.open = false; calSave();
+    if(typeof repJobReset === "function"){ repJobReset(); pvSaveRep(); }
+    if(typeof jobXReset === "function") jobXReset(null);
     clearDrawing();
     if(typeof RES !== "undefined"){ RES.marks = []; if(typeof resSave === "function") resSave(); }
     ["stE","stN","stH","stX","stY","hi"].forEach(id=>{ if($(id)){ $(id).value = id==="stX"||id==="stY" ? "" : "0"; try{ localStorage.setItem("ts16_"+id, $(id).value); }catch(e){} } });
@@ -2294,13 +2326,14 @@ function jobClearAll(keep){
 /* ---------- JOB MỚI: nhập thông tin báo cáo → sao lưu job cũ → màn hình trắng để thiết lập ---------- */
 function jobNew(){
   const R = typeof REP !== "undefined" ? REP : {};
+  const JN = (()=>{ try{ const o = JSON.parse(localStorage.getItem("ts16_jobNames") || "{}"); return {p: o.p || [], i: o.i || []}; }catch(e){ return {p: [], i: []}; } })();      // 1.69.0: tên dự án / hạng mục đã dùng gần đây
   const has = pts.length || CAL.T || DWG.loaded;
   const cur = has ? `Job hiện tại${R.proj ? ` <b>${esc(R.proj)}</b>` : ""}: ${pts.length} điểm${DWG.loaded ? ", bản vẽ " + esc(DWG.name) : ""}${CAL.T ? ", đã định vị" : ""} – sẽ được <b>sao lưu</b> trước khi xoá (mở lại bằng Mở job).` : "Chưa có dữ liệu – không cần sao lưu.";
   const top = `<div class="jobnew">
     <p class="fpnote">${cur}</p>
     <div class="jgrid">
-      <label><span>Dự án <i>*</i></span><input id="jnProj" placeholder="Tên dự án / công trình" autocomplete="off"></label>
-      <label><span>Hạng mục <i>*</i></span><input id="jnItem" placeholder="VD: Khung thép trục 1–3, tầng 2" autocomplete="off"></label>
+      <label><span>Dự án <i>*</i></span><input id="jnProj" type="search" list="jnProjL" placeholder="Tên dự án / công trình" autocomplete="off" value="${esc(R.proj||JN.p[0]||"")}"><datalist id="jnProjL">${JN.p.map(x=>`<option value="${esc(x)}">`).join("")}</datalist></label>
+      <label><span>Hạng mục <i>*</i></span><input id="jnItem" type="search" list="jnItemL" placeholder="VD: Khung thép trục 1–3, tầng 2" autocomplete="off" value="${esc(R.item||JN.i[0]||"")}"><datalist id="jnItemL">${JN.i.map(x=>`<option value="${esc(x)}">`).join("")}</datalist></label>
       <label>Người đo<input id="jnUser" value="${esc(R.user||"")}"></label>
       <label>Người kiểm tra<input id="jnCheck" value="${esc(R.check||"")}"></label>
       <label>Máy đo<input id="jnInst" value="${esc(R.inst||"Leica TS09")}"></label>
@@ -2328,6 +2361,7 @@ function jobNew(){
       } else { try{ localStorage.setItem("ts16_jobBackup", JSON.stringify(jobSnapshot())); where = "bộ nhớ trình duyệt"; }catch(e){} }
     }
     const info = {proj:v("jnProj"), item:v("jnItem"), user:v("jnUser"), check:v("jnCheck"), inst:v("jnInst") || "Leica TS09", txt:Math.max(0.01, +$("jnTxt").value || 0.15)};
+    try{ const up = (L, x)=>[x].concat(L.filter(y=>y !== x)).slice(0, 8); localStorage.setItem("ts16_jobNames", JSON.stringify({p: up(JN.p, info.proj), i: up(JN.i, info.item)})); }catch(e){}
     const keep = $("jnKeep").checked;
     fpanClose(true);
     jobClearAll(keep);
@@ -2357,6 +2391,7 @@ function jobReset(){
   const sub = `Xoá ${pts.length} điểm${CAL.T ? ", định vị" : ""}${DWG.loaded ? ", bản vẽ " + (DWG.name || "") : ""}, ống / trục vẽ thêm, trạm máy · giữ tên job và cài đặt · có sao lưu, bấm ↶ Hoàn tác để lấy lại`;
   mpick({title: "Làm trắng màn đo như vừa tạo job?", items: [{val: "y", label: "Làm trắng", sub}, {val: "", label: "Huỷ"}], onPick: async v=>{
     if(v !== "y") return;
+    if(typeof admOn === "function" && admOn() && !(await new Promise(r=>adminGate("Làm trắng màn đo", ()=>r(true))))) return;
     let where = "";
     try{ if(bridge && bridge.jobBackup){ const r = await bridge.jobBackup(JSON.stringify(jobSnapshot()), {noShare: true});
         if(!r || !r.ok){ alertBox("Không sao lưu được – chưa xoá gì. " + (r && r.error ? r.error : "")); return; } where = r.file; }
@@ -2402,7 +2437,9 @@ function jobApply(j, cadFn){
     if(j.res && typeof RES !== "undefined"){ RES.marks = j.res.marks || []; if(typeof resSave === "function") resSave(); }
     Object.entries(j.station || {}).forEach(([id,v])=>{ if($(id)){ $(id).value = v; try{ localStorage.setItem("ts16_"+id, v); }catch(e){} } });
     if(j.nextId) setNextId(j.nextId);
-    if(j.rep && typeof REP !== "undefined"){ Object.assign(REP, j.rep); try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(e){}
+    if(typeof repJobReset === "function"){ repJobReset(); pvSaveRep(); }
+    if(typeof jobXReset === "function") jobXReset(j);
+    if(j.rep && typeof REP !== "undefined"){ if(j.rep.auto === undefined) delete REP.auto; Object.assign(REP, j.rep); autoMigrate(); try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(e){}
       Object.entries({repProj:"proj", repItem:"item", repUser:"user", repCheck:"check", repInst:"inst", repSys:"sys", repTxt:"txt"}).forEach(([id,k])=>{ if($(id) && REP[k] != null) $(id).value = REP[k]; }); }
     jobTitle();
     if(cadFn) cadFn();

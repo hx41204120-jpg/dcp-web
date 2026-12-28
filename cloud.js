@@ -17,8 +17,8 @@ cloudSave();
 let CLOUD_BUSY = false;
 
 // 1.62.3: mã bản 2 – thêm đọc danh sách / tải về bản sao lưu (cho Mở job); doGet trả v:2 để app biết mã đã cập nhật
-const CLOUD_SCRIPT_V = 2;
-function cloudScript(){ return `// DIMENSIONAL CONTROL PRO – sao lưu job lên Google Drive của bạn (mã bản 2)
+const CLOUD_SCRIPT_V = 2, CLOUD_SCRIPT_DEL = 3;      // 1.69.0: bản 3 thêm xoá file / xoá trắng
+function cloudScript(){ return `// DIMENSIONAL CONTROL PRO – sao lưu job lên Google Drive của bạn (mã bản 3)
 var KEY = "${CLOUD.key}";          // mã riêng của app – không chia sẻ
 var ROOT = "DCP-SaoLuu";
 function doPost(e){
@@ -33,6 +33,12 @@ function doPost(e){
       L.sort(function(a, b){ return b.time - a.time; });
       return out({ok:true, list:L.slice(0, 300)});
     }
+    if(d.action === "del" || d.action === "wipe"){      // xoá = chuyển vào thùng rác Drive (khôi phục được trong 30 ngày)
+      var n = 0, want = {}; (d.ids || []).forEach(function(i){ want[i] = 1; });
+      var ds = root.getFolders(); while(ds.hasNext()){ var g = ds.next(), gs = g.getFiles();
+        while(gs.hasNext()){ var y = gs.next(); if(y.isTrashed()) continue; if(d.action === "wipe" || want[y.getId()]){ y.setTrashed(true); n++; } } }
+      return out({ok:true, n:n});
+    }
     if(d.action === "get"){                        // tải 1 bản sao lưu (chỉ trong thư mục DCP-SaoLuu)
       var file = DriveApp.getFileById(String(d.id)), p = file.getParents(), ok = false;
       while(p.hasNext()){ var pp = p.next().getParents(); while(pp.hasNext()) if(pp.next().getName() === ROOT) ok = true; }
@@ -46,7 +52,7 @@ function doPost(e){
     return out({ok:true, path: ROOT + "/" + d.day + "/" + name});
   }catch(err){ return out({ok:false, error:String(err)}); }
 }
-function doGet(){ return out({ok:true, app:"DCP-SaoLuu", v:2}); }
+function doGet(){ return out({ok:true, app:"DCP-SaoLuu", v:3}); }
 function folder(p, n){ var it = p.getFoldersByName(n); return it.hasNext() ? it.next() : p.createFolder(n); }
 function out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 `; }
@@ -73,12 +79,13 @@ async function cloudUpload(manual){
   if(!pts.length && !DWG.loaded && !(typeof PIPE !== "undefined" && PIPE.list.length)){ if(manual) toast("Job đang trống – chưa có gì để sao lưu", 2200); return false; }
   CLOUD_BUSY = true; const sig = cloudSig();
   try{
+    if(await cloudConflict(manual)) return false;       // 1.69.0: trên Drive có bản mới hơn của máy khác → hỏi, không ghi đè
     const d = new Date(), z = n=>String(n).padStart(2, "0"), day = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
     const body = JSON.stringify({ key: CLOUD.key, day, name: cloudName(), job: await cloudPack() });
     const r = await fetch(CLOUD.url.trim(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body, redirect: "follow" });
     let j = null; try{ j = await r.json(); }catch(e){}
     if(!j || !j.ok) throw new Error(j && j.error ? j.error : "Máy chủ trả về " + r.status);
-    Object.assign(CLOUD, { last: Date.now(), lastSig: sig, lastPath: j.path || "", lastErr: "" }); cloudSave();
+    Object.assign(CLOUD, { last: Date.now(), lastSig: sig, lastPath: j.path || "", lastErr: "" }); cloudSave(); await cloudMark();
     log("Đã sao lưu lên Google Drive: " + (j.path || "")); if(manual) toast("Đã sao lưu lên Google Drive ✓\n" + (j.path || ""), 3000);
     cloudChip(); return true;
   }catch(e){
@@ -121,9 +128,9 @@ function cloudPage(unlocked){
     fpanOpen("Sao lưu Google Drive", "cloud", [], {cls: "cld", top: `<div class="cldp">
       <p class="fpnote">Đã thiết lập sao lưu Google Drive. Job tự gửi lên Drive khi thay đổi. Thông tin cài đặt được ẩn để tránh sửa nhầm.</p>
       <div class="cldst" id="cloudSt">${cloudStatusTxt()}</div>
-      <div class="gsiact"><button id="cldTest">Gửi thử ngay</button><span style="flex:1"></span><button id="cldUnlock">🔒 Sửa cài đặt…</button></div></div>`});
+      <label class="chk"><input type="checkbox" onchange="CLOUD.pull = this.checked; cloudSave()"${CLOUD.pull !== false ? " checked" : ""}> Tự tải job mới từ Drive về máy</label><div class="gsiact"><button id="cldTest">Gửi thử ngay</button><button onclick="cloudFiles()">File trên Drive…</button><span style="flex:1"></span><button id="cldUnlock">🔒 Sửa cài đặt…</button></div></div>`});
     $("cldTest").onclick = async ()=>{ $("cldTest").disabled = true; $("cldTest").textContent = "Đang gửi…"; await cloudUpload(true); $("cldTest").disabled = false; $("cldTest").textContent = "Gửi thử ngay"; };
-    $("cldUnlock").onclick = cloudUnlockAsk;
+    $("cldUnlock").onclick = ()=>admOn() ? adminGate("Sửa cài đặt Google Drive", ()=>cloudPage(true)) : cloudUnlockAsk();
     return;
   }
   const top = `<div class="cldp">
@@ -134,7 +141,7 @@ function cloudPage(unlocked){
     <label class="cldrow cldurl"><span>Địa chỉ ứng dụng web (Apps Script)</span><input id="cldUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(CLOUD.url)}" autocomplete="off"></label>
     <div class="cldsync"><b>Dùng chung cho máy khác</b> (điện thoại, máy tính, iPad): bấm <b>Chép mã thiết lập</b> / <b>Gửi mã thiết lập</b> ở máy này → trên máy kia mở Cài đặt → Sao lưu Google Drive → dán vào ô địa chỉ → <b>Lưu</b>.
       <div class="gsiact"><button id="cldSyncCopy">Chép mã thiết lập</button><button id="cldSyncShare">Gửi mã thiết lập…</button></div></div>
-    <div class="gsiact"><button id="cldTest">Gửi thử ngay</button><span style="flex:1"></span><button id="cldDef">Về mặc định</button><button id="cldSave" class="primary">Lưu</button></div>
+    <label class="chk"><input type="checkbox" onchange="CLOUD.pull = this.checked; cloudSave()"${CLOUD.pull !== false ? " checked" : ""}> Tự tải job mới từ Drive về máy</label><div class="gsiact"><button id="cldTest">Gửi thử ngay</button><button onclick="cloudFiles()">File trên Drive…</button><span style="flex:1"></span><button id="cldDef">Về mặc định</button><button id="cldSave" class="primary">Lưu</button></div>
     <details class="cldhow"${CLOUD.url ? "" : " open"}><summary>Cách thiết lập (làm 1 lần, khoảng 3 phút)</summary>
       <ol><li>Trên máy tính, mở <b>script.google.com</b> bằng tài khoản Google muốn lưu → <b>Dự án mới</b>.</li>
       <li>Xoá hết chữ có sẵn, dán đoạn mã bên dưới (nút <b>Chép mã</b>) → bấm 💾 Lưu.</li>
@@ -185,7 +192,7 @@ async function cloudList(){
 }
 async function cloudOpen(it){
   toast("Đang tải bản sao lưu từ Google Drive…", 2500);
-  try{ const j = await cloudCall({action: "get", id: it.id}); await jobOpen(null, j.job, it.day + "/" + it.name); }
+  try{ const j = await cloudCall({action: "get", id: it.id}); await jobOpen(null, j.job, it.day + "/" + it.name); CLOUD.seen = CLOUD.seen || {}; CLOUD.seen[String(it.name).replace(/\.json$/i, "")] = it.id; CLOUD.lastSig = cloudSig(); CLOUD.last = Date.now(); cloudSave(); }
   catch(e){ alertBox("Không tải được bản sao lưu: " + e.message); }
 }
 function cloudFmt(it){ const d = new Date(it.time); return { t: isNaN(d) ? it.day : d.toLocaleString("vi-VN", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"}), nm: String(it.name || "").replace(/\.json$/i, "").replace(/_/g, " "), kb: it.size ? (it.size > 1048576 ? (it.size/1048576).toFixed(1) + " MB" : Math.max(1, Math.round(it.size/1024)) + " KB") : "" }; }
@@ -206,3 +213,49 @@ function webStorageNote(){ const i = WEBST.info; if(!i || !i.web) return "";
     ? `<p class="fpnote bad">⚠ Bản web: trình duyệt CHƯA cho lưu lâu dài – job và kích hoạt có thể bị xoá khi máy thiếu bộ nhớ. Thêm app vào Màn hình chính, bật Sao lưu Google Drive và lưu Link kích hoạt (Về &amp; kích hoạt).</p>`
     : `<p class="fpnote">Bản web: dữ liệu lưu lâu dài trong trình duyệt (${mb(i.usage)} / ${mb(i.quota)}).</p>`; }
 setTimeout(()=>{ webStorageCheck(); }, 4000);
+
+/* ---------- 1.69.0 (mục 1): đồng bộ có kiểm soát phiên bản · tự tải về máy · xoá file trên Drive ----------
+   CLOUD.seen[tên job] = id bản mới nhất mà máy này đã gửi / đã mở. Bản mới nhất trên Drive có id khác = máy khác vừa gửi. */
+let CLOUD_ASK = false;
+const cloudNewest = L=>{ const n = cloudName() + ".json"; return (L || []).filter(x=>x.name === n).sort((a, b)=>b.time - a.time)[0] || null; };
+async function cloudMark(){ try{ const j = await cloudCall({action: "list"}), x = cloudNewest(j.list); if(x){ CLOUD.seen = CLOUD.seen || {}; CLOUD.seen[cloudName()] = x.id; CLOUD.got = (CLOUD.got || []).concat([x.id]).slice(-400); cloudSave(); } }catch(e){} }
+// true = có bản mới hơn chưa xử lý (đã hỏi / đang chờ người dùng) → dừng gửi
+async function cloudConflict(manual){
+  if(CLOUD_ASK) return true; if(!manual && Date.now() < (CLOUD.holdTo || 0)) return true;
+  let x = null; try{ x = cloudNewest((await cloudCall({action: "list"})).list); }catch(e){ if(/không|action|undefined/i.test(e.message) && !manual) return false; throw e; }
+  if(!x) return false; CLOUD.seen = CLOUD.seen || {}; const s = CLOUD.seen[cloudName()];
+  if(s === x.id) return false; if(!s && CLOUD.last && Math.abs(x.time - CLOUD.last) < 180000) return false;      // bản cũ của chính máy này (trước 1.69)
+  cloudAsk(x); return true; }
+function cloudAsk(x){
+  if(CLOUD_ASK || typeof mpick !== "function") return; CLOUD_ASK = true; const f = cloudFmt(x), nm = cloudName(), done = ()=>{ CLOUD_ASK = false; };
+  mpick({menu: true, title: `Drive có bản khác của job "${f.nm}"`, items: [
+    {val: "get", label: "Tải bản trên Drive về máy", sub: `gửi lúc ${f.t} · job trên máy được sao lưu trước`},
+    {val: "put", label: "Giữ bản máy này, gửi đè lên Drive", sub: `${pts.length} điểm · bản cũ vào thùng rác Drive`},
+    {val: "wait", label: "Để sau", sub: "tạm ngừng gửi job này 30 phút"}], onPick: async v=>{ done();
+      if(v === "wait"){ CLOUD.holdTo = Date.now() + 30*60000; cloudSave(); return; }
+      if(v === "put"){ CLOUD.seen[nm] = x.id; CLOUD.holdTo = 0; cloudSave(); cloudUpload(true); return; }
+      try{ if(pts.length && bridge && bridge.jobBackup){ const r = await bridge.jobBackup(JSON.stringify(jobSnapshot()), {noShare: true}); if(!r || !r.ok) throw new Error("không sao lưu được job trên máy"); } CLOUD.holdTo = 0; await cloudOpen(x); }catch(e){ alertBox("Chưa tải về: " + e.message); } }});
+  const M = $("mpick"), ob = new MutationObserver(()=>{ if(M.hidden){ ob.disconnect(); if(CLOUD_ASK){ done(); CLOUD.holdTo = Date.now() + 30*60000; cloudSave(); } } }); setTimeout(()=>ob.observe(M, {attributes: true, attributeFilter: ["hidden"]}), 0); }
+// mỗi 5 phút: báo bản mới của job đang mở; tự tải các bản mới của job khác về "Mở job" (bản tự động)
+async function cloudPull(){
+  if(!CLOUD.on || !CLOUD.url || CLOUD_BUSY || CLOUD_ASK || navigator.onLine === false || document.hidden) return; let L; try{ if((await cloudVer()) < 2) return; L = (await cloudCall({action: "list"})).list || []; }catch(e){ return; }
+  if(pts.length || DWG.loaded){ const x = cloudNewest(L), s = (CLOUD.seen || {})[cloudName()]; if(x && s && s !== x.id && Date.now() > (CLOUD.holdTo || 0)){ cloudAsk(x); return; } }
+  if(CLOUD.pull === false || !bridge || !bridge.jobBackup) return; const got = new Set(CLOUD.got || []);
+  if(!CLOUD.pullInit){ CLOUD.pullInit = true; CLOUD.got = L.map(x=>x.id).slice(0, 400); cloudSave(); return; }      // lần đầu: chỉ ghi mốc, không tải cả kho cũ
+  const N = L.filter(x=>!got.has(x.id) && x.name !== cloudName() + ".json").slice(0, 3); let n = 0;
+  for(const x of N){ try{ const j = await cloudCall({action: "get", id: x.id}); if(await cloudKeep(j.job)) n++; CLOUD.got = (CLOUD.got || []).concat([x.id]).slice(-400); cloudSave(); }catch(e){} }
+  if(n) toast(`Đã tải ${n} job mới từ Google Drive – xem ở Mở job`, 3000); }
+async function cloudKeep(txt){ const j = JSON.parse(txt); if(!j || !Array.isArray(j.pts)) return false; const r = await bridge.jobBackup(txt, {auto: true, keepDwg: true}); return !!(r && r.ok); }
+setInterval(cloudPull, 5*60000); setTimeout(cloudPull, 40000);
+// trang quản lý file trên Drive
+async function cloudFiles(){
+  fpanOpen("File trên Google Drive", "cloud", [], {cls: "jl", top: `<div class="jl"><div id="cfL" class="jllist"><p class="fpnote">Đang đọc Google Drive…</p></div><div class="gsiact"><button id="cfDel" class="danger" disabled>Xoá file đã chọn</button><button id="cfWipe" class="danger">Xoá trắng Drive…</button></div><p class="fpnote">Xoá = chuyển vào thùng rác Google Drive, khôi phục được trong 30 ngày.</p></div>`});
+  const r = await cloudList(), E = $("cfL"); if(!E) return; if(r.need){ E.innerHTML = `<p class="fpnote">${esc(r.msg)}</p>`; $("cfWipe").disabled = true; return; }
+  const v = await cloudVer(), S = new Set(); if(!$("cfL")) return; if(v < CLOUD_SCRIPT_DEL){ $("cfWipe").disabled = true; E.insertAdjacentHTML("beforebegin", `<p class="fpnote bad"><b>Chưa xoá được:</b> mã Apps Script đang là bản ${v}. Vào Cài đặt sao lưu → Chép mã (bản ${CLOUD_SCRIPT_DEL}) → dán đè trong script.google.com → Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản mới.</p>`); }
+  E.innerHTML = r.list.length ? r.list.map((x, i)=>{ const f = cloudFmt(x); return `<label class="jlrow cfr"><input type="checkbox" data-cf="${i}"><span class="jlt"><b>${esc(f.nm)}</b></span><span class="jlm">${f.t} · ${esc(x.day)}${f.kb ? " · " + f.kb : ""}</span></label>`; }).join("") : `<p class="fpnote">Chưa có file nào.</p>`;
+  E.onchange = e=>{ const i = e.target.dataset.cf; if(i == null) return; e.target.checked ? S.add(+i) : S.delete(+i); $("cfDel").disabled = !S.size || v < CLOUD_SCRIPT_DEL; $("cfDel").textContent = S.size ? `Xoá ${S.size} file đã chọn` : "Xoá file đã chọn"; };
+  const run = async (o, what)=>{ try{ toast("Đang xoá…", 1500); const j = await cloudCall(o); toast(`Đã chuyển ${j.n} file vào thùng rác Drive`, 2600); log(what + ": " + j.n + " file"); cloudFiles(); }catch(e){ alertBox("Không xoá được: " + e.message); } };
+  $("cfDel").onclick = ()=>{ const X = [...S].map(i=>r.list[i]); mpick({menu: true, title: `Xoá ${X.length} file trên Google Drive?`, items: [{val: "y", label: "Xoá", sub: X.slice(0, 4).map(x=>cloudFmt(x).nm + " (" + cloudFmt(x).t + ")").join(" · ") + (X.length > 4 ? " …" : "")}], onPick: ()=>adminGate(`Xoá ${X.length} file Google Drive`, ()=>run({action: "del", ids: X.map(x=>x.id)}, "Xoá file Google Drive"))}); };
+  $("cfWipe").onclick = ()=>{ if(!admOn()){ toast("Xoá trắng cần quyền Admin – đặt mật khẩu ở Cài đặt › Admin & bảo mật trước", 3500); return; }
+    ctrDlg("Xoá trắng dữ liệu Drive", `<div class="plset"><div class="bad"><b>Tất cả ${r.list.length} file sao lưu sẽ vào thùng rác.</b></div><label>Gõ XOA để xác nhận<input id="cfX" type="text" autocomplete="off"></label></div>`, ()=>{ if($("cfX").value.trim().toUpperCase() !== "XOA"){ toast("Chưa gõ đúng – không xoá gì", 2000); return; } setTimeout(()=>adminGate("Xoá trắng Google Drive", ()=>run({action: "wipe"}, "Xoá trắng Google Drive")), 60); }, "Tiếp tục"); };
+}

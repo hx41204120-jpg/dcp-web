@@ -273,7 +273,7 @@ function pickDelete(){
       else if(v.startsWith("pn")){ const p = pts[+v.slice(2)];
         ctrDlg(`Đổi tên điểm ${p.id}`, `<div class="plset"><label>Tên điểm mới<input id="pnIn" type="text" maxlength="16" value="${esc(p.id)}"></label></div>`,
           ()=>{ const t = $("pnIn").value.trim(); if(!t || t === p.id) return; if(pts.some(o=>o !== p && o.id === t)){ toast("Tên " + t + " đã có", 2000); return; } p.id = t; save(); renderTable(); draw(); showLast(p); }, "Lưu"); return; }
-      else if(v[0] === "p"){ const i = +v.slice(1), p = pts[i]; pts.splice(i, 1); save(); DEVVER++; renderTable(); if(pts.length) showLast(pts[pts.length-1]); toast("Đã xoá điểm " + p.id + " – bấm ↶ để khôi phục", 2500); }
+      else if(v[0] === "p"){ const i = +v.slice(1), p = pts[i]; adminGate("Xoá điểm " + p.id, ()=>{ pts.splice(i, 1); save(); DEVVER++; renderTable(); draw(); if(pts.length) showLast(pts[pts.length-1]); toast("Đã xoá điểm " + p.id + " – bấm ↶ để khôi phục", 2500); }); }
       else if(v[0] === "d"){ const l = PLN.list.splice(+v.slice(1), 1)[0]; plSave(); toast("Đã xoá " + l.name + " – bấm ↶ để khôi phục", 2500); }
       else if(v[0] === "e"){ plEdit(+v.slice(1)); return; }
       draw(); }});

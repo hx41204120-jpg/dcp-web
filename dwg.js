@@ -403,7 +403,7 @@ function levelName(i, L){ const nm = typeof REP !== "undefined" && REP.edt && RE
 // có bản vẽ DXF hoặc có hình thang / ống đã vẽ (để chọn mốc K, bắt điểm)
 function dwgOrPl(){ return !!(DWG.loaded || (typeof plSnapPts === "function" && plSnapPts().length > 0) || (typeof CLN !== "undefined" && CLN.list.length > 0)); }
 function devOn(){ return !!DEVSET.show && (DWG.loaded || (typeof PLN !== "undefined" && PLN.list.length > 0) || (typeof CLN !== "undefined" && CLN.list.length > 0) || (typeof DPT !== "undefined" && DPT.list.length > 0) || pts.some(p=>(p.pp && p.pp.u === "free") || p.col)); }
-function zU(p){ return p.H == null ? null : p.H - zBP(p); }
+function zU(p){ return p.H == null ? null : p.H - zBP(p) + (p.doff && +p.doff.z ? p.doff.z/1000 : 0); }
 // cao độ chuẩn của 1 điểm: điểm phần cũ giữ cao độ chuẩn lúc chốt phần (p.pZ)
 function zBP(p){ return p && p.pZ != null ? p.pZ : zBase(); }
 function stationDisp(){ return disp({E:+$("stE").value||0, N:+$("stN").value||0}); }
@@ -1485,7 +1485,7 @@ const LAB = { on:false, hit:[], drag:null };
 function labBar(){
   const nH = pts.filter(p=>p.labHide && Object.keys(p.labHide).length).length, nM = pts.filter(p=>p.lab && Object.keys(p.lab).length).length;
   const sel = LAB.sel ? `Đã chọn <b>${{x:"ΔX", y:"ΔY", z:"ΔZ"}[LAB.sel.k]} điểm ${esc(LAB.sel.p.id)}</b> <span class="labn"><button data-a="nl" aria-label="Trái">◀</button><button data-a="nu" aria-label="Lên">▲</button><button data-a="nd" aria-label="Xuống">▼</button><button data-a="nr" aria-label="Phải">▶</button></span><button data-a="rst">Vị trí tự động</button><button data-a="del" class="danger">Xoá</button> · ` : "";
-  calBar(`<b>Chỉnh nhãn độ lệch</b>: ${matchMedia("(pointer:coarse)").matches ? "chạm để chọn, kéo số đã chọn hoặc bấm ◀▲▼▶ để dời" : "kéo con số / vòng ΔZ để dời · chạm để chọn rồi bấm Xoá"}. ${sel}Đã dời ${nM} điểm, ẩn ${nH} điểm. <button data-a="show">Hiện lại tất cả</button><button data-a="auto">Vị trí tự động</button><button data-a="done" class="primary">Xong</button>`, a=>{
+  calBar(`<b>Chỉnh sửa trên màn đo</b> (số độ lệch, DIM, ghi chú, nét vẽ): ${matchMedia("(pointer:coarse)").matches ? "chạm để chọn, kéo số đã chọn hoặc bấm ◀▲▼▶ để dời" : "kéo con số / vòng ΔZ để dời · chạm để chọn rồi bấm Xoá"}. ${sel}Đã dời ${nM} điểm, ẩn ${nH} điểm. <button data-a="show">Hiện lại tất cả</button><button data-a="auto">Vị trí tự động</button><button data-a="done" class="primary">Xong</button>`, a=>{
     const NG = {nl:[-1,0], nr:[1,0], nu:[0,-1], nd:[0,1]}[a];
     if(NG && LAB.sel){ labNudge(NG[0]*4, NG[1]*4); return; }
     if(a === "rst" && LAB.sel){ const s = LAB.sel; if(s.p.lab){ delete s.p.lab[s.k]; if(!Object.keys(s.p.lab).length) delete s.p.lab; } save(); draw(); labBar(); return; }
@@ -1501,7 +1501,7 @@ function labNudge(dx, dy){
   p.lab = p.lab || {}; p.lab[s.k] = [cur[0] + dx/h.K, cur[1] + dy/h.K]; save(); draw();
 }
 function labEdit(on){
-  LAB.on = on; LAB.drag = null; LAB.sel = null; document.body.classList.toggle("labEdit", on);
+  LAB.on = on; LAB.drag = null; LAB.sel = null; if(typeof OED !== "undefined") OED.sel = OED.drag = OED.tap = null; document.body.classList.toggle("labEdit", on);
   if(on){ try{ if(!$("home").hidden) homeClose(); if(!$("fpan").hidden) fpanClose(false); }catch(e){} labBar(); } else calBar(null);
   draw();
 }

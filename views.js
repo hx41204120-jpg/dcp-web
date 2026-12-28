@@ -103,6 +103,12 @@ const ICONS = {
   lastCard: IC(`<rect x="14" y="14" width="64" height="64" rx="8" fill="#fff" stroke="${VK}" stroke-width="3"/><path d="M14 30h64" stroke="${VK}" stroke-width="3"/><rect x="22" y="40" width="14" height="14" rx="3" fill="${F}" stroke="${O}" stroke-width="2.4"/><rect x="39" y="40" width="14" height="14" rx="3" fill="${F}" stroke="${O}" stroke-width="2.4"/><rect x="56" y="40" width="14" height="14" rx="3" fill="#fff" stroke="${R}" stroke-width="2.4"/><path d="M22 64h48" stroke="${G}" stroke-width="3"/><circle cx="22" cy="22" r="3" fill="${O}"/>`),
   chipsBar: IC(`<rect x="26" y="8" width="40" height="76" rx="7" fill="#fff" stroke="${VK}" stroke-width="3"/><rect x="31" y="17" width="30" height="9" rx="3" fill="${O}"/><path d="M33 44h26M33 54h26M33 64h18" stroke="${G}" stroke-width="2.6"/><path d="M74 36l8-8 8 8M82 28v22" stroke="${VK}" stroke-width="3"/>`),
   shotBar: IC(`<rect x="26" y="8" width="40" height="76" rx="7" fill="#fff" stroke="${VK}" stroke-width="3"/><rect x="31" y="64" width="30" height="11" rx="3" fill="${O}"/><path d="M33 24h26M33 34h26M33 44h18" stroke="${G}" stroke-width="2.6"/><path d="M74 58l8 8 8-8M82 66V44" stroke="${VK}" stroke-width="3"/>`),
+  // 1.69.0
+  trys: IC(`<circle cx="46" cy="46" r="26" stroke="${VK}" stroke-width="3" stroke-dasharray="7 6"/><circle cx="46" cy="46" r="6" fill="${O}"/><path d="M46 8v14M46 70v14M8 46h14M70 46h14" stroke="${VK}" stroke-width="3"/><path d="M66 66l16 16M82 66L66 82" stroke="${R}" stroke-width="4"/>`),
+  stk: IC(`<circle cx="46" cy="40" r="28" fill="#fff" stroke="${VK}" stroke-width="3"/><circle cx="46" cy="40" r="15" stroke="${O}" stroke-width="3"/><circle cx="46" cy="40" r="4" fill="${O}"/><path d="M46 40V86M38 78l8 9 8-9" stroke="${R}" stroke-width="3"/>`),
+  area: IC(`<path d="M16 68L26 22l46-6 6 44-34 20z" fill="${F}" stroke="${O}" stroke-width="3"/><g fill="${VK}"><circle cx="16" cy="68" r="5"/><circle cx="26" cy="22" r="5"/><circle cx="72" cy="16" r="5"/><circle cx="78" cy="60" r="5"/><circle cx="44" cy="80" r="5"/></g><text x="47" y="55" text-anchor="middle" font-family="Segoe UI,Arial" font-size="18" font-weight="700" fill="${VK}">m²</text>`),
+  gmap: IC(`<path d="M10 24l24-10 24 10 24-10v54l-24 10-24-10-24 10z" fill="#d9e8d4" stroke="${VK}" stroke-width="3"/><path d="M34 14v54M58 24v54" stroke="${VK}" stroke-width="2"/><path d="M46 62c-10-12-15-18-15-26a15 15 0 0 1 30 0c0 8-5 14-15 26z" fill="${O}" stroke="${VK}" stroke-width="2.6"/><circle cx="46" cy="36" r="5" fill="#fff"/>`),
+  adm: IC(`<path d="M46 8l30 11v22c0 20-12 34-30 43-18-9-30-23-30-43V19z" fill="#fff" stroke="${VK}" stroke-width="3"/><rect x="32" y="42" width="28" height="22" rx="3" fill="${O}"/><path d="M37 42v-7a9 9 0 0 1 18 0v7" stroke="${VK}" stroke-width="3.4"/>`),
   home: IC(`<rect x="12" y="12" width="28" height="28" rx="5" stroke="${VK}" stroke-width="3.4"/><rect x="52" y="12" width="28" height="28" rx="5" fill="${O}" stroke="${O}" stroke-width="3.4"/><rect x="12" y="52" width="28" height="28" rx="5" stroke="${VK}" stroke-width="3.4"/><rect x="52" y="52" width="28" height="28" rx="5" stroke="${VK}" stroke-width="3.4"/>`),
 };
 const click = id => ()=>{ const b = $(id); if(b) b.click(); };
@@ -117,16 +123,16 @@ const HOME_TABS = [
     ["lastCard","Điểm mới nhất", ()=>mobLastOpen(), false, "phone"], ["chipsBar","Hàng thông tin trên", ()=>mobToggle("chipsOff"), false, "phone"], ["shotBar","Thanh bắn điểm", ()=>mobToggle("barOff"), false, "phone"],
     H_("Từ file & bản vẽ"),
     ["dwg","Bản vẽ DXF / DWG", click("btnDwgOpen")], ["gsi","Nhập dữ liệu", ()=>gsiImportOpen()], ["rxf","Nhận file từ máy", ()=>rxfPage()], ["doff","Dời điểm đo (offset)", ()=>doffDlg()],
-    ["grid","Khung lưới trục", ()=>fpGrid()], ["pfree","Bắn ống không vẽ", ()=>ppStart("free","top")], ["colv","Độ thẳng cột", ()=>colStart()], ["pdraw","Vẽ ống", ()=>plNew("pipe")], ["ptrap","Vẽ hình thang", ()=>plNew("trap")], ["pdel","Chọn đối tượng", ()=>pickDelete()], ["ctool","Công cụ vẽ", ()=>ctOpen()], ["dpt","Điểm thiết kế", ()=>dpPage()], ["mlin","Đo thẳng", ()=>meNew("lin")], ["mali","Đo xiên", ()=>meNew("ali")], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
+    ["grid","Khung lưới trục", ()=>fpGrid()], ["pfree","Bắn ống không vẽ", ()=>ppStart("free","top")], ["colv","Độ thẳng cột", ()=>colStart()], ["pdraw","Vẽ ống", ()=>plNew("pipe")], ["ptrap","Vẽ hình thang", ()=>plNew("trap")], ["pdel","Chọn đối tượng", ()=>pickDelete()], ["ctool","Công cụ vẽ", ()=>ctOpen()], ["dpt","Điểm thiết kế", ()=>dpPage()], ["trys","Đo không lưu", ()=>tryToggle()], ["stk","Bố trí điểm", ()=>stkPage()], ["mlin","Đo thẳng", ()=>meNew("lin")], ["mali","Đo xiên", ()=>meNew("ali")], ["trim","Cắt trục (Trim)", ()=>trimStart()], ["photo","Dữ liệu ảnh", ()=>photoPanel()]]},
   {id:"cal", name:"② Chọn chế độ", icon:"refline", tiles:[
     ["refline","Reference Line", click("btnCal2")], ["cal4","4 Point", click("btnCal4")], ["ctr","Nội suy tâm", ()=>ctrPage()], ["pipeAx","Nội suy tâm ống", ()=>pipeOpen()], ["resect","Giao hội nghịch", click("btnResPanel")],
     ["member","Cấu kiện hộp", click("btnMemPanel")]]},
   {id:"out", name:"③ Kết quả", icon:"plan", tiles:[
     ["plan","Mặt bằng sai số", ()=>fsvOpen("plan"), true], ["data","Số liệu điểm đo", ()=>fsvOpen("data")], ["coords","Toạ độ trước / sau xét trục", ()=>fsvOpen("coords")],
-    ["straight","Độ thẳng trục", ()=>fsvOpen("straight")], ["frame","Kích thước & đường chéo", ()=>fpDims()], ["meas","Bắn 2 lần (X rồi Y)", ()=>twoPage()]]},
+    ["straight","Độ thẳng trục", ()=>fsvOpen("straight")], ["area","Đo diện tích", ()=>fsvOpen("area")], ["gmap","Bản đồ vệ tinh", ()=>fsvOpen("map")], ["frame","Kích thước & đường chéo", ()=>fpDims()], ["meas","Bắn 2 lần (X rồi Y)", ()=>twoPage()]]},
   {id:"rep", name:"④ Báo cáo & Xuất", icon:"pdf", tiles:[
     H_("Báo cáo"),
-    ["devShow","Chỉnh nhãn độ lệch", ()=>labEdit(true)],
+    ["devShow","Chỉnh sửa trên màn đo", ()=>labEdit(true)],
     ["tol","Thông tin báo cáo", ()=>fpRep()], ["data","Chọn điểm đưa vào báo cáo", ()=>{ dataFilter = "all"; fsvOpen("data"); }],
     ["photo","Trang ảnh hiện trường", ()=>photoPanel()],
     H_("Xuất file"),
@@ -136,7 +142,7 @@ const HOME_TABS = [
   {id:"set", name:"⑤ Cài đặt", icon:"menu", tiles:[
     ["tol","Dung sai & độ thẳng", ()=>fpTol()], ["devShow","Hiển thị độ lệch", ()=>fpDev()], ["theme","Sáng / Ngoài trời / Tối", click("railTheme")], ["phone","Giao diện điện thoại / máy tính", ()=>uiPick()], ["outk","Độ dày nét & cỡ chữ ngoài trời", ()=>fpOutdoor()],
     ["names","Ẩn / hiện tên điểm", click("railNames")], ["sound","Âm báo bật / tắt", "sound"], ["snap","Bắt điểm & kính lúp", ()=>fpSnap()], ["feat","Bật / tắt tính năng", ()=>featPanel()], ["tiles","Tuỳ chỉnh Trang chủ", ()=>tilePanel()], ["menu","Tuỳ chỉnh đầy đủ", ()=>openMenu()],
-    ["sim","Giả lập bắn", click("btnSimPanel")],
+    ["sim","Giả lập bắn", click("btnSimPanel")], ["adm","Admin & bảo mật", ()=>admPage()], ["cloud","Sao lưu Google Drive", ()=>cloudPage()],
     ["guide","Hướng dẫn sử dụng", ()=>guideView()]]},
 ];
 /* Ngoài trời: chỉnh độ dày nét và cỡ chữ trên màn hình đo (lưu lại, chỉ áp dụng ở giao diện Ngoài trời) */
@@ -196,7 +202,7 @@ let FSV = null;
 function fsvOpen(kind){
   if(kind === "plan"){ planFull(true); return; }
   FSV = kind;
-  const meta = {data:["data","Số liệu điểm đo"], coords:["coords","Toạ độ trước / sau xét trục"], straight:["straight","Độ thẳng trục"]}[kind];
+  const meta = {data:["data","Số liệu điểm đo"], coords:["coords","Toạ độ trước / sau xét trục"], straight:["straight","Độ thẳng trục"], area:["area","Đo diện tích"], map:["gmap","Bản đồ vệ tinh"]}[kind];
   $("fsvIco").innerHTML = ICONS[meta[0]]; $("fsvTitle").textContent = meta[1];
   $("fsv").hidden = false; document.body.classList.add("ovl-open");
   fsvRender();
@@ -208,6 +214,8 @@ function fsvRender(){
   if(FSV === "data") return viewData(B, T);
   if(FSV === "coords") return viewCoords(B, T);
   if(FSV === "straight") return viewStraight(B, T);
+  if(FSV === "area") return viewArea(B, T);
+  if(FSV === "map") return viewMap(B, T);
 }
 const vf3 = v => v == null || !isFinite(v) ? "—" : v.toFixed(3);
 const mmS = v => v == null ? "—" : (Math.round(v*1000) > 0 ? "+" : Math.round(v*1000) < 0 ? "−" : "") + Math.abs(Math.round(v*1000));
@@ -216,7 +224,7 @@ function viewData(B, T){
   T.innerHTML = ["all:Tất cả","bad:Chỉ điểm vượt","k:Mốc K","out:Ngoài báo cáo"].map(s=>{ const [k,l] = s.split(":"); return `<button class="seg1${dataFilter===k?" on":""}" data-f="${k}">${l}</button>`; }).join("");
   T.querySelectorAll("button").forEach(b=>b.onclick = ()=>{ dataFilter = b.dataset.f; viewData(B, T); });
   const ax = CAL.T ? ["X","Y"] : ["E","N"];
-  let rows = pts.map((p,i)=>({p, i, dv: deviation(p), q: disp(p), k: typeof isK === "function" && isK(p)}));
+  let rows = pts.map((p,i)=>({p, i, dv: deviation(p), q: ofsPos(p), k: typeof isK === "function" && isK(p)}));
   if(dataFilter === "bad") rows = rows.filter(r=>r.dv && !r.dv.ok);
   if(dataFilter === "k") rows = rows.filter(r=>r.k);
   if(dataFilter === "out") rows = rows.filter(r=>r.p.noRep);
@@ -225,14 +233,15 @@ function viewData(B, T){
   const nOk = rows.filter(r=>r.dv && r.dv.ok).length, nBad = rows.filter(r=>r.dv && !r.dv.ok).length;
   B.innerHTML = `<div class="fsum"><div><span>Số điểm</span><b>${rows.length}</b></div><div><span>Đạt</span><b class="ok">${nOk}</b></div><div><span>Vượt</span><b class="bad">${nBad}</b></div><div><span>Dung sai</span><b>±${+DEVSET.tol||0} mm</b></div><div><span>Ngoài báo cáo</span><b>${nOut}</b></div></div>
   ${farIn.length ? `<div class="farhint">⚠ ${farIn.length} điểm nằm xa khung trục (${farIn.slice(0,8).map(p=>esc(p.id)).join(", ")}${farIn.length > 8 ? "…" : ""}) – sẽ làm báo cáo bị thu nhỏ. <button id="btnFarOut">Không đưa ${farIn.length} điểm này vào báo cáo</button></div>` : ""}
-  <div class="fscroll"><table class="big"><thead><tr><th>#</th><th>Điểm</th><th>Gán vào</th><th>${ax[0]} (m)</th><th>${ax[1]} (m)</th><th>${CAL.T&&CAL.T.z0!=null?"Z":"H"} (m)</th><th>Δ${ax[0]}</th><th>Δ${ax[1]}</th><th>ΔZ</th><th>Kết quả</th><th title="Đưa điểm vào báo cáo PDF / DXF">Báo cáo</th><th>Sửa</th></tr></thead><tbody>${
+  <div class="fscroll"><table class="big"><thead><tr><th>#</th><th>Điểm</th><th>Gán vào</th><th>${ax[0]} (m)</th><th>${ax[1]} (m)</th><th>${CAL.T&&CAL.T.z0!=null?"Z":"H"} (m)</th><th>Δ${ax[0]}</th><th>Δ${ax[1]}</th><th>ΔZ</th><th>Offset</th><th>Kết quả</th><th title="Đưa điểm vào báo cáo PDF / DXF">Báo cáo</th><th>Sửa</th></tr></thead><tbody>${
     rows.slice().reverse().map(r=>{ const d = r.dv, z = zU(r.p), oc = v => v ? ' class="bad"' : "";
       return `<tr data-i="${r.i}"${r.p.noRep ? ' class="norep"' : ""}><td>${r.i+1}</td><td><b>${esc(r.p.id)}</b>${r.k?' <span class="ktag">K</span>':""}${far.has(r.p)?' <span class="fartag">xa khung</span>':""}</td><td>${d?esc(d.type):"—"}</td><td>${vf3(rX(r.q.x))}</td><td>${vf3(rY(r.q.y))}</td><td>${z==null?"—":z.toFixed(3)}</td>`
-        + `<td${oc(d&&d.ox)}>${d&&!/x/.test(d.na||"")?mmS(d.dx):"—"}</td><td${oc(d&&d.oy)}>${d&&!/y/.test(d.na||"")?mmS(d.dy):"—"}</td><td${oc(d&&d.oz)}>${d&&d.dh!=null?mmS(d.dh):"—"}</td><td>${d?`<span class="badge ${d.ok?"ok":"bad"}">${d.ok?"Đạt":"Vượt"}</span>`:"—"}</td><td class="repc"><input type="checkbox" data-rep="${r.i}"${r.p.noRep ? "" : " checked"} aria-label="Đưa ${esc(r.p.id)} vào báo cáo"></td><td class="repc"><button class="edb" data-ed="${r.i}" aria-label="Sửa điểm ${esc(r.p.id)}">✎</button></td></tr>`; }).join("")
+        + `<td${oc(d&&d.ox)}>${d&&!/x/.test(d.na||"")?mmS(d.dx):"—"}</td><td${oc(d&&d.oy)}>${d&&!/y/.test(d.na||"")?mmS(d.dy):"—"}</td><td${oc(d&&d.oz)}>${d&&d.dh!=null?mmS(d.dh):"—"}</td><td class="repc">${ofsCell(r.p)}</td><td>${d?`<span class="badge ${d.ok?"ok":"bad"}">${d.ok?"Đạt":"Vượt"}</span>`:"—"}</td><td class="repc"><input type="checkbox" data-rep="${r.i}"${r.p.noRep ? "" : " checked"} aria-label="Đưa ${esc(r.p.id)} vào báo cáo"></td><td class="repc"><button class="edb" data-ed="${r.i}" aria-label="Sửa điểm ${esc(r.p.id)}">✎</button></td></tr>`; }).join("")
   }</tbody></table></div><p class="fhint">Chạm vào một dòng để đóng màn hình này và phóng tới điểm đó trên bản vẽ.</p>`;
   B.querySelectorAll("input[data-rep]").forEach(c=>{ c.onclick = e=>e.stopPropagation(); c.onchange = ()=>{ const p = pts[+c.dataset.rep]; if(c.checked) delete p.noRep; else p.noRep = true; save(); viewData(B, T); }; });
   B.querySelectorAll("td.repc").forEach(td=>td.onclick = e=>e.stopPropagation());
   B.querySelectorAll("button[data-ed]").forEach(b=>b.onclick = e=>{ e.stopPropagation(); pointEdit(+b.dataset.ed); });
+  B.querySelectorAll("[data-of]").forEach(b=>b.onclick = e=>{ e.stopPropagation(); ofsDlg(+b.dataset.of, ()=>viewData(B, T)); });
   if($("btnFarOut")) $("btnFarOut").onclick = ()=>{ farIn.forEach(p=>{ p.noRep = true; }); save(); toast(`Đã bỏ ${farIn.length} điểm xa khung khỏi báo cáo`); viewData(B, T); };
   B.querySelectorAll("tr[data-i]").forEach(tr=>tr.onclick = ()=>{ const p = pts[+tr.dataset.i]; fsvClose(); const q = disp(p); view.cx = q.x; view.cy = q.y; if(view.s < 40) view.s = 40; draw(); showLast(p); });
 }

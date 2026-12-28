@@ -1,10 +1,11 @@
 // tỉ lệ ký hiệu riêng cho báo cáo PDF / DXF (chỉnh trong màn xem trước) – tách hẳn với màn hình đo
-function repMK(){ const k = +REP.mk; return k > 0 ? k : 1; }
-function repAL(){ const k = +REP.al; return k > 0 ? k : 1; }      // 1.68.2: hệ số CHIỀU DÀI mũi tên độ lệch (riêng với cỡ đầu mũi "Mũi tên")
-function repNK(){ const k = +REP.nk; return k > 0 ? k : repMK(); }
+// 1.69.0: = hệ số người dùng × hệ số Auto (RAU, pdfnote.js)
+function repMK(){ return uK("mk")*RAU.h; }
+function repAL(){ return uK("al")*RAU.l; }      // 1.68.2: hệ số CHIỀU DÀI mũi tên độ lệch (riêng với cỡ đầu mũi "Mũi tên")
+function repNK(){ return (+REP.nk > 0 ? +REP.nk : uK("mk"))*RAU.t; }
 // 1.65.3: mũi tên độ lệch theo kiểu bản vẽ kỹ thuật – thân là nét cố định 0,25 mm, đầu mũi kín tô đặc tỉ lệ rộng : dài = 1 : 3,
 // dài 2,5 mm × hệ số "Mũi tên" (không quá 60% chiều dài mũi tên). Chiều dài mũi tên L = 6,4·NK·MK mm → h = L·arwHK().
-const ARW_STD_W = Math.atan(1/6), ARW_SW = 0.25;
+const ARW_STD_W = Math.atan(0.09/0.525), ARW_SW = 0.25;
 function arwHK(){ return Math.min(0.6, 2.5/(6.4*repNK())); }
 // 1.66.0: XOAY MẶT BẰNG trên báo cáo – bản vẽ cao (dọc) xoay 90° để nằm ngang trang A3 → tỉ lệ to hơn.
 // REP.rot: "auto" (xoay khi được tỉ lệ lớn hơn) | "0" | "90". Khi xoay: cả mặt bằng nằm trong <g rotate(-90)>, các số độ lệch, vòng ΔZ,
@@ -16,7 +17,7 @@ function planSVGR(rows, Wmm, Hmm){
   // 1.68.0: bỏ xoay mặt bằng theo yêu cầu – thay bằng khổ trang ĐỨNG (REP.orient = "v"); phần dưới giữ lại nhưng không chạy
   RPROT = 0; RPROT_LAST = 0;
   const m = "0";
-  if(m === "0") return planSVG(rows, Wmm, Hmm);
+  if(m === "0") return planAuto(rows, Wmm, Hmm);
   RPROT = 1; let B; try{ B = planSVG(rows, Hmm, Wmm); } finally { RPROT = 0; }
   if(m === "auto"){ const A = planSVG(rows, Wmm, Hmm); if(!B.scale || (A.scale && A.scale <= B.scale)) return A;      // không lớn hơn → giữ nguyên
     RPROT = 1; try{ B = planSVG(rows, Hmm, Wmm); } finally { RPROT = 0; } }                                              // dựng lại để số liệu DXF theo bản xoay
@@ -137,6 +138,7 @@ function planSVG(rows, Wmm, Hmm){
   // cửa sổ giấy: căn hộp nội dung vào giữa vùng vẽ
   const q = box(k), ox = (Wmm - q.w)/2 - q.L + (+REP.pdx || 0), oy = (Hmm - q.h)/2 - q.T + (+REP.pdy || 0);   // pdx/pdy: dời khung trong màn xem trước
   a = -ox/k; b = a + Wmm/k; d = oy/k; c = d - Hmm/k;
+  rtSet(a, d, k, Wmm, Hmm);
   const X = x => ((x-a)*k).toFixed(2), Y = y => ((d-y)*k).toFixed(2);
   let TOP = "";
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${Wmm}mm" height="${Hmm}mm" viewBox="0 0 ${Wmm} ${Hmm}">`;
@@ -158,8 +160,8 @@ function planSVG(rows, Wmm, Hmm){
       // kiểu đường trên giấy: giữ tỉ lệ nét / khe của linetype, chu kỳ ≈ 14 mm (×LTSCALE riêng của đối tượng) – không phụ thuộc tỉ lệ mặt bằng nên in ra luôn thấy rõ nét đứt
       const tot = pat ? pat.reduce((x,y)=>x + Math.abs(y), 0) : 0;
       const dash = tot > 0 ? pat.map(v=>Math.max(0.35, Math.abs(v)/tot*14*Math.min(3, Math.max(0.3, p.lts || 1)))).map(v=>v.toFixed(2)).join(" ") : "";
-      const w = Math.max(0.08, Math.min(0.3, (p.lw > 0 ? p.lw : 25)/100*0.5)).toFixed(2);
-      const key = (DEVSET.repMono === false ? pc(p.col) : dash ? (DEVSET.clColRep && DEVSET.clCol ? DEVSET.clCol : "#d81b1b") : "#6e7378") + "|" + w + "|" + dash;   // khung bản vẽ: đen nhạt; đường tâm (center line): đỏ như CAD
+      const w = Math.max(0.2, Math.min(0.35, (p.lw > 0 ? p.lw : 25)/100*0.5)).toFixed(2);      // 1.69.0: nét tối thiểu 0,2 mm, đậm hơn (trước 0,08–0,12 mm bị mờ / đứt khi xem, in)
+      const key = (DEVSET.repMono === false ? pc(p.col) : dash ? (DEVSET.clColRep && DEVSET.clCol ? DEVSET.clCol : "#d81b1b") : "#3a3f44") + "|" + w + "|" + dash;   // khung bản vẽ: đen nhạt; đường tâm (center line): đỏ như CAD
       let pd = byCol.get(key) || ""; pd += "M" + X(P[0][0]) + " " + Y(P[0][1]); for(let i=1;i<P.length;i++) pd += "L" + X(P[i][0]) + " " + Y(P[i][1]); byCol.set(key, pd); }
     s += `<g data-dwg="1">`;
     byCol.forEach((pd, key)=>{ const [c, w, dash] = key.split("|"); s += `<path d="${pd}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`; });
@@ -181,21 +183,17 @@ function planSVG(rows, Wmm, Hmm){
   if(typeof ppPlanSVG === "function") s += ppPlanSVG(X, Y, k);
   if(typeof colPlanSVG === "function") s += colPlanSVG(X, Y);         // độ thẳng cột: trạm máy, tia ngắm, tóm tắt      // ống: CL + viền + kích thước từ giữa      // điểm thiết kế      // đường tâm vẽ thêm + kích thước (Công cụ vẽ)
   // gốc (0,0): Reference Line → tại mốc K1; 4 Point → giao 2 đường chéo của 4 mốc thiết kế
-  let KTOP = "", TOPDOT = "", ARWL = "";      // ARWL: mũi tên độ lệch – vẽ trên nét kích thước, có viền trắng → đường gióng / kích thước không cắt qua mũi tên
+  let ORG = null, KTOP = "", TOPDOT = "", ARWL = "";      // ARWL: mũi tên độ lệch – vẽ trên nét kích thước, có viền trắng → đường gióng / kích thước không cắt qua mũi tên
   { const o = repOrigin();
     if(o && o[0]>=a && o[0]<=b && o[1]>=c && o[1]<=d){ const x=+X(o[0]), y=+Y(o[1]);
-      // ký hiệu nhỏ (mũi tên 7 mm); chữ "Gốc (0,0)" nằm dưới thân mũi tên X, cách đỉnh gốc – không đè lên đỉnh
-      KTOP += `<g stroke-width="0.3"><line x1="${x}" y1="${y}" x2="${x+7}" y2="${y}" stroke="#d81b1b"/><line x1="${x}" y1="${y}" x2="${x}" y2="${y-7}" stroke="#1d7f3f"/></g>`
-        + `<path d="M${x+7} ${y}l-1.6 -0.65v1.3Z" fill="#d81b1b"/><path d="M${x} ${y-7}l-0.65 1.6h1.3Z" fill="#1d7f3f"/>`
-        + `<text x="${x+7.6}" y="${y+0.7}" font-family="Arial" font-size="1.9" fill="#d81b1b" font-weight="bold"${repUp(x+8.1, y)}>X</text><text x="${x-0.7}" y="${y-7.6}" font-family="Arial" font-size="1.9" fill="#1d7f3f" font-weight="bold"${repUp(x-0.2, y-8.3)}>Y</text>`
-        + `<text x="${x+1.8}" y="${y+2.4}" font-family="Arial" font-size="1.6" fill="#17201c" stroke="#fff" stroke-width="0.5" paint-order="stroke"${repUp(x+1.8, y+1.8)}>Gốc (0,0)</text>`; } }
+      ORG = orgMark(x, y, Wmm, Hmm); KTOP += ORG.svg; } }
   // điểm khống chế
   // (báo cáo không vẽ mốc K – tam giác và tên K1, K2…)
   // điểm đo + độ lệch
   const placed = [];
   // (tên mốc K không in trên báo cáo → không chiếm chỗ; trước đây ô tên K vô hình đẩy số độ lệch ở góc K ra xa)
   { const o = repOrigin();     // ký hiệu Gốc (0,0) + chữ: số / vòng ΔZ né, không che chữ "Gốc"
-    if(o && o[0]>=a && o[0]<=b && o[1]>=c && o[1]<=d){ const x = +X(o[0]), y = +Y(o[1]); placed.push([x + 1.5, y + 0.6, 8.4, 2.4], [x, y - 0.7, 9.4, 1.4], [x - 0.8, y - 9.4, 1.6, 9.4]); } }
+    if(o && o[0]>=a && o[0]<=b && o[1]>=c && o[1]<=d){ const x = ORG ? ORG.cx : +X(o[0]), y = ORG ? ORG.cy : +Y(o[1]); placed.push([x + 1.5, y + 0.6, 8.4, 2.4], [x, y - 0.7, 9.4, 1.4], [x - 0.8, y - 9.4, 1.6, 9.4]); } }
   if(typeof abDiagObst === "function") abDiagObst(X, Y).forEach(b=>placed.push([b[0], b[1], b[2], b[3], 2]));   // [.., trọng số] nét dẫn mảnh: né nhưng không đẩy vòng ΔZ đi xa      // số độ lệch né mũi dẫn đường chéo
   // lượt 1: thân mũi tên của mọi điểm vào danh sách vật cản (số / tên của điểm khác sẽ né)
   if(DEVSET.style !== "line" && tolPos()) rows.forEach(r=>{ const dv = r.dv; if(!dv || !(!r.k || showK()) || dvHidden(dv)) return;
@@ -306,7 +304,7 @@ function planSVG(rows, Wmm, Hmm){
   s += ARWL;
   s += TOPDOT;
   s += KTOP;
-  s += TOP;          // số độ lệch + vòng cao độ (có nền trắng) vẽ sau cùng → luôn nổi trên nét bản vẽ, mũi tên, kích thước
+  s += TOP + pnSVG();          // số độ lệch + vòng cao độ (có nền trắng) vẽ sau cùng → luôn nổi trên nét bản vẽ, mũi tên, kích thước
   s += `<defs><marker id="ar" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L6 3L0 6Z" fill="context-stroke"/></marker></defs>`;
   // mũi tên Bắc (không vẽ thước tỉ lệ)
   // 1.50.0: bỏ mũi tên hướng Y / N ở góc mặt bằng
@@ -319,9 +317,17 @@ function planSVG(rows, Wmm, Hmm){
 let REP_ALL = null, REP_FLI = null, REP_DXF = null, REP_DXF_K = 0;   // REP_DXF: vị trí nhãn báo cáo cho DXF; REP_DXF_K: mm giấy / m thực của báo cáo
 function repIdx(p){ return (REP_ALL || pts).indexOf(p); }
 // chữ sửa tay trên màn xem trước (REP.edt[key]); key: fl:i tên sàn · co:i:cột toạ độ / độ lệch trong bảng · dm:/dd: chữ kích thước
-function repTx(key, def){ const o = REP.edt && REP.edt[key]; return o != null && o !== "" ? esc(o) : def; }
+// 1.68.5: chữ kích thước sửa tay nhớ kèm số tự động lúc sửa (REP.edtB) – đo lại / dời điểm làm số tự động đổi thì bỏ chữ sửa tay, in số đo mới → PDF không lệch với màn đo
+let REP_AUTO = {}, REP_OVR = {};      // số tự động của từng chữ kích thước; các chữ đang bị sửa tay khác số đo (key → [tự động, sửa tay])
+function repTx(key, def){ const o = REP.edt && REP.edt[key], dim = /^d[md]:/.test(key); if(dim) REP_AUTO[key] = def;
+  if(o == null || o === "") return def;
+  if(dim){ const b = REP.edtB && REP.edtB[key]; if(b != null && b !== def) return def; if(o !== def) REP_OVR[key] = [def, o]; }
+  return esc(o); }
+// dữ liệu chỉ thuộc 1 job (chữ sửa tay, vị trí / ẩn hàng kích thước, dời khung) → xoá khi tạo / mở job khác, không để dính sang số liệu job mới
+function repJobReset(){ REP.notes = []; delete REP.notesOff; delete REP.orgD; delete REP.orgK; REP.edt = {}; REP.edtB = {}; REP.labC = {}; REP.labTop = []; REP.pdx = 0; REP.pdy = 0; }
 function repTd(key, def, cls){ return `<td${cls ? ` class="${cls}"` : ""}>${def}</td>`; }     // 1.38.0: bảng toạ độ giữ chữ mặc định, không sửa tay
 function buildReportHTML(){
+  RTF = {}; REP_AUTO = {}; REP_OVR = {};
   const L = typeof frameLevels === "function" ? frameLevels() : null;
   if(!L || L.length < 2 || REP.byFloor === false) return buildReportHTML1();
   const all = pts, groups = L.map(()=>[]);
@@ -391,6 +397,8 @@ function buildReportHTML1(){
       + (hasDev ? repTd(CK+"dx", dv&&!/x/.test(dv.na||"")?f1(dv.dx*1000):"") + repTd(CK+"dy", dv&&!/y/.test(dv.na||"")?f1(dv.dy*1000):"") + repTd(CK+"dh", dv&&dv.dh!=null?f1(dv.dh*1000):"") + `<td><b>${dv?(dv.d*1000).toFixed(1):""}</b></td>${res}<td class="l sv">${dv?dv.type + (dv.mem ? " · " + esc(memLabel(dv.mem)) : ""):""}</td>` : "")
       + `</tr>`;
   }).join("");
+  const SKR = tRows.filter(r=>skipOn(r.p)), OFR = tRows.filter(r=>r.p.doff && ofsTxt(r.p));      // 1.69.0: chú thích điểm offset / không xét
+  const skNote = SKR.length || OFR.length ? `<div class="sknote">${SKR.length ? `<div>* Không xét khi đánh giá: ${SKR.map(r=>`<b>${esc(r.p.id)}</b> (${skipTxt(r.p)}${r.p.skip.why ? " – " + esc(r.p.skip.why) : ""})`).join("; ")}.</div>` : ""}${OFR.length ? `<div>Điểm gửi, đã cộng offset (mm): ${OFR.map(r=>`<b>${esc(r.p.id)}</b> ${ofsTxt(r.p)}`).join("; ")}.</div>` : ""}</div>` : "";
   const thead = `<tr><th rowspan="2">STT</th><th rowspan="2">Tên điểm</th>${MP ? '<th rowspan="2">Phần</th>' : ""}${KC ? '<th rowspan="2">Mốc</th>' : ""}${DES?'<th colspan="2">Thiết kế (m)</th>':""}${RAW?'<th colspan="3">Máy bắn (m)</th>':""}${SET?`<th colspan="3">${CAL.T?"Sau set trục (m)":"Tâm đo thực tế (m)"}</th>`:""}${hasDev?'<th colspan="4">Độ lệch (mm)</th><th rowspan="2">Kết quả</th><th rowspan="2">So với</th>':""}</tr>
     <tr>${DES?"<th>X</th><th>Y</th>":""}${RAW?"<th>E</th><th>N</th><th>H</th>":""}${SET?`<th>${CAL.T?"X":"E"}</th><th>${CAL.T?"Y":"N"}</th><th>${CAL.T&&CAL.T.z0?"Z":"H"}</th>`:""}${hasDev?"<th>ΔX</th><th>ΔY</th><th>ΔH</th><th>Tổng</th>":""}</tr>`;
   const strT = "";
@@ -421,7 +429,7 @@ function buildReportHTML1(){
   const footBox = "";      // 1.38.0: bỏ ô tổng hợp thống kê (tổng điểm, đạt, vượt…) ở trang bảng
   for(let i=0;i<tPages;i++){
     tablePages += `<section class="page">${head(i+1+P1,total)}${i === 0 ? footBox : ""}<div class="tbw"><h2>Bảng toạ độ và độ lệch</h2>${stnTxt}
-      <table class="tb">${cg}<thead>${thead}</thead><tbody>${rowArr.slice(pgStart(i), pgEnd(i)).join("") || `<tr><td colspan="${nCols}" class="l">${REP.onlyBadRows ? "Không có điểm vượt dung sai." : "—"}</td></tr>`}</tbody></table></div>
+      <table class="tb">${cg}<thead>${thead}</thead><tbody>${rowArr.slice(pgStart(i), pgEnd(i)).join("") || `<tr><td colspan="${nCols}" class="l">${REP.onlyBadRows ? "Không có điểm vượt dung sai." : "—"}</td></tr>`}</tbody></table>${i === tPages - 1 ? skNote : ""}</div>
       ${i===tPages-1 && !strOwn ? strT + sign() : ""}</section>`;
   }
   if(strOwn) tablePages += `<section class="page">${head(tPages+1+P1,total)}${strT}${sign()}</section>`;
@@ -473,7 +481,7 @@ ${VPG ? `.page.pv{width:297mm;height:420mm}.page.pv .hd{grid-template-columns:1f
 .scale{position:absolute;left:14mm;top:43mm;font-size:9pt;background:#0f4c5c;color:#fff;padding:1mm 2.5mm;border-radius:1mm}
 h2{font-size:11pt;margin:0 0 3mm;color:#0f4c5c;border-left:1.2mm solid #e8862a;padding-left:2.5mm}
 table{width:100%;border-collapse:collapse;font-size:8.5pt;font-variant-numeric:tabular-nums}
-.tbw{width:max-content;max-width:100%;margin:0 auto}table.tb{table-layout:fixed;width:auto;min-width:0;max-width:100%}table.tb col:last-child{width:44mm}table.tb td{font-family:Arial,sans-serif;padding:1.1mm 1.8mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}table.tb th{padding:1.3mm 1mm;font-size:7.8pt;line-height:1.15}
+.sknote{margin-top:3mm;font-size:8.5pt;line-height:1.45;max-width:380mm;white-space:normal}.tbw{width:max-content;max-width:100%;margin:0 auto}table.tb{table-layout:fixed;width:auto;min-width:0;max-width:100%}table.tb col:last-child{width:44mm}table.tb td{font-family:Arial,sans-serif;padding:1.1mm 1.8mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}table.tb th{padding:1.3mm 1mm;font-size:7.8pt;line-height:1.15}
 table.tb td.c{text-align:center}table.tb td.sv{font-size:7.8pt;color:#33414b}table.tb tbody tr:nth-child(even):not(.bad):not(.grp) td{background:#f6f8fa}
 .stn{display:flex;flex-wrap:wrap;gap:1.5mm 6mm;margin:-1mm 0 2.5mm;font-size:8.5pt;color:#1d2125}.stn .st{background:#eef4f6;border:0.25mm solid #b9ccd3;border-radius:1mm;padding:1mm 2.5mm;font-variant-numeric:tabular-nums}.stn b{color:#0f4c5c;margin-right:1.5mm}.stn .sx{color:#3d6a74}
 th{background:#0f4c5c;color:#fff;border:0.2mm solid #2c6a78;padding:1.2mm 1.5mm;font-size:8pt}
@@ -496,6 +504,7 @@ tr.grp td{background:#eef2f5;color:#0f3f6e;font-weight:bold;text-align:left;font
 .fside .lg div{display:flex;align-items:center;gap:1.5mm;margin:0.3mm 0;line-height:1.15}.fside .lg svg{flex:0 0 9mm}
 ${typeof PHOTO_REPORT_CSS !== "undefined" ? PHOTO_REPORT_CSS : ""}
 ${typeof UF_CSS !== "undefined" ? UF_CSS : ""}
+${pnCss()}
 </style></head><body>
 ${!P1 ? "" : UF1 ? ufPage1(UF1, plot, rows.filter(x=>x.dv && !x.dv.ok).length + repStrBad(), total) : VPG && FORM1 ? formPage1v(plot, rows.filter(x=>x.dv && !x.dv.ok).length + repStrBad(), total) : VPG ? `<section class="page pv">${head(1,total)}
   <div class="plot">${plot.svg}</div>
@@ -524,6 +533,25 @@ function devZPickNear(ox, oy, sx, sy, off, R, placed){
 function repStrBad(){ const ab = (DWG.loaded && DEVSET.show) ? asBuilt() : null; return abStraight(ab).filter(s=>!s.ok).length; }
 
 /* ---------- DXF (R12, mở được trong mọi bản AutoCAD) ---------- */
+// chữ có dấu → \\U+XXXX (file ghi ASCII, AutoCAD đọc đúng tiếng Việt)
+function dxfU(s){ return String(s).replace(/[^\x20-\x7E]/g, c=>"\\U+" + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")); }
+/* 1.69.0 (mục 13): DIM là đối tượng DIMENSION thật (kéo, sửa được trong AutoCAD). DXFD = {B: [các khối *Dn], n}; null = kiểu cũ (nét rời) */
+let DXFD = null;
+// p1, p2: 2 chân (m); q: 1 điểm trên đường kích thước; ang: 0 | 90 | null (xiên); tx: chữ; th: cao chữ (đơn vị bản vẽ); tp: tâm chữ
+function dxfDim(g, U, lay, p1, p2, q, ang, t1, t2, th, tp){
+  const D = DXFD, nm = "*D" + (++D.n), G = (c, v)=>D.B.push(String(c), String(v)), ln = (l, a, b)=>{ G(0,"LINE"); G(8,l); G(10,U(a[0])); G(20,U(a[1])); G(30,0); G(11,U(b[0])); G(21,U(b[1])); G(31,0); };
+  let a, b, dir; if(ang === 90){ a = [q[0], p1[1]]; b = [q[0], p2[1]]; } else if(ang === 0){ a = [p1[0], q[1]]; b = [p2[0], q[1]]; } else { const ux = p2[0] - p1[0], uy = p2[1] - p1[1], L = Math.hypot(ux, uy) || 1, nx = -uy/L, ny = ux/L, k = (q[0] - p1[0])*nx + (q[1] - p1[1])*ny; a = [p1[0] + nx*k, p1[1] + ny*k]; b = [p2[0] + nx*k, p2[1] + ny*k]; }
+  const ar = Math.atan2(b[1] - a[1], b[0] - a[0]), un = +U(1)/1, h = th*0.9/un; let rot = ang == null ? ar*180/Math.PI : ang; if(rot > 90.01) rot -= 180; if(rot <= -89.99) rot += 180;
+  G(0,"BLOCK"); G(8,"0"); G(2,nm); G(70,1); G(10,0); G(20,0); G(30,0); G(3,nm);
+  const ext = (p, e)=>{ const dx = e[0] - p[0], dy = e[1] - p[1], L = Math.hypot(dx, dy); if(L < 1e-9) return; const s = Math.min(L*0.4, th*1.2/un)/L, o = th*0.5/un/L; ln(lay, [p[0] + dx*s, p[1] + dy*s], [e[0] + dx*o, e[1] + dy*o]); };
+  ext(p1, a); ext(p2, b); ln(lay, a, b);
+  [[a, ar + Math.PI], [b, ar]].forEach(([e, w])=>{ const P = d=>[e[0] - h*Math.cos(w + d), e[1] - h*Math.sin(w + d)], u = P(0.17), v = P(-0.17); G(0,"SOLID"); G(8,lay); [[10, e], [11, u], [12, v], [13, v]].forEach(([c, z])=>{ G(c,U(z[0])); G(c+10,U(z[1])); G(c+20,0); }); });
+  const cr = Math.cos(rot*Math.PI/180), sr = Math.sin(rot*Math.PI/180), T = (s, up, l)=>{ const x = tp[0] - sr*up, y = tp[1] + cr*up; G(0,"TEXT"); G(8,l); G(10,U(x)); G(20,U(y)); G(30,0); G(40,th.toFixed(4)); G(1,dxfU(s)); G(50,rot.toFixed(4)); G(72,1); G(11,U(x)); G(21,U(y)); G(31,0); G(73,2); };
+  if(t2){ T(t1, th*0.75/un, "KT_DO"); T(t2, -th*0.75/un, "KT_THIETKE"); } else T(t1, th*0.75/un, "KT_DO");
+  G(0,"ENDBLK"); G(8,"0");
+  g(0,"DIMENSION"); g(8,lay); g(2,nm); g(10,U(b[0])); g(20,U(b[1])); g(30,0); g(11,U(tp[0])); g(21,U(tp[1])); g(31,0); g(70,(ang == null ? 1 : 0) + 128); g(1,dxfU(t1) + (t2 ? "\\X" + dxfU(t2) : ""));
+  g(13,U(p1[0])); g(23,U(p1[1])); g(33,0); g(14,U(p2[0])); g(24,U(p2[1])); g(34,0); if(ang) g(50,ang); g(3,"DCP");
+}
 function buildDXF(){
   // 1.62.8: dựng báo cáo một lần để lấy đúng vị trí số độ lệch / vòng ΔZ đã né chồng chữ (giống xem trước PDF) → DXF không còn số đè lên nhau
   let RD = null; REP_DXF = {}; try{ buildReportHTML(); RD = REP_DXF.k ? REP_DXF : null; }catch(e){} REP_DXF = null;
@@ -533,7 +561,7 @@ function buildDXF(){
   const L = [];
   const g = (c,v)=>{ L.push(String(c)); L.push(String(v)); };
   const kname = DEVSET.kmode==="k3d" ? "K3D" : "K2D";
-  const layers = [["BAN_VE",8,"CONTINUOUS"],["TAM_TRUC",1,"TAMTRUC"],["DIEM_DO",4,"CONTINUOUS"],["TEN_DIEM",7,"CONTINUOUS"],["LECH_DAT",3,"CONTINUOUS"],["LECH_VUOT",1,"CONTINUOUS"],["DINH_VI",30,"CONTINUOUS"],[kname,1,"CENTER"],["TOADO_MAY",8,"CONTINUOUS"],["LECH_Z",1,"CONTINUOUS"],["GOC_TRUC",2,"CONTINUOUS"],["KT_DO",3,"CONTINUOUS"],["KT_THIETKE",5,"CONTINUOUS"],["KT_DUONG",5,"CONTINUOUS"],["KT_GIONG",5,"CONTINUOUS"],["DUONG_CHEO",6,"CONTINUOUS"],["MAY_VUOT",1,"CONTINUOUS"],["DO_THANG",1,"CONTINUOUS"],["DO_THANG_DAT",3,"CONTINUOUS"],["VE_THEM",5,"CONTINUOUS"],["GHI_CHU",2,"CONTINUOUS"],["HINH_THANG",8,"CONTINUOUS"],["KT_THANG",7,"CONTINUOUS"]];
+  const layers = [["DIEM_TK",4,"CONTINUOUS"],["BAN_VE",8,"CONTINUOUS"],["TAM_TRUC",1,"TAMTRUC"],["DIEM_DO",4,"CONTINUOUS"],["TEN_DIEM",7,"CONTINUOUS"],["LECH_DAT",3,"CONTINUOUS"],["LECH_VUOT",1,"CONTINUOUS"],["DINH_VI",30,"CONTINUOUS"],[kname,1,"CENTER"],["TOADO_MAY",8,"CONTINUOUS"],["LECH_Z",1,"CONTINUOUS"],["GOC_TRUC",2,"CONTINUOUS"],["KT_DO",3,"CONTINUOUS"],["KT_THIETKE",5,"CONTINUOUS"],["KT_DUONG",5,"CONTINUOUS"],["KT_GIONG",5,"CONTINUOUS"],["DUONG_CHEO",6,"CONTINUOUS"],["MAY_VUOT",1,"CONTINUOUS"],["DO_THANG",1,"CONTINUOUS"],["DO_THANG_DAT",3,"CONTINUOUS"],["VE_THEM",5,"CONTINUOUS"],["GHI_CHU",2,"CONTINUOUS"],["HINH_THANG",8,"CONTINUOUS"],["KT_THANG",7,"CONTINUOUS"]];
   // 1.64.2: định vị nhiều phần – mỗi phần 1 lớp PHAN_k (màu như màn đo: xanh dương · cam · xanh lá · tím · xanh ngọc · hồng), khung nét đứt + nhãn
   const PACI = [5, 30, 3, 200, 4, 6], PON = typeof partsOn === "function" && partsOn(), paci = k=>PACI[((+k || 1) - 1) % PACI.length];
   const PL = PON ? [...new Set(repRows().map(r=>ptPart(r.p)))].sort((a, b)=>a - b) : [];
@@ -554,10 +582,13 @@ function buildDXF(){
   // 1.62.8: tên điểm + toạ độ máy để TẮT sẵn (báo cáo không in, bật lại trong Layer của CAD) – tránh đè lên số độ lệch
   const OFF = {TEN_DIEM: 1, TOADO_MAY: 1};
   layers.forEach(([n,c,lt])=>{ g(0,"LAYER"); g(2,n); g(70,0); g(62, OFF[n] ? -c : c); g(6,lt); });
-  g(0,"ENDTAB"); g(0,"ENDSEC");
+  g(0,"ENDTAB");
+  DXFD = REP.dxfDim === false ? null : {B: [], n: 0};
+  if(DXFD){ const f = v=>v.toFixed(4); g(0,"TABLE"); g(2,"DIMSTYLE"); g(70,1); g(0,"DIMSTYLE"); g(2,"DCP"); g(70,0); g(3,""); g(4,""); g(5,""); g(6,""); g(7,""); [[40,1],[41,th*0.9],[42,th*0.8],[43,th*2],[44,th*0.5],[45,0],[46,0],[47,0],[48,0],[140,th],[141,0],[142,0],[143,25.4],[144,1],[145,0],[146,1],[147,th*0.4]].forEach(([c, v])=>g(c, f(v))); [[71,0],[72,0],[73,0],[74,0],[75,0],[76,0],[77,1],[78,8],[170,0],[171,2],[172,0],[173,0],[174,0],[175,0],[176,0],[177,0],[178,0]].forEach(([c, v])=>g(c, v)); g(0,"ENDTAB"); }
+  g(0,"ENDSEC"); const iBlk = L.length;
   g(0,"SECTION"); g(2,"ENTITIES");
   const line = (lay,x1,y1,x2,y2)=>{ g(0,"LINE"); g(8,lay); g(10,U(x1)); g(20,U(y1)); g(30,0); g(11,U(x2)); g(21,U(y2)); g(31,0); };
-  const text = (lay,x,y,h,s)=>{ g(0,"TEXT"); g(8,lay); g(10,U(x)); g(20,U(y)); g(30,0); g(40,h.toFixed(4)); g(1,s); };
+  const text = (lay,x,y,h,s)=>{ g(0,"TEXT"); g(8,lay); g(10,U(x)); g(20,U(y)); g(30,0); g(40,h.toFixed(4)); g(1,dxfU(s)); };
   // nét bản vẽ: nét có kiểu đường đứt (CENTER, DASHED… – đường tâm trục) → lớp TAM_TRUC màu đỏ như báo cáo; còn lại → BAN_VE
   if(DWG.loaded && DWG.lastG && DWG.lastG.prims){ const LTt = DWG.ltypes || {};
     DWG.lastG.prims.forEach(p=>{ if(p.fill || !p.pts || p.pts.length < 2) return; const pat = LTt[String(p.lt || "").toUpperCase()], lay = pat && pat.some(v=>v < 0) ? "TAM_TRUC" : "BAN_VE";
@@ -636,13 +667,20 @@ function buildDXF(){
   });
   if(typeof asBuiltDXF === "function") asBuiltDXF(g, line, text, U, u, tm);
   // 1.65.0: phần vẽ thêm (nét, đường tâm, ghi chú) + hình thang & kích thước hình thang
-  if(typeof ct2DXF === "function") ct2DXF(line, (lay, x, y, h, s)=>text(lay, x, y, h ? h/(RD ? RD.k : 20)/u : th, s), (lay, x, y, r)=>{ g(0,"CIRCLE"); g(8,lay); g(10,U(x)); g(20,U(y)); g(30,0); g(40,U(r)); });
+  const kPap = RD ? RD.k : 20, dSolid = (lay, p, w)=>{ const h = 2.4/kPap, A = [p.x + h*Math.cos(w - 0.28), p.y + h*Math.sin(w - 0.28)], B = [p.x + h*Math.cos(w + 0.28), p.y + h*Math.sin(w + 0.28)]; g(0,"SOLID"); g(8,lay); [[10, [p.x, p.y]], [11, A], [12, B], [13, B]].forEach(([c, z])=>{ g(c,U(z[0])); g(c+10,U(z[1])); g(c+20,0); }); };
+  if(typeof ct2DXF === "function") ct2DXF(line, (lay, x, y, h, s)=>text(lay, x, y, h ? h/(RD ? RD.k : 20)/u : th, s), (lay, x, y, r)=>{ g(0,"CIRCLE"); g(8,lay); g(10,U(x)); g(20,U(y)); g(30,0); g(40,U(r)); }, dSolid);
+  if(typeof pnDXF === "function") pnDXF(line, (lay, x, y, h, s)=>text(lay, x, y, h/kPap/u, s), (lay, x, y, r)=>{ g(0,"CIRCLE"); g(8,lay); g(10,U(x)); g(20,U(y)); g(30,0); g(40,U(r)); }, dSolid, kPap);
+  // 1.69.0: kích thước đo thẳng / xiên và điểm thiết kế
+  if(typeof MEAS !== "undefined") MEAS.list.forEach(m=>{ const G0 = meWorld(m), t = meText(m); if(DXFD) dxfDim(g, U, "KT_DUONG", [m.a.x, m.a.y], [m.b.x, m.b.y], G0.q, G0.ang, t, "", th, G0.mid); else { line("KT_DUONG", G0.a[0], G0.a[1], G0.b[0], G0.b[1]); line("KT_GIONG", m.a.x, m.a.y, G0.a[0], G0.a[1]); line("KT_GIONG", m.b.x, m.b.y, G0.b[0], G0.b[1]); text("KT_DO", G0.mid[0], G0.mid[1], th, t); } });
+  if(typeof DPT !== "undefined") DPT.list.forEach(d=>{ const r = tm*0.6; line("DIEM_TK", d.x - r, d.y - r, d.x + r, d.y + r); line("DIEM_TK", d.x + r, d.y - r, d.x - r, d.y + r); if(!hideNames()) text("DIEM_TK", d.x + r, d.y + r, th*0.8, String(d.id)); });
   if(typeof trapDXF === "function") trapDXF(g, line, U, RD ? RD.k : 20, u);
   if(CAL.T){ const L = Math.max(1, tm*8);
     line("GOC_TRUC", 0, 0, L, 0); line("GOC_TRUC", 0, 0, 0, L);
     text("GOC_TRUC", L*1.05, 0, th, "X"); text("GOC_TRUC", 0, L*1.05, th, "Y");
     text("GOC_TRUC", tm*0.5, -tm*1.6, th*0.8, `Goc truc (0,0) - xoay ${(CAL.T.th*180/Math.PI).toFixed(5)} do`); }
   g(0,"ENDSEC"); g(0,"EOF");
+  if(DXFD && DXFD.B.length) L.splice(iBlk, 0, "0", "SECTION", "2", "BLOCKS", ...DXFD.B, "0", "ENDSEC");
+  DXFD = null;
   return L.join("\r\n") + "\r\n";
 }
 
@@ -671,15 +709,27 @@ function baseName(){ return (safeFileName(REP.proj) || "DimensionalControl") + "
 async function exportPDF(){
   if(!pts.length){ log("Chưa có điểm để xuất báo cáo."); return; }
   if(!bridge || !bridge.exportPdf){ log("Xuất PDF chỉ có trong bản .exe."); return; }
+  const html = buildReportHTML(), ov = Object.entries(REP_OVR);
+  // 1.68.5: còn chữ kích thước sửa tay khác số đo → hỏi trước khi xuất
+  if(ov.length && typeof mpick === "function"){
+    mpick({menu:true, title:`${ov.length} chữ kích thước sửa tay khác số đo`, items:[
+      {val:"auto", label:"Xuất theo số đo (nên dùng)", sub: ov.slice(0, 4).map(([, [a, b]])=>`${b} → ${a}`).join(" · ") + (ov.length > 4 ? " …" : "")},
+      {val:"keep", label:"Giữ chữ sửa tay", sub:"PDF sẽ khác màn đo ở các chỗ này"}], onPick: v=>{
+        if(v === "auto"){ if(typeof pvSnap === "function") pvSnap(); ov.forEach(([k])=>{ delete REP.edt[k]; if(REP.edtB) delete REP.edtB[k]; }); pvSaveRep(); if(!$("pv").hidden) pvRender(true); }
+        exportPDFGo(buildReportHTML()); }});
+    return; }
+  await exportPDFGo(html);
+}
+async function exportPDFGo(html){
   log("Đang tạo báo cáo PDF…");
-  const f = await bridge.exportPdf(buildReportHTML(), baseName() + "_BaoCao.pdf");
+  const f = await bridge.exportPdf(html, baseName() + "_BaoCao.pdf");
   log(f ? "Đã xuất PDF: " + f : "Đã huỷ xuất PDF.");
 }
 async function exportDXF(){
   if(!pts.length){ log("Chưa có điểm để xuất."); return; }
   if(!bridge){ log("Chỉ có trong bản .exe."); return; }
-  const f = await bridge.saveFile(buildDXF(), baseName() + ".dxf", [{name:"AutoCAD DXF", extensions:["dxf"]}]);
-  if(f) log("Đã xuất DXF: " + f);
+  const go = async d=>{ REP.dxfDim = d; pvSaveRep(); const f = await bridge.saveFile(buildDXF(), baseName() + ".dxf", [{name:"AutoCAD DXF", extensions:["dxf"]}]); if(f) log("Đã xuất DXF: " + f); };
+  if(typeof mpick === "function") mpick({menu:true, title:"Xuất DXF", items:[{val:"d", label:"DIM sửa được trong AutoCAD", sub:"mỗi kích thước là 1 đối tượng DIMENSION"}, {val:"l", label:"DIM dạng nét rời", sub:"kiểu cũ, dùng khi phần mềm khác không đọc được DIM"}], onPick: v=>go(v === "d")}); else go(true);
 }
 async function exportGSI(){
   if(!pts.length){ log("Chưa có điểm để xuất."); return; }
@@ -696,6 +746,7 @@ async function exportGSI(){
 }
 function repInit(){
   try{ Object.assign(REP, JSON.parse(localStorage.getItem("ts16_rep")||"{}")); }catch(e){}
+  autoMigrate();
   const map = {repProj:"proj", repItem:"item", repUser:"user", repCheck:"check", repInst:"inst", repSys:"sys", repTxt:"txt", repScale:"scale"};
   Object.entries(map).forEach(([id,k])=>{
     $(id).value = REP[k];

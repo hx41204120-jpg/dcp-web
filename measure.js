@@ -81,3 +81,8 @@ function meHit(px, py){
     if(d < 22 && (!best || d < best.d)) best = {i, d}; });
   return best;
 }
+// 1.69.0: hình học kích thước theo toạ độ bản vẽ (m) cho DXF – khoảng cách đường kích thước như lúc xem ở 1:50 (28 / 22 px ≈ 0,3 m) + phần đã dời
+function meWorld(m){ const A = [m.a.x, m.a.y], B = [m.b.x, m.b.y], off = 0.3 + (+m.off || 0); let a, b, ang = null;
+  if(m.mode === "lin"){ if(m.ax === "x"){ const y = Math.max(A[1], B[1]) + off; a = [A[0], y]; b = [B[0], y]; ang = 0; } else { const x = Math.max(A[0], B[0]) + off; a = [x, A[1]]; b = [x, B[1]]; ang = 90; } }
+  else { const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, nx = -dy/L, ny = dx/L; a = [A[0] + nx*off, A[1] + ny*off]; b = [B[0] + nx*off, B[1] + ny*off]; }
+  return {a, b, q: a, ang, mid: [(a[0] + b[0])/2, (a[1] + b[1])/2]}; }

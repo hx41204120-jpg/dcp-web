@@ -21,7 +21,7 @@ function asBuiltCalc(){
   const at = new Map();
   pts.forEach(p=>{
     if(!showK() && isK(p)) return;                                 // điểm mốc K/định vị: lấy luôn sai số dư làm độ lệch
-    const dv = deviation(p); if(!dv) return;
+    const dv = deviation(p); if(!dv || (/x/.test(dv.na||"") && /y/.test(dv.na||""))) return;      // bỏ xét cả X và Y → không có kích thước
     // điểm gán giao trục / tâm cột, hoặc điểm chỉ bắt vuông góc về 1 trục (dv.na): vẫn đo được kích thước theo phương còn lại
     if(!/giao trục|tâm|đỉnh|điểm TK/.test(dv.type) && !dv.na) return;   // 1.57.2: + điểm thiết kế (DPT)
     if(dv.hx || dv.hy) return;                               // độ lệch vượt ngưỡng đang ẩn → không đưa vào chuỗi kích thước
@@ -254,30 +254,32 @@ function asBuiltCanvas(){
       ctx.textAlign = "center"; ctx.fillStyle = G; ctx.fillText(tt.m, 0, -4); ctx.fillStyle = B; ctx.fillText(tt.d, 0, fs + 1); ctx.restore(); return w0; };
     ctx.lineWidth = 1;
     const MKc = (typeof markK === "function" ? markK() : 1)*(typeof SCRK !== "undefined" ? SCRK : 1), stagH = 2*fs + 10;
-    ab.chains.forEach(ch=>{
+    if(typeof OED !== "undefined") OED.ch = [];
+    ab.chains.forEach((ch, ci)=>{
       // chuỗi đặt ngoài tầm mũi tên độ lệch; nhịp ngắn → so le 2 tầng
       const o1 = Math.max(62, 42*1.35*MKc + 19*MKc + 16);
       const len = s=> ch.dir === "h" ? Math.abs(sx(s.b.tx) - sx(s.a.tx)) : Math.abs(sy(s.b.ty) - sy(s.a.ty));
       const stag = ch.spans.some(s=>{ const tt = abTxt(s); return Math.max(ctx.measureText(tt.m).width, ctx.measureText(tt.d).width) + 10 > len(s); });
       const o2 = o1 + 38 + (stag ? stagH : 0), outS = ch.dir === "h" ? (ch.side === "top" ? -1 : 1) : (ch.side === "left" ? -1 : 1);
       ctx.strokeStyle = B;
-      const run = (list, off, canStag)=>{
+      const run = (list, off, canStag, tag)=>{
+        const ck = ch.dir + ch.side + ci + tag, CH = {key: ck, dir: ch.dir, out: outS, s: [], t: []}; if(typeof chOff === "function"){ off += chOff(ck); OED.ch.push(CH); }      // 1.69.0: kéo thả hàng DIM
         list.forEach((s, i)=>{
           const st = canStag && stag && i % 2 ? outS*stagH : 0, room = canStag && stag ? 2*len(s) - 6 : len(s);
           if(ch.dir === "h"){
             const x1 = sx(s.a.tx), x2 = sx(s.b.tx), y = ch.side === "top" ? yT - off : yB + off;
             ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); tick(x1, y); tick(x2, y);
             ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.moveTo(x1, y + (ch.side==="top"?8:-8)); ctx.lineTo(x1, sy(s.a.ty) + (ch.side==="top"?-14:14)); ctx.moveTo(x2, y + (ch.side==="top"?8:-8)); ctx.lineTo(x2, sy(s.b.ty) + (ch.side==="top"?-14:14)); ctx.stroke(); ctx.globalAlpha = 1;
-            lbl((x1+x2)/2, y + st, s, false, room);
+            CH.s.push([x1, y, x2, y]); CH.t.push([(x1+x2)/2, y + st, 60, 2*fs + 12]); lbl((x1+x2)/2, y + st, s, false, room);
           } else {
             const y1 = sy(s.a.ty), y2 = sy(s.b.ty), x = ch.side === "left" ? xL - off : xR + off;
             ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke(); tick(x, y1); tick(x, y2);
             ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.moveTo(x + (ch.side==="left"?8:-8), y1); ctx.lineTo(sx(s.a.tx) + (ch.side==="left"?-14:14), y1); ctx.moveTo(x + (ch.side==="left"?8:-8), y2); ctx.lineTo(sx(s.b.tx) + (ch.side==="left"?-14:14), y2); ctx.stroke(); ctx.globalAlpha = 1;
-            lbl(x + st, (y1+y2)/2, s, true, room);
+            CH.s.push([x, y1, x, y2]); CH.t.push([x + st, (y1+y2)/2, 2*fs + 12, 60]); lbl(x + st, (y1+y2)/2, s, true, room);
           }
         });
       };
-      run(ch.spans, o1, true); if(ch.total) run([ch.total], o2, false);
+      run(ch.spans, o1, true, "s"); if(ch.total) run([ch.total], o2, false, "t");
     });
     // đường chéo: đường kích thước có mũi tên 2 đầu; chữ đặt ngoài góc, trên phần kéo dài của đường chéo
     ab.diags.forEach(s=>{
@@ -314,8 +316,8 @@ function asBuiltSVG(X, Y){
   const TM = (x, y, sg, c, rot, tk)=>{ const {m, df} = abRound(sg), dt = `${df >= 0 ? "+" : "-"}${Math.abs(df)}`, bad = spanBad(sg);
     // 1.53.8: vượt dung sai chỉ thêm mây quanh số – không đổi màu / in đậm
     const txt = `${m}/${dt}`, cl = bad && DEVSET.cloud !== false && typeof cloudSVG === "function" ? cloudSVG(x + (rot ? fs*0.35 : 0), y - (rot ? 0 : fs*0.35), Math.max(2.6, txt.length*fs*0.3), "#C0392B", 0.25).replace("<path ", '<path stroke-dasharray="0.9 0.6" ') : "";
-    return cl + `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${c}" text-anchor="middle"${rot?` transform="rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})${RPROT ? ` rotate(180 ${x.toFixed(2)} ${(y - fs*0.35).toFixed(2)})` : ""}"`:""}${tk ? ` data-tx="${tk}"` : ""}>${tk && REP.edt && REP.edt[tk] ? esc(REP.edt[tk]) : txt}</text>`; };
-  const L = (x1,y1,x2,y2,c,w)=>`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${c}" stroke-width="${w||0.2}"/>`;
+    return cl + `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${fs}" fill="${c}" text-anchor="middle"${rot?` transform="rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})${RPROT ? ` rotate(180 ${x.toFixed(2)} ${(y - fs*0.35).toFixed(2)})` : ""}"`:""}${tk ? ` data-tx="${tk}"` : ""}>${tk ? repTx(tk, txt) : txt}</text>`; };
+  const L = (x1,y1,x2,y2,c,w)=>`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${c}" stroke-width="${w||0.25}"/>`;
   const tk = (x,y)=>L(x-0.8, y+0.8, x+0.8, y-0.8, B, 0.25);
   const hd = (x, y, a, c, h)=>`<path d="M${x.toFixed(2)} ${y.toFixed(2)}L${(x-h*Math.cos(a-0.2)).toFixed(2)} ${(y-h*Math.sin(a-0.2)).toFixed(2)}L${(x-h*Math.cos(a+0.2)).toFixed(2)} ${(y-h*Math.sin(a+0.2)).toFixed(2)}Z" fill="${c}"/>`;
   // đầu đường kích thước: kiểu mẫu = mũi tên đặc chĩa ra 2 đầu (nhịp quá ngắn thì gạch chéo), kiểu màu = gạch chéo
@@ -347,13 +349,13 @@ function asBuiltSVG(X, Y){
     const run = (list, off0, canStag, tag)=>{ const key = lcK(ch.dir + ch.side + ci + tag), off = off0 + lcN(key); let r = "", tx = "";
       list.forEach((sg, i)=>{ const tt = abTxt(sg), small = canStag && tw(sg) > len(sg)*0.95, sh = small ? out*(i % 2 ? stagH*1.9 : stagH) : 0;
         if(ch.dir === "h"){ const x1 = +X(sg.a.tx), x2 = +X(sg.b.tx), y = ch.side === "top" ? yT - off : yB + off, xm = (x1+x2)/2;
-          if(MONO){ const e = ch.side === "top" ? 1 : -1, ya = +Y(sg.a.ty), yb = +Y(sg.b.ty); r += L(x1, y - e*1.2, x1, ya - e*gp(y - ya), B, 0.13) + L(x2, y - e*1.2, x2, yb - e*gp(y - yb), B, 0.13); }
+          if(MONO){ const e = ch.side === "top" ? 1 : -1, ya = +Y(sg.a.ty), yb = +Y(sg.b.ty); r += L(x1, y - e*1.2, x1, ya - e*gp(y - ya), B, 0.18) + L(x2, y - e*1.2, x2, yb - e*gp(y - yb), B, 0.18); }
           r += L(x1,y,x2,y,B) + ends(x1,y,x2,y);
           // ô nhỏ: chữ đẩy ra ngoài hàng, có mũi tên dẫn (kiểu Q-leader) chỉ vào giữa đoạn kích thước
           if(sh){ const ty = y + sh + (out < 0 ? fs + 0.8 : -fs - 0.8); r += L(xm, ty, xm, y + (out < 0 ? -0.6 : 0.6), B, 0.15) + hd(xm, y, out < 0 ? Math.PI/2 : -Math.PI/2, B, 1.6); }
           tx += BG(xm - tw(sg)/2, y + sh - fs - 0.6, tw(sg), 2*fs + 1.5) + TM(xm, y - 0.7 + sh, sg, G, false, "dm:" + key + ":" + i) + T(xm, y + fs + 0.4 + sh, tt.d, B, false, "dd:" + key + ":" + i); }
         else { const y1 = +Y(sg.a.ty), y2 = +Y(sg.b.ty), x = ch.side === "left" ? xL - off : xR + off, ym = (y1+y2)/2;
-          if(MONO){ const e = ch.side === "left" ? 1 : -1, xa = +X(sg.a.tx), xb = +X(sg.b.tx); r += L(x - e*1.2, y1, xa - e*gp(x - xa), y1, B, 0.13) + L(x - e*1.2, y2, xb - e*gp(x - xb), y2, B, 0.13); }
+          if(MONO){ const e = ch.side === "left" ? 1 : -1, xa = +X(sg.a.tx), xb = +X(sg.b.tx); r += L(x - e*1.2, y1, xa - e*gp(x - xa), y1, B, 0.18) + L(x - e*1.2, y2, xb - e*gp(x - xb), y2, B, 0.18); }
           r += L(x,y1,x,y2,B) + ends(x,y1,x,y2);
           if(sh){ const tx0 = x + sh + (out < 0 ? fs + 0.8 : -fs - 0.8); r += L(tx0, ym, x + (out < 0 ? -0.6 : 0.6), ym, B, 0.15) + hd(x, ym, out < 0 ? 0 : Math.PI, B, 1.6); }
           tx += BG(x + sh - fs - 0.6, ym - tw(sg)/2, 2*fs + 1.5, tw(sg)) + TM((RPROT ? x + fs + 0.4 : x - 0.7) + sh, ym, sg, G, true, "dm:" + key + ":" + i) + T((RPROT ? x - 0.7 : x + fs + 0.4) + sh, ym, tt.d, B, true, "dd:" + key + ":" + i); } });   // xoay mặt bằng: đổi chỗ để số thực tế vẫn ở trên
@@ -494,6 +496,8 @@ function asBuiltDXF(g, line, text, U, u, tm){
     // 1.62.8: đường gióng như báo cáo – vượt qua đường kích thước 1,2 mm giấy, dừng cách nút > chiều dài mũi tên độ lệch (không chạm mũi tên)
     const kq = (typeof REP_DXF_K !== "undefined" && REP_DXF_K) || 20, GAPW = (8.6*ARW_L*MKd + 1.5)/kq, gpw = d=>Math.min(GAPW, Math.abs(d)*0.75), ov = 1.2/kq;
     const run = (list, off, canStag)=>list.forEach((sg, i)=>{ const tt = abTxt(sg), k = tm*0.5, sh = canStag && stag && i % 2 ? out*stagH : 0;
+      if(DXFD){ const v = ch.dir !== "h", x = v ? (ch.side === "left" ? xL - off : xR + off) : 0, y = v ? 0 : (ch.side === "top" ? yT + off : yB - off), a = [sg.a.tx, sg.a.ty], b = [sg.b.tx, sg.b.ty];
+        dxfDim(g, U, "KT_DUONG", a, b, v ? [x, a[1]] : [a[0], y], v ? 90 : 0, tt.m, tt.d, th, v ? [x + sh, (a[1] + b[1])/2] : [(a[0] + b[0])/2, y + sh]); return; }
       if(ch.dir === "h"){ const y = ch.side === "top" ? yT + off : yB - off, e = ch.side === "top" ? 1 : -1;
         [sg.a, sg.b].forEach(q=>line("KT_GIONG", q.tx, y + e*ov, q.tx, q.ty + e*gpw(y - q.ty)));
         line("KT_DUONG", sg.a.tx, y, sg.b.tx, y); line("KT_DUONG", sg.a.tx-k, y-k, sg.a.tx+k, y+k); line("KT_DUONG", sg.b.tx-k, y-k, sg.b.tx+k, y+k);

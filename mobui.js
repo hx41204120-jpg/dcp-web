@@ -132,13 +132,14 @@ function mmMode(){ return mmPage("Chế độ đo", "chọn kiểu đo theo cấ
   ["pdraw", "pdraw", "Vẽ ống · độ thẳng ống", mmGo(()=>plNew("pipe"))], ["pfree", "pfree", "Bắn ống không vẽ", mmGo(()=>ppStart("free", "top"))],
   ["colv", "colv", "Độ thẳng cột", mmKeep(()=>colStart())],
   ["mlin", "mlin", "Đo thẳng", mmGo(()=>meNew("lin"))], ["mali", "mali", "Đo xiên", mmGo(()=>meNew("ali"))],
-  ["dpt", "dpt", "Điểm thiết kế", mmKeep(()=>dpPage()), false, DPT.list.length ? String(DPT.list.length) : ""]]); }
+  ["dpt", "dpt", "Điểm thiết kế", mmKeep(()=>dpPage()), false, DPT.list.length ? String(DPT.list.length) : ""],
+  ["try", "trys", "Đo không lưu", mmGo(()=>tryToggle()), false, TRY.on ? "●" : ""], ["stk", "stk", "Bố trí điểm", mmGo(()=>stkPage()), false, STK.on ? "●" : ""], ["area", "area", "Đo diện tích", mmGo(()=>fsvOpen("area")), false, AREA.list.length ? String(AREA.list.length) : ""]]); }
 // giữ tên cũ cho chỗ khác còn gọi
 function mmCal(){ return mmPos(); }
 function mmDwg(){ return mmPage("Bản vẽ", DWG.loaded ? DWG.name : "chưa mở bản vẽ", ()=>[
   ["dwg", "dwg", "Mở DXF / DWG", mmGo(()=>$("btnDwgOpen").click()), true], ["grid", "grid", "Khung lưới trục", mmKeep(()=>fpGrid())],
   ["ctool", "ctool", "Công cụ vẽ", mmGo(()=>ctOpen())], ["ptrap", "ptrap", "Vẽ hình thang", mmGo(()=>plNew("trap"))],
-  ["pdel", "pdel", "Chọn đối tượng", mmGo(()=>pickDelete())], ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())],
+  ["pdel", "pdel", "Chọn đối tượng", mmGo(()=>pickDelete())], ["oed", "ctool", "Kéo thả DIM, ghi chú", mmGo(()=>labEdit(true))], ["trim", "trim", "Cắt trục (Trim)", mmGo(()=>trimStart())],
   ["unit", "dwgscale", "Tỉ lệ bản vẽ", mmKeep(dwgUnitPick), false, DWG.loaded ? (({"0.001": "mm", "0.01": "cm", "1": "m"})[dwgUnitVal()] || (DWG.unitName || "tự")) : ""]]); }
 function mmOut(){ const c = id=>()=>{ const b = $(id); if(b) b.click(); };
   return mmPage("Báo cáo & Xuất", "báo cáo PDF và các file xuất", ()=>[
@@ -149,7 +150,7 @@ function mmOut(){ const c = id=>()=>{ const b = $(id); if(b) b.click(); };
 function mmRes(){ return mmPage("Kết quả", "độ lệch, độ thẳng, kích thước", ()=>[
   ["plan", "plan", "Mặt bằng sai số", mmGo(()=>planFull(true)), true], ["v3", "frame", "Xem 3D", mmGo(()=>{ if(typeof v3Toggle === "function") v3Toggle(true); })],
   ["str", "straight", "Độ thẳng trục", mmKeep(()=>fsvOpen("straight"))], ["diag", "diag", "Đường chéo", mmKeep(diagPage)],
-  ["lab", "devShow", "Chỉnh nhãn độ lệch", mmGo(()=>labEdit(true))], ["last", "lastCard", "Điểm mới nhất", mmGo(()=>mobLastOpen())]]); }
+  ["lab", "devShow", "Chỉnh sửa trên màn đo", mmGo(()=>labEdit(true))], ["last", "lastCard", "Điểm mới nhất", mmGo(()=>mobLastOpen())], ["map", "gmap", "Bản đồ vệ tinh", mmGo(()=>fsvOpen("map"))]]); }
 // 1.60.0: Tỉ lệ (đơn vị) bản vẽ – chuyển từ Cài đặt hiển thị sang Cài đặt
 function dwgUnitPick(){ const sel = $("dwgUnit"); sel.value = dwgUnitVal(); mpick({title: "Tỉ lệ bản vẽ" + (DWG.loaded ? " – " + DWG.name : ""), value: sel.value, items: [...sel.options].map(o=>({val: o.value, label: o.textContent})), onPick: v=>{ sel.value = v; sel.dispatchEvent(new Event("change")); lpRefresh(); }}); }
 function mmSet(){ return mmPage("Cài đặt", "", ()=>[
@@ -158,6 +159,7 @@ function mmSet(){ return mmPage("Cài đặt", "", ()=>[
   ["snap", "snap", "Bắt điểm & kính lúp", mmKeep(()=>fpSnap())],
   ["ui", "phone", "Giao diện điện thoại / máy tính", mmKeep(()=>uiPick())],
   // Nâng cao
+  ["adm", "adm", "Admin & bảo mật", mmKeep(()=>admPage()), false, admOn() ? "●" : ""],
   ["feat", "feat", "Bật / tắt tính năng", mmKeep(()=>featPanel())], ["sim", "sim", "Giả lập bắn", mmGo(()=>$("btnSimPanel").click())],
   ["about", "guide", "Về & kích hoạt", mmKeep(()=>aboutOpen()), false, typeof licState === "function" && LIC.st && !licState().on ? "!" : ""]]); }
 function mmOpen(){ lpClose(); lpOpen(mmMain()); }
@@ -395,7 +397,7 @@ function plistPage(){
       return `<div class="plsrch"><input id="plQ" type="search" placeholder="🔍 Tìm tên điểm…" value="${esc(PL.q)}" autocomplete="off"><button type="button" class="pldoff" id="plDoff" title="Dời điểm đo (offset)">Dời điểm${pts.some(p=>p.doff) ? " (" + pts.filter(p=>p.doff).length + ")" : ""}</button></div>
         <div class="plflt">${[["all","Tất cả"],["ok","Đạt"],["bad","Vượt"],["k","Mốc K"]].map(([f, l])=>`<button type="button" class="${PL.f === f ? "on" : ""}${f === "bad" ? " b" : ""}" data-f="${f}">${l} ${cnt[f]}</button>`).join("")}<button type="button" class="plfull${PL.full ? " on" : ""}" id="plFull" title="Hiện đủ toạ độ bắn, sau set trục, tim thiết kế và độ lệch">☰ Đầy đủ</button></div>
         ${PL.full ? plFullTable(L, K) : `<div class="plt"><div class="plh"><b>Điểm</b><span>ΔX</span><span>ΔY</span><span>ΔZ</span><em>mm</em><i></i></div>`
-        + (L.length ? L.map(r=>`<button type="button" class="plr${r.d && !r.d.ok ? " bad" : ""}${r.p.noRep ? " norep" : ""}" data-i="${r.i}"><b>${esc(r.p.id)}${r.k ? '<i class="kt">K</i>' : ""}</b><span>${r.d && !/x/.test(r.d.na||"") ? mm(r.d.dx) : "—"}</span><span>${r.d && !/y/.test(r.d.na||"") ? mm(r.d.dy) : "—"}</span><span>${r.d ? mm(r.d.dh) : "—"}</span><em>${r.d ? (r.d.ok ? "Đạt" : "Vượt") : ""}${r.p.noRep ? "<small>không BC</small>" : ""}</em><i class="pldel" role="button" aria-label="Xoá điểm ${esc(r.p.id)}" title="Xoá điểm">${PL_TRASH}</i></button>`).join("")
+        + (L.length ? L.map(r=>`<button type="button" class="plr${r.d && !r.d.ok ? " bad" : ""}${r.p.noRep ? " norep" : ""}" data-i="${r.i}"><b>${esc(r.p.id)}${skipOn(r.p) ? "*" : ""}${r.k ? '<i class="kt">K</i>' : ""}${ofsTxt(r.p) ? `<small class="ofs">${ofsTxt(r.p)}</small>` : ""}</b><span>${r.d && !/x/.test(r.d.na||"") ? mm(r.d.dx) : "—"}</span><span>${r.d && !/y/.test(r.d.na||"") ? mm(r.d.dy) : "—"}</span><span>${r.d ? mm(r.d.dh) : "—"}</span><em>${r.d ? (r.d.ok ? "Đạt" : "Vượt") : ""}${r.p.noRep ? "<small>không BC</small>" : ""}</em><i class="pldel" role="button" aria-label="Xoá điểm ${esc(r.p.id)}" title="Xoá điểm">${PL_TRASH}</i></button>`).join("")
           : `<p class="pdnote">Không có điểm nào.</p>`) + `</div>`}<p class="pdnote">${PL.full ? "Bảng đầy đủ: vuốt ngang để xem hết cột · " : ""}Chạm 1 điểm: phóng tới trên bản vẽ · Thùng rác: xoá điểm (Hoàn tác được) · Giữ: Đổi tên / Bỏ khỏi báo cáo. Điểm giả lập bắn vẫn có trong file GSI xuất.</p>`;
     }, act: ()=>{}, onShow: ()=>{
       const B = $("lpBody");
@@ -407,7 +409,7 @@ function plistPage(){
       B.querySelectorAll(".plr,.plfr").forEach(b=>{ let t = 0, long = false;
         b.addEventListener("pointerdown", ()=>{ long = false; t = setTimeout(()=>{ long = true; plMenu(+b.dataset.i); }, 550); });
         ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev, ()=>clearTimeout(t)));
-        b.addEventListener("click", e=>{ if(long) return; if(e.target.closest(".pldel")){ plDel(+b.dataset.i); return; } plZoom(+b.dataset.i); });
+        b.addEventListener("click", e=>{ if(long) return; if(e.target.closest(".pldel")){ plDel(+b.dataset.i); return; } if(e.target.closest("[data-of]")){ ofsDlg(+b.dataset.i, lpRefresh); return; } plZoom(+b.dataset.i); });
         b.addEventListener("contextmenu", e=>{ e.preventDefault(); plMenu(+b.dataset.i); }); });
     }});
 }
@@ -415,16 +417,16 @@ function plistPage(){
 function plFullTable(L, K){
   const f3 = v=>v == null || !isFinite(v) ? "—" : (Math.abs(v) < 0.0005 ? 0 : +v).toFixed(3), mm = v=>v == null ? "—" : (v > 0 ? "+" : "") + Math.round(v*1000);
   const T = !!CAL.T, z0 = T && typeof zBase === "function" ? zBase() : null;
-  const head = `<thead><tr><th rowspan="2" class="pfst">Điểm</th><th colspan="3">Toạ độ bắn (máy)</th><th colspan="3">Sau set trục${T ? "" : " <small>(chưa định vị)</small>"}</th><th colspan="2">Tim thiết kế</th><th colspan="3">Độ lệch (mm)</th><th rowspan="2">KQ</th><th rowspan="2"></th></tr>
+  const head = `<thead><tr><th rowspan="2" class="pfst">Điểm</th><th colspan="3">Toạ độ bắn (máy)</th><th colspan="3">Sau set trục${T ? "" : " <small>(chưa định vị)</small>"}</th><th colspan="2">Tim thiết kế</th><th colspan="3">Độ lệch (mm)</th><th rowspan="2">Offset</th><th rowspan="2">KQ</th><th rowspan="2"></th></tr>
     <tr><th>E</th><th>N</th><th>H</th><th>X</th><th>Y</th><th>Z</th><th>X</th><th>Y</th><th>ΔX</th><th>ΔY</th><th>ΔZ</th></tr></thead>`;
-  const body = L.map(r=>{ const p = r.p, d = r.d, q = T || p.pT ? disp(p) : null, Z = q && p.H != null && (z0 != null || p.pZ != null) ? zU(p) : null;   // 1.63: điểm phần cũ dùng hệ / cao độ chuẩn của phần
+  const body = L.map(r=>{ const p = r.p, d = r.d, q = T || p.pT ? ofsPos(p) : null, Z = q && p.H != null && (z0 != null || p.pZ != null) ? zU(p) : null;   // 1.63: điểm phần cũ dùng hệ / cao độ chuẩn của phần
     return `<tr class="plfr${d && !d.ok ? " bad" : ""}${p.noRep ? " norep" : ""}" data-i="${r.i}"><th class="pfst">${esc(p.id)}${r.k ? '<i class="kt">K</i>' : ""}</th>
       <td>${f3(p.E)}</td><td>${f3(p.N)}</td><td>${f3(p.H)}</td>
       <td class="g2">${q ? f3(q.x) : "—"}</td><td class="g2">${q ? f3(q.y) : "—"}</td><td class="g2">${f3(Z)}</td>
       <td>${d ? f3(d.tx) : "—"}</td><td>${d ? f3(d.ty) : "—"}</td>
       <td class="g3${d && d.ox ? " ov" : ""}">${d && !/x/.test(d.na||"") ? mm(d.dx) : "—"}</td><td class="g3${d && d.oy ? " ov" : ""}">${d && !/y/.test(d.na||"") ? mm(d.dy) : "—"}</td><td class="g3${d && d.oz ? " ov" : ""}">${d ? mm(d.dh) : "—"}</td>
-      <td class="kq">${d ? (d.ok ? "Đạt" : "Vượt") : ""}${p.noRep ? "<small>không BC</small>" : ""}</td><td><i class="pldel" role="button" aria-label="Xoá điểm ${esc(p.id)}" title="Xoá điểm">${PL_TRASH}</i></td></tr>`; }).join("");
-  return `<div class="plfw"><table class="plft">${head}<tbody>${body || `<tr><td colspan="14">Không có điểm nào.</td></tr>`}</tbody></table></div>`
+      <td>${ofsCell(p)}</td><td class="kq">${d ? (d.ok ? "Đạt" : "Vượt") : ""}${p.noRep ? "<small>không BC</small>" : ""}</td><td><i class="pldel" role="button" aria-label="Xoá điểm ${esc(p.id)}" title="Xoá điểm">${PL_TRASH}</i></td></tr>`; }).join("");
+  return `<div class="plfw"><table class="plft">${head}<tbody>${body || `<tr><td colspan="15">Không có điểm nào.</td></tr>`}</tbody></table></div>`
     + (T ? `<p class="pdnote">Sau set trục: toạ độ hệ bản vẽ (m) sau định vị${CAL.T.zRef ? ` · Z = H − H chuẩn (${CAL.T.zRef})` : ""}. Tim thiết kế: giao trục / điểm thiết kế dùng để tính độ lệch.</p>` : "");
 }
 function plZoom(i){
@@ -437,11 +439,13 @@ function plMenu(i){
   mpick({menu:true, title:"Điểm " + p.id, items:[
     {val:"zoom", ic: ICONS.plan, label:"Phóng tới trên bản vẽ"},
     {val:"edit", ic: ICONS.data, label:"Đổi tên / sửa toạ độ"},
+    {val:"ofs", ic: ICONS.doff, label:"Offset / không xét ΔX ΔY ΔH", sub: ofsTxt(p) + (skipOn(p) ? " bỏ " + skipTxt(p) : "")},
     {val:"rep", ic: ICONS.pdf, label: p.noRep ? "Đưa lại vào báo cáo" : "Bỏ khỏi báo cáo"},
     {val:"del", ic: ICONS.trim, label:"Xoá điểm"}],
     onPick: v=>{
       if(v === "zoom") plZoom(i);
       else if(v === "edit") pointEdit(i);
+      else if(v === "ofs") ofsDlg(i, lpRefresh);
       else if(v === "rep"){ if(p.noRep) delete p.noRep; else p.noRep = true; save(); DEVVER++; renderTable(); draw(); lpRefresh(); toast(p.noRep ? `Đã bỏ ${p.id} khỏi báo cáo` : `Đã đưa ${p.id} vào báo cáo`); }
       else if(v === "del") plDel(i);
     }});
@@ -449,8 +453,8 @@ function plMenu(i){
 // xoá 1 điểm (hỏi lại, Hoàn tác được) – dùng cho nút thùng rác trên dòng và menu giữ
 function plDel(i){
   const p = pts[i]; if(!p) return;
-  mpick({menu:true, title:`Xoá điểm ${p.id}?`, items:[{val:"y", label:"Xoá – có thể Hoàn tác"}], onPick: ()=>{   // hoàn tác: save() tự ghi bước (undoMark)
-    pts.splice(i, 1); save(); DEVVER++; renderTable(); draw(); if(pts.length) showLast(pts[pts.length-1]); lpRefresh(); toast("Đã xoá điểm " + p.id); }});
+  mpick({menu:true, title:`Xoá điểm ${p.id}?`, items:[{val:"y", label:"Xoá – có thể Hoàn tác"}], onPick: ()=>adminGate("Xoá điểm " + p.id, ()=>{   // hoàn tác: save() tự ghi bước (undoMark)
+    pts.splice(i, 1); save(); DEVVER++; renderTable(); draw(); if(pts.length) showLast(pts[pts.length-1]); lpRefresh(); toast("Đã xoá điểm " + p.id); })});
 }
 
 /* ---------- Màn hình đo (điện thoại): ô Tên điểm / Bắn ✎ + nút ĐO ---------- */

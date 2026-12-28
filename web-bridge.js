@@ -124,7 +124,7 @@
         let base = `Job_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
         const nm = job.rep && [job.rep.proj, job.rep.item].filter(Boolean).join("_").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, c=>c === "đ" ? "d" : "D").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[^\x20-\x7E]/g, "").replace(/[\\/:*?"<>|\r\n]+/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
         if(nm) base += "_" + nm; if(auto) base = "Auto_" + base;
-        const c = await curCad(); if(c){ job.drawingName = c.name; job.drawingB64 = b64(c.u8); }
+        const c = opt && opt.keepDwg ? null : await curCad(); if(c){ job.drawingName = c.name; job.drawingB64 = b64(c.u8); }
         const key = `Job/${auto ? "TuDong/" : ""}${base}.json`, txt = JSON.stringify(job); await put(key, utf8(txt));
         if(!auto && !(opt && opt.noShare)) saveAndShare(utf8(txt), base + ".json");                     // job thủ công: lưu thêm ra Tệp để không mất
         return { ok: true, file: key }; }catch(e){ return { ok: false, error: e.message }; }
