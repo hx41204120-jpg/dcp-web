@@ -240,7 +240,7 @@ function ctrDlg(title, html, ok, okText){
   if(!d){ d = document.createElement("div"); d.id = "ctrDlg"; d.className = "pvtx"; d.hidden = true;
     d.innerHTML = `<div class="pvtxc" role="dialog" aria-labelledby="ctrDlgT"><b id="ctrDlgT"></b><div id="ctrDlgB"></div><div class="pvtxb"><button id="ctrDlgOk" class="pri"></button><button id="ctrDlgNo">Huỷ</button></div></div>`;
     document.body.appendChild(d); d.addEventListener("click", e=>{ if(e.target === d) d.hidden = true; }); $("ctrDlgNo").onclick = ()=>{ d.hidden = true; }; }
-  $("ctrDlgT").textContent = title; $("ctrDlgB").innerHTML = html; $("ctrDlgOk").textContent = okText || "OK";
+  $("ctrDlgT").textContent = title; $("ctrDlgB").innerHTML = html; $("ctrDlgOk").textContent = okText || "OK"; $("ctrDlgNo").hidden = false;
   $("ctrDlgOk").onclick = ()=>{ d.hidden = true; ok(); };
   d.querySelectorAll("input").forEach(i=>i.addEventListener("keydown", e=>{ e.stopPropagation(); if(e.key === "Enter") $("ctrDlgOk").click(); }));
   d.hidden = false; if(typeof dlgGuard === "function") dlgGuard(d); setTimeout(()=>{ const i = d.querySelector("input"); if(i){ i.focus(); i.select(); } }, 30);

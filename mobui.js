@@ -158,7 +158,7 @@ function mmSet(){ return mmPage("Cài đặt", "", ()=>[
   ["map", "devShow", "Cài đặt hiển thị", mmKeep(mapSetPage)], ["meas", "meas", "Cài đặt đo", mmKeep(measSetPage)],
   ["tol", "tol", "Dung sai & độ thẳng", mmKeep(()=>fpTol())],
   ["snap", "snap", "Bắt điểm & kính lúp", mmKeep(()=>fpSnap())],
-  ["ui", "phone", "Giao diện điện thoại / máy tính", mmKeep(()=>uiPick())], ["bgm", "bgm", "Hình nền menu", ()=>bgmToggle(), false, BGM.on ? "●" : ""],
+  ["ui", "phone", "Giao diện điện thoại / máy tính", mmKeep(()=>uiPick())], ["bgm", "bgm", "Hình nền menu", ()=>bgmOpen(), false, BGM.on ? "●" : ""],
   // Nâng cao
   ["adm", "adm", "Admin & bảo mật", mmKeep(()=>admPage()), false, admOn() ? "●" : ""],
   ["feat", "feat", "Bật / tắt tính năng", mmKeep(()=>featPanel())], ["sim", "sim", "Giả lập bắn", mmGo(()=>$("btnSimPanel").click())],
