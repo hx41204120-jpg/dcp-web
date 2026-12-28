@@ -56,11 +56,11 @@ function licMake(id, days){   // days: số ngày từ 01/01/2026, 0 = vĩnh vi�
 }
 // 1.62.12: MẬT KHẨU dùng tạm – nhập mật khẩu (thay cho key) → tự tạo key thật cho máy này, hạn 3 ngày tính từ hôm nay; nhập lại lúc nào cũng được thêm 3 ngày.
 //   Chỉ lưu dấu băm SHA-256 của mật khẩu (không có chữ gốc trong mã). Đổi mật khẩu: thay LIC_PASS = sha256("DCP-PASS|" + MẬT KHẨU IN HOA).
-const LIC_PASS = "a38c9701ee2a649652f270b22f068007ff382219fe60c5e20e834466da9e8a29", LIC_PASS_DAYS = 3;
+const LIC_PASS = "cd47c3d41558af3d9d9aadca508de7be0feb2659d3b6d639d9a89f3408063358", LIC_PASS_DAYS = 3;
+function licPassOk(input){ const t = String(input || "").toUpperCase().replace(/[^0-9A-Z]/g, ""); if(!t || t.length > 40 || /^DCP[0-9A-Z]{20}$/.test(t)) return false;
+  return [...licSha256(licU8("DCP-PASS|" + t))].map(x=>x.toString(16).padStart(2, "0")).join("") === LIC_PASS; }
 function licPassKey(id, input){
-  const t = String(input || "").toUpperCase().replace(/[^0-9A-Z]/g, ""); if(!t || t.length > 40 || /^DCP[0-9A-Z]{20}$/.test(t)) return null;
-  const h = [...licSha256(licU8("DCP-PASS|" + t))].map(x=>x.toString(16).padStart(2, "0")).join("");
-  return h === LIC_PASS ? licMake(id, Math.floor((Date.now() - LIC_EPOCH)/86400000) + LIC_PASS_DAYS) : null;
+  return licPassOk(input) ? licMake(id, Math.floor((Date.now() - LIC_EPOCH)/86400000) + LIC_PASS_DAYS) : null;
 }
 function licCheck(id, key){
   key = licPassKey(id, key) || key;

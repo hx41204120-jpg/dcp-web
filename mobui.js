@@ -24,6 +24,7 @@ function lpRender(){
   $("lpT").textContent = typeof p.title === "function" ? p.title() : p.title;
   $("lpS").textContent = (typeof p.sub === "function" ? p.sub() : p.sub) || "DIMENSIONAL CONTROL PRO";
   const B = $("lpBody"); B.className = "pdbody" + (p.grid ? " lpgrid" : "");
+  if(typeof bgmApply === "function") bgmApply();
   const sy = B.dataset.page === p.title ? B.scrollTop : 0;
   B.innerHTML = p.html(); B.dataset.page = p.title; B.scrollTop = sy;
   const bt = $("lpBtm"); bt.hidden = !p.btm; bt.innerHTML = p.btm ? p.btm.map(([k, l, pr])=>`<button type="button" data-k="${k}"${pr ? ' class="primary"' : ""}>${l}</button>`).join("") : "";
@@ -50,7 +51,7 @@ const MM_SORT_IC = `<svg viewBox="0 0 92 92" aria-hidden="true" fill="none" stro
 function mmPage(title, sub, itemsFn){
   const p = { title, sub, grid: true,
     html: ()=>{ const L = mmSorted(title, itemsFn());
-      if(MM_ARR !== title) return mmGrid(L) + `<button type="button" class="mtile msort" data-k="_sort">${MM_SORT_IC}<span>Sắp xếp</span></button>`;
+      if(MM_ARR !== title) return mmGrid(L) + (title !== "Menu chính" ? "" : `<button type="button" class="mtile msort" data-k="_sort">${MM_SORT_IC}<span>Sắp xếp</span></button>`);      // 1.70.1: ô Sắp xếp chỉ còn ở Menu chính (thư mục con: giữ lâu 1 ô)
       L.forEach(([k, , , fn])=>MM_ACT[k] = fn);
       // 1.62.4: kéo thả như màn hình điện thoại – giữ ô và kéo tới chỗ mới (vẫn còn ◀ ▶ nhỏ cho ai khó kéo)
       return `<p class="mmhint">Giữ và kéo ô tới vị trí mới · xong bấm ✓ Xong</p>` + L.map(([k, ic, lab], i)=>`<div class="mtile marr" data-k="_noop" data-ak="${esc(k)}">${ICONS[ic] || ""}<span>${esc(lab)}</span><span class="mvb"><button type="button" data-k="_mv:${i}:-1"${i ? "" : " disabled"} aria-label="Dời lên trước">◀</button><button type="button" data-k="_mv:${i}:1"${i < L.length - 1 ? "" : " disabled"} aria-label="Dời ra sau">▶</button></span></div>`).join(""); },
@@ -157,7 +158,7 @@ function mmSet(){ return mmPage("Cài đặt", "", ()=>[
   ["map", "devShow", "Cài đặt hiển thị", mmKeep(mapSetPage)], ["meas", "meas", "Cài đặt đo", mmKeep(measSetPage)],
   ["tol", "tol", "Dung sai & độ thẳng", mmKeep(()=>fpTol())],
   ["snap", "snap", "Bắt điểm & kính lúp", mmKeep(()=>fpSnap())],
-  ["ui", "phone", "Giao diện điện thoại / máy tính", mmKeep(()=>uiPick())],
+  ["ui", "phone", "Giao diện điện thoại / máy tính", mmKeep(()=>uiPick())], ["bgm", "bgm", "Hình nền menu", ()=>bgmToggle(), false, BGM.on ? "●" : ""],
   // Nâng cao
   ["adm", "adm", "Admin & bảo mật", mmKeep(()=>admPage()), false, admOn() ? "●" : ""],
   ["feat", "feat", "Bật / tắt tính năng", mmKeep(()=>featPanel())], ["sim", "sim", "Giả lập bắn", mmGo(()=>$("btnSimPanel").click())],
