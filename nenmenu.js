@@ -4,7 +4,8 @@
    1.70.2: 2 hình (nen-aodai.webp, nen-kimono.webp), chọn ở Cài đặt › Hình nền menu: Áo dài / Kimono / Tắt.
    Chưa nhập key: không có hình nào. Nhập đúng key 1 lần/máy → hiện bảng chọn, chọn hình nào mới bật hình đó (chỉ có dấu băm trong license.js).
    Không áp cho màn hình đo, trang danh sách, báo cáo (cần đọc rõ số liệu).
-   Thêm hình: chép src/nen-<mã>.webp (dọc, khoảng 1734×3840) + 1 dòng trong BGM_PICS + 1 dòng CSS #lp.bgi.bg-<mã>.
+   1.70.3: mỗi hình 4 file: nen-<mã>.webp (điện thoại dọc 1734×3840), -rong (iPad dọc, 3:4), -ngang (màn ngang, 16:9), -mo (nền mờ 2 bên cho màn rất dài).
+   Thêm hình: chép đủ 4 file + 1 dòng trong BGM_PICS + CSS #lp.bg-<mã> (4 chỗ theo tỉ lệ màn hình).
    ===================================================================== */
 const BGM = {on: false, ok: false, pic: "aodai"};
 const BGM_PICS = [["aodai", "Áo dài"], ["kimono", "Kimono"]];

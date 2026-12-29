@@ -321,19 +321,21 @@ async function jobSavedPage(){
 }
 async function jobDrivePage(){
   let cl = null;
+  const load = async ()=>{ cl = null; CLOUD_V = null; if(LP.cur === page) lpRender(); cl = await cloudList(); if(LP.cur === page) lpRender(); };
+  // 1.70.3: các lệnh lên đầu trang (trước nằm cuối danh sách, khó thấy); chạm 1 file → Mở / Xem / Đổi tên / Tải về / Xoá
   const page = { title: "Google Drive", sub: ()=>cl && cl.list ? `${cl.list.length} bản sao lưu · DCP-SaoLuu` : "Bản sao lưu trên Drive", html: ()=>
-      `<section class="pdg">` + (cl == null ? `<p class="pdnote">Đang đọc Google Drive…</p>`
+      `<section class="pdg">` + lpRow("clnow", "Sao lưu job hiện tại ngay", LP_CH, CLOUD.url ? "gửi lên Drive bây giờ" : "chưa thiết lập") + lpRow("clfiles", "Tìm file, xoá nhiều file", LP_CH, "lọc theo tên, theo ngày, chọn nhiều file") + lpRow("clset", "Cài đặt sao lưu Google Drive", LP_CH) + `</section>`
+      + (cl && cl.list && CLOUD_V < CLOUD_SCRIPT_REN ? `<section class="pdg"><p class="pdnote"><b>Chưa ${CLOUD_V < CLOUD_SCRIPT_DEL ? "đổi tên, xoá" : "đổi tên"} được.</b> ${esc(cfOld(CLOUD_V))}</p></section>` : "")
+      + `<section class="pdg"><h3>Chạm 1 file để mở, đổi tên, tải về, xoá</h3>` + (cl == null ? `<p class="pdnote">Đang đọc Google Drive…</p>`
         : cl.need ? `<p class="pdnote">${esc(cl.msg)}</p>` + (cl.need === "offline" ? lpRow("clre", "Thử lại", LP_CH) : "")
-        : cl.list.length ? cl.list.slice(0, 80).map((it, i)=>{ const f = cloudFmt(it); return lpRow("cl:" + i, `<b>${esc(f.nm)}</b>`, LP_CH, `${f.t} · ${esc(it.day)}${f.kb ? " · " + f.kb : ""}`); }).join("")
-        : `<p class="pdnote">Chưa có bản sao lưu nào trên Drive.</p>`)
-      + lpRow("clnow", "Sao lưu job hiện tại ngay", LP_CH, CLOUD.url ? "gửi lên Drive bây giờ" : "chưa thiết lập") + lpRow("clfiles", "File trên Google Drive", LP_CH, "xem, đổi tên, tải về, xoá") + lpRow("clset", "Cài đặt sao lưu Google Drive", LP_CH) + `</section>`,
+        : cl.list.length ? cl.list.slice(0, 80).map((it, i)=>{ const f = cloudFmt(it); return lpRow("cl:" + i, `<b>${esc(f.nm)}</b>`, `<span class="pdch clmore" aria-hidden="true">⋮</span>`, `${f.t} · ${esc(it.day)}${f.kb ? " · " + f.kb : ""}`); }).join("")
+        : `<p class="pdnote">Chưa có bản sao lưu nào trên Drive.</p>`) + `</section>`,
     act: async k=>{
       if(k === "clfiles"){ cloudFiles(); return; }
       if(k === "clset"){ cloudPage(); return; }
-      if(k === "clnow"){ if(await cloudUpload(true)){ cl = null; lpRender(); cl = await cloudList(); if(LP.cur === page) lpRender(); } return; }
-      if(k === "clre"){ cl = null; CLOUD_V = null; lpRender(); cl = await cloudList(); if(LP.cur === page) lpRender(); return; }
-      if(k.startsWith("cl:")){ const it = cl && cl.list && cl.list[+k.slice(3)]; if(!it) return; const f = cloudFmt(it);
-        mpick({menu:true, title:`Mở bản sao lưu "${f.nm}"?`, items:[{val:"y", label:"Mở từ Google Drive", sub: `${f.t}${pts.length ? " · job hiện tại được sao lưu tự động" : ""}`}], onPick: async ()=>{ lpClose(); await cloudOpen(it); }}); }
+      if(k === "clnow"){ if(await cloudUpload(true)) load(); return; }
+      if(k === "clre"){ load(); return; }
+      if(k.startsWith("cl:")){ const it = cl && cl.list && cl.list[+k.slice(3)]; if(it) cloudMenu(it, CLOUD_V, load, async x=>{ lpClose(); await cloudOpen(x); }); }
     }};
   lpOpen(page);
   if(typeof cloudList === "function"){ cl = await cloudList(); if(LP.cur === page) lpRender(); }
