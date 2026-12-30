@@ -176,7 +176,7 @@ function zThemeIcon(){ const b = $("zMap"); if(!b) return; const t = themeNow();
   const ic = t === "dark" ? '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/>' : t === "outdoor" ? sun.replace('r="4"', 'r="5" fill="currentColor"') : sun;
   const nm = t === "dark" ? "Tối" : t === "outdoor" ? "Ngoài trời" : "Sáng";
   b.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>`;
-  b.title = b.ariaLabel = `Giao diện: ${nm} – chạm để đổi Ngoài trời / Sáng / Tối`; b.setAttribute("aria-label", b.title); }
+  b.title = b.ariaLabel = `Giao diện: ${nm} – chạm để chỉnh màu nền, cỡ chữ, nút`; b.setAttribute("aria-label", b.title); }
 function themePick(){ mpick({title:"Giao diện", value: themeNow(), items: THEMES.map(([v, l])=>({val:v, label:l})), onPick: themeSet}); }
 const LABELS = [["id", "Tên điểm"], ["idh", "Tên + cao độ"], ["none", "Ẩn (ẩn luôn mốc K)"]];
 // màu đường tâm (center line): "" = theo file (đỏ)
@@ -193,7 +193,7 @@ function mapSetPage(){
         lpRow("clColRep", "Dùng màu đường tâm cho báo cáo", LP_CB(!!DEVSET.clColRep), "tắt = báo cáo giữ đỏ"),
         lpRow("cadCol", "Màu gốc của bản vẽ", LP_CB(!chkOn("cadMono")), "tắt = vẽ một màu"),
         lpRow("cadLw", "Độ dày nét theo file", LP_CB(chkOn("cadLw"))),
-        lpRow("theme", "Giao diện", LP_V(th)),
+        lpRow("theme", "Giao diện: màu nền, cỡ chữ, nét, nút", LP_V(th), "chỉnh là thấy ngay trên bản vẽ"),
         lpRow("outk", "Nét & chữ ngoài trời", LP_CH)])
       + lpGrp("Các điểm", [
         lpRow("labels", "Tên điểm", LP_V((LABELS.find(x=>x[0] === lb) || LABELS[0])[1])),
@@ -217,7 +217,7 @@ function mapSetPage(){
        cadCol: ()=>{ chkToggle("cadMono"); lpRefresh(); },
        clCol: ()=>mpick({title: "Màu đường tâm", value: DEVSET.clCol || "", items: CL_COLS.map(([v, n])=>({val: v, label: n, ic: `<span style="display:inline-block;width:22px;height:22px;border-radius:5px;border:1px solid #888;background:${v || "#d32f2f"}"></span>`})), onPick: v=>{ DEVSET.clCol = v; devSave(); draw(); try{ if(typeof v3Draw === "function") v3Draw(); }catch(e){} lpRefresh(); }}),
        clColRep: ()=>{ DEVSET.clColRep = !DEVSET.clColRep; devSave(); lpRefresh(); }, cadLw: ()=>{ chkToggle("cadLw"); lpRefresh(); },
-       dwgUnit: ()=>{ const sel = $("dwgUnit"); sel.value = dwgUnitVal(); mpick({title: "Đơn vị bản vẽ" + (DWG.loaded ? " – " + DWG.name : ""), value: sel.value, items: [...sel.options].map(o=>({val: o.value, label: o.textContent})), onPick: v=>{ sel.value = v; sel.dispatchEvent(new Event("change")); lpRefresh(); }}); }, flnm: ()=>{ flNmSet(!flNmOn()); lpRefresh(); }, plfill: ()=>{ plFillSet(!plFillOn()); lpRefresh(); }, theme: themePick, outk: ()=>fpOutdoor(),
+       dwgUnit: ()=>{ const sel = $("dwgUnit"); sel.value = dwgUnitVal(); mpick({title: "Đơn vị bản vẽ" + (DWG.loaded ? " – " + DWG.name : ""), value: sel.value, items: [...sel.options].map(o=>({val: o.value, label: o.textContent})), onPick: v=>{ sel.value = v; sel.dispatchEvent(new Event("change")); lpRefresh(); }}); }, flnm: ()=>{ flNmSet(!flNmOn()); lpRefresh(); }, plfill: ()=>{ plFillSet(!plFillOn()); lpRefresh(); }, theme: lookOpen, outk: ()=>fpOutdoor(),
        labels: ()=>mpick({title:"Tên điểm trên bản vẽ", value: $("labels").value, items: LABELS.map(([v, l])=>({val:v, label:l})),
          onPick: v=>{ const el = $("labels"); if(v === "none" && el.value !== "none") el.dataset.prev = el.value; el.value = v; try{ localStorage.setItem("ts16_labels", v); }catch(e){} draw(); if(typeof namesUi === "function") namesUi(); if(typeof tolRender === "function") tolRender(); lpRefresh(); } }),
        diag: diagPage, tolp: ()=>fpTol(), devp: ()=>fpDev(), snap: ()=>fpSnap(), v3: ()=>{ lpClose(); v3Toggle(true); } }[k] || (()=>{}))();
@@ -448,7 +448,7 @@ function plDel(i){
 /* ---------- Màn hình đo (điện thoại): ô Tên điểm / Bắn ✎ + nút ĐO ---------- */
 function mfldRender(){
   const F = $("mFlds"); if(!F) return;
-  F.innerHTML = `${STK.on ? "" : `<button type="button" class="mtry" data-k="try">◎ Đo thử</button>`}<button type="button" class="mfld" data-k="next">Tên điểm <b>${esc($("nextId").value || "1")}</b> ✎</button><button type="button" class="mfld" data-k="shot">Bắn <b>${esc(TLT.on ? "Cột " + TLT.name : TWO.on ? twoTag() : memTxt())}</b>${TLT.on ? ` <em class="mtwo">${{base: "chân", dir: "hướng", body: "đỉnh"}[tiltStep()]}</em>` : ""}${typeof TWO !== "undefined" && TWO.first ? ` <em class="mtwo">${twoWait()}</em>` : ""} ✎</button>`;
+  F.innerHTML = `${STK.on ? "" : `<button type="button" class="mtry" data-k="try">◎ Đo thử</button>`}<button type="button" class="mfld" data-k="next">Tên điểm <b>${esc($("nextId").value || "1")}</b> <svg class="mpen" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/></svg></button><button type="button" class="mfld" data-k="shot">Bắn <b>${esc(TLT.on ? "Cột " + TLT.name : TWO.on ? twoTag() : memTxt())}</b>${TLT.on ? ` <em class="mtwo">${{base: "chân", dir: "hướng", body: "đỉnh"}[tiltStep()]}</em>` : ""}${typeof TWO !== "undefined" && TWO.first ? ` <em class="mtwo">${twoWait()}</em>` : ""} <svg class="mpen" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/></svg></button>`;
 }
 // báo khi điểm vượt: rung + nhấp nháy đỏ (điện thoại)
 function shotAlert(dv){
@@ -470,7 +470,7 @@ function mobUiInit(){
   $("mMeas").onclick = ()=>{ const b = $("btnMeas"); if(b && !b.disabled) b.click(); else measure(); };
   $("mFlds").addEventListener("click", e=>{ const b = e.target.closest("[data-k]"); if(!b) return; if(b.dataset.k === "try") tryMeasure(); else if(b.dataset.k === "next") nextIdEdit(); else if(TLT.on) tiltStart(); else shotPick(); });
   // nút trên cùng cột phải màn hình đo: đổi giao diện Ngoài trời → Sáng → Tối (cài đặt hiển thị đầy đủ ở menu Cài đặt)
-  $("zMap").onclick = ()=>{ const order = ["outdoor", "light", "dark"], i = order.indexOf(themeNow()), t = order[(i + 1) % order.length]; themeSet(t); zThemeIcon(); toast("Giao diện: " + (THEMES.find(x=>x[0] === t) || [, t])[1], 1500); };
+  $("zMap").onclick = ()=>{ const P = $("lookP"); if(P && !P.hidden) P.hidden = true; else lookOpen(); };      // 1.80.0: mở bảng Giao diện
   zThemeIcon(); $("zNames").onclick = ()=>$("railNames").click(); $("zUndo").onclick = ()=>$("railUndo").click(); $("zPick").onclick = ()=>pickDelete();
   // tên điểm / bắn đổi ở nơi khác → cập nhật ô
   ["nextId", "memQuick"].forEach(id=>{ const el = $(id); if(el){ el.addEventListener("change", mfldRender); el.addEventListener("input", mfldRender); } });

@@ -758,7 +758,16 @@ body.mob-ui .fpan:not(.dock) .fpbody input,body.mob-ui .fpan:not(.dock) .fpbody 
 table.rxt{width:100%;border-collapse:collapse}table.rxt td{padding:6px 4px;border-bottom:1px solid var(--line);font-size:15px}table.rxt td.l{text-align:left;white-space:normal;overflow-wrap:anywhere}table.rxt small{opacity:.7}table.rxt button{min-height:40px}
 #dpP{position:fixed;left:104px;top:120px;z-index:30;width:470px;max-width:calc(100vw - 16px);max-height:min(70vh,620px);display:flex;flex-direction:column;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-top:4px solid #f07d1a;border-radius:12px;padding:8px 10px 10px;box-shadow:0 10px 28px rgba(0,0,0,.35)}#dpP[hidden]{display:none}#dpP .fhd{margin-bottom:8px}#dpP .fhd b{font-size:15px}#dpP .fhd button{width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font-size:19px;line-height:1}#dpP.mini #dpPB{display:none}#dpP.mini .fhd{margin:0;padding:0;border:0}#dpPB{overflow:auto;padding:2px;display:flex;flex-direction:column;gap:8px}#dpPB button{min-height:38px}
 .dpadd{display:grid;grid-template-columns:1.5fr 1fr 1fr .7fr;gap:5px;flex:none}#dpPB .dpadd button{padding:0 4px;font-size:14px;white-space:nowrap}.dpscr{overflow:auto;min-height:0;flex:0 1 auto;-webkit-overflow-scrolling:touch}.dpscr table.dpt{overflow:visible!important;display:table!important;border:0!important;border-collapse:separate!important;border-spacing:0}.dpscr thead th{position:sticky!important;top:0;z-index:1;background:var(--panel)!important;border:0!important;padding:3px 2px!important;font-size:12.5px}#dpPB .dpscr td{padding:1px 2px!important;border:0!important}#dpPB .dpscr input{font-size:16px!important;padding:2px 5px!important;height:32px;min-height:32px;border-radius:6px}#dpPB .dpscr td>button[data-del]{width:32px;height:32px;min-height:32px}#dpPB .dpscr td.dpr{font-size:12px;line-height:15px;padding:0 6px 5px!important;border-bottom:1px solid var(--line)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--sans)}#dpPB:has(.dpscr){overflow:hidden}#dpPB:has(.dpscr) .dpopt{flex:none;max-height:180px;overflow:auto}#dpPB:has(.dpscr) .dpopt summary{padding:0}table.dpt tr.dpnew input{border-color:#f07d1a}
-#phQr:not([src]){display:none}.qrw{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}.qrw img{width:min(320px,80vw);height:auto;border-radius:10px;display:block}.qrw b{overflow-wrap:anywhere}
+#phQr:not([src]){display:none}
+/* 1.80.0: toàn màn hình + tuỳ chọn giao diện (look.js) */
+html:has(body.fs-app){overflow:hidden;overscroll-behavior:none}body.fs-app{position:fixed;inset:0;width:100%;height:auto!important;overflow:hidden!important;overscroll-behavior:none}body.fs-app header.top{display:none!important}body.fs-app #cv{touch-action:none}
+#fsMini{display:none;position:fixed;z-index:8;left:62px;top:calc(13px + env(safe-area-inset-top));gap:8px;align-items:center}body.fs-app #fsMini{display:flex}#fsMini button{position:relative;width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--panel) 85%,transparent);color:var(--fg);border:1px solid #8a9096;border-radius:8px}#fsMini #fsX{width:28px;height:28px;border-radius:50%;font-size:18px;line-height:1}#fsMini button::after{content:"";position:absolute;inset:-7px -4px}
+.mpen{vertical-align:-2px;margin-left:4px}
+body.fs-app .zdraw,body.fs-app.mob-ui .zoombar{margin-top:env(safe-area-inset-top)}body.fs-app.fs-ios .zdraw{left:92px;top:26px;margin:0}body.fs-app.fs-ios #fsMini{left:146px;top:31px}body.fs-app.fs-ios.mob-ui .zoombar{top:34px;margin:0}
+#lookP{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:40;width:min(440px,calc(100vw - 16px));box-sizing:border-box;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:12px;padding:8px 10px 10px;box-shadow:0 10px 28px rgba(0,0,0,.35)}#lookP[hidden]{display:none}#lookB{display:flex;flex-direction:column;gap:5px;margin-top:4px}.lkr{display:flex;align-items:center;gap:8px}.lkr span{flex:0 0 74px;font-size:13px;color:var(--muted)}.lks{display:flex;flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}.lks button{flex:1;min-width:0;min-height:36px;padding:0 2px;border:0!important;border-radius:0!important;background:var(--panel);color:var(--fg);font-size:14px;font-weight:600!important}.lks button+button{border-left:1px solid var(--line)!important}.lks button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}.lkf{display:flex;gap:6px;margin-top:3px}.lkf button{flex:1;min-height:36px;font-size:13.5px;padding:0 4px;white-space:nowrap}
+body.mob-ui.lk-bs .zoombar button{width:40px;height:40px;font-size:18px}body.mob-ui.lk-bs .zoombar svg{width:20px;height:20px}body.mob-ui.lk-bs .zoombar{gap:5px}body.mob-ui.lk-bs .mmeas{width:70px;height:70px;font-size:19px}body.mob-ui.lk-bs .mfld{padding:3px 8px;font-size:12.5px;min-height:30px}body.mob-ui.lk-bs .mfld b{font-size:15px}body.mob-ui.lk-bs .mtry{min-height:38px;font-size:15px;padding:3px 12px}
+body.mob-ui.lk-bl .zoombar button{width:58px;height:58px;font-size:27px}body.mob-ui.lk-bl .zoombar svg{width:30px;height:30px}body.mob-ui.lk-bl .mmeas{width:104px;height:104px;font-size:29px}body.mob-ui.lk-bl .mfld{font-size:16px;min-height:44px}body.mob-ui.lk-bl .mfld b{font-size:22px}body.mob-ui.lk-bl .mtry{min-height:54px;font-size:20px}
+body.mob-ui.lk-half .zoombar button,body.mob-ui.lk-half .mfld,body.mob-ui.lk-half .mtry,body.mob-ui.lk-half .zdraw{background:color-mix(in srgb,var(--panel) 78%,transparent)!important;color:var(--fg);box-shadow:none}body.mob-ui.lk-clear .zoombar button,body.mob-ui.lk-clear .mfld,body.mob-ui.lk-clear .mtry,body.mob-ui.lk-clear .zdraw{background:color-mix(in srgb,var(--panel) 18%,transparent)!important;color:var(--fg);box-shadow:none}body.mob-ui.lk-clear .mfld,body.mob-ui.lk-clear .mtry,body.mob-ui.lk-clear .zoombar button{text-shadow:0 0 3px var(--panel),0 0 3px var(--panel)}body.mob-ui.lk-half .mtry,body.mob-ui.lk-clear .mtry{color:var(--accent)}.qrw{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}.qrw img{width:min(320px,80vw);height:auto;border-radius:10px;display:block}.qrw b{overflow-wrap:anywhere}
 #cldAsk{position:fixed;left:50%;transform:translateX(-50%);top:calc(118px + env(safe-area-inset-top));z-index:9000;display:flex;align-items:center;gap:8px;width:min(560px,calc(100vw - 16px));box-sizing:border-box;padding:10px 12px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.3)}#cldAsk[hidden]{display:none}#cldAsk>div{flex:1;min-width:0}#cldAsk b{font-size:15px;display:block}#cldAsk small{color:var(--muted);font-size:13px}#cldAsk button{min-height:44px;padding:0 14px;font-weight:700;white-space:nowrap}
 .dvf{display:flex;gap:8px;padding:10px 12px}.dvf input{flex:1;min-width:0;min-height:44px;font-size:16px}.dvf select{min-height:44px;font-size:15px;max-width:40%}.dvr{display:flex;align-items:stretch;border-top:1px dotted var(--line)}.dvr.on{background:rgba(217,119,6,.12)}.dvr button{background:none!important;border:0!important;box-shadow:none!important;color:var(--fg)!important;font:inherit;min-height:56px}.dvc{display:flex;align-items:center;gap:12px;padding:0 12px;flex:none}.dvc.clmore{color:var(--accent)!important;font-size:24px}.dvo{flex:1;min-width:0;text-align:left;padding:8px 4px}.dvo b{display:block;font-size:16px;overflow-wrap:anywhere}.dvo small{color:var(--muted);font-size:13px}.dvm{color:var(--ok);font-weight:700}.dvh .dvc{flex:1}#lpBtm .dvx{color:var(--bad)}#lpBtm button{min-width:0;font-size:16px;padding:0 4px}.dvn{max-height:56vh;overflow:auto}.dpe{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.dpe label,.dpn label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700;min-width:0}.dpe input,.dpn input{width:100%;min-width:0;box-sizing:border-box;font-size:17px;padding:7px 6px}.dpe span{font-weight:400;color:var(--muted);text-align:center}.dpe span b{font-size:18px;color:var(--ok)}.dpe span b.bad{color:var(--bad)}.dpe span b.n{font-size:13px;color:var(--muted)}.dpn{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:end}.dpn button{min-width:78px}.dpopt summary{cursor:pointer;font-size:13px;color:var(--muted);padding:4px 0}.dpopt .plrow{display:flex;gap:8px;margin-bottom:6px}.dpopt label{flex:1;display:flex;flex-direction:column;gap:3px;font-size:13px;min-width:0}#dpPB .plinf{font-size:12.5px;margin:0}body.picking #dpP{opacity:.18;pointer-events:none}@media(max-width:700px){#dpP{left:8px;top:118px;width:calc(100vw - 16px)}}
 table.dpt td.dpr{text-align:left;padding:2px 6px 8px;font-size:13px;border-top:0;color:var(--muted)}table.dpt .dpfx{width:auto;min-height:34px;padding:2px 12px;margin-top:3px;border-radius:8px;border:0;background:var(--accent);color:var(--on-accent);font-weight:700}table.dpt td.dpr b{color:var(--ok)}table.dpt td.dpr b.bad{color:var(--bad)}.dpv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}.dpv div{border:1px solid var(--line);border-radius:8px;padding:4px;font-size:13px;color:var(--muted)}.dpv b{display:block;font-size:20px;color:var(--ok)}.dpv b.bad{color:var(--bad)}table.dpt{width:100%;table-layout:fixed;border-collapse:collapse}table.dpt th:last-child,table.dpt td:last-child{width:40px}table.dpt th:first-child{width:19%}table.dpt input{width:100%;min-width:0;box-sizing:border-box;font-size:14px!important;padding:6px 4px!important;font-family:var(--mono,monospace)}table.dpt td{padding:2px}table.dpt button{width:36px;min-height:36px;padding:0}
@@ -873,7 +882,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.79.0</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.80.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -1370,8 +1379,9 @@ const objIds = new WeakMap(); let objSeq = 0;
 const oid = o=>o && typeof o === "object" ? (objIds.get(o) || (objIds.set(o, ++objSeq), objSeq)) : 0;
 function themeNow(){ const t = document.documentElement.dataset.theme; if(t) return t; return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
 const OUTK = {lw:1.8, fs:1.2}; try{ Object.assign(OUTK, JSON.parse(localStorage.getItem("ts16_outk") || "{}")); }catch(e){}
+const LOOK_DEF = {fs:1, lw:1, grid:"on", btn:"m", tr:"solid"}, LOOK = Object.assign({}, LOOK_DEF); try{ Object.assign(LOOK, JSON.parse(localStorage.getItem("ts16_look") || "{}")); }catch(e){}      // 1.80.0: tuỳ chọn giao diện (look.js)
 function outkSave(){ try{ localStorage.setItem("ts16_outk", JSON.stringify(OUTK)); }catch(e){} }
-function applyTheme(){ if(CSSC) CSSC.clear(); const o = themeNow() === "outdoor"; UIK.lw = o ? (+OUTK.lw || 1.8) : 1; UIK.fs = o ? (+OUTK.fs || 1.2) : 1;
+function applyTheme(){ if(CSSC) CSSC.clear(); const o = themeNow() === "outdoor"; UIK.lw = (o ? (+OUTK.lw || 1.8) : 1)*(+LOOK.lw || 1); UIK.fs = (o ? (+OUTK.fs || 1.2) : 1)*(+LOOK.fs || 1);
   document.documentElement.style.setProperty("--olw", String((+OUTK.lw || 1.8)/1.8));
   const b = $("railTheme"); if(b){ const n = {light:"Sáng", outdoor:"Ngoài trời", dark:"Tối"}[themeNow()]; b.querySelector("span").textContent = n; b.title = "Giao diện: " + n + " — bấm để đổi (Sáng → Ngoài trời → Tối)"; } }
 applyTheme();
@@ -1597,7 +1607,7 @@ function draw(){
   const step = niceStep(80/view.s);
   const [E0,N1] = toWorld(0,0), [E1,N0] = toWorld(w,h);
   const dpr = devicePixelRatio || 1;
-  const bgKey = [w, h, dpr, view.cx, view.cy, view.s, themeNow(), UIK.lw, UIK.fs, DEVSET.dwgShow, DEVSET.cadLw, DEVSET.cadMono ? 1 : 0, DEVSET.clCol || "", DWG.loaded ? 1 : 0, oid(DWG.cad), oid(DWG.path), oid(DWG.texts), DWG.ox, DWG.oy,
+  const bgKey = [w, h, dpr, view.cx, view.cy, view.s, themeNow(), UIK.lw, UIK.fs, LOOK.grid, DEVSET.dwgShow, DEVSET.cadLw, DEVSET.cadMono ? 1 : 0, DEVSET.clCol || "", DWG.loaded ? 1 : 0, oid(DWG.cad), oid(DWG.path), oid(DWG.texts), DWG.ox, DWG.oy,
     typeof PLN !== "undefined" ? (PLN.list.length ? JSON.stringify(PLN.list).length + ":" + DEVVER + ":" + PLN.sel + ":" + $("labels").value : 0) : 0].join("|");
   if(BGL.key !== bgKey){
     BGL.key = bgKey;
@@ -1606,13 +1616,13 @@ function draw(){
     try{ ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
   ctx.lineWidth = 1; ctx.font = "11px " + css("--mono"); ctx.fillStyle = css("--muted");
   for(let e = Math.floor(E0/step)*step; e<=E1; e+=step){
-    const [x] = toPx(e,0); const major = Math.abs(Math.round(e/step)) % 5 === 0;
+    const [x] = toPx(e,0); const major = Math.abs(Math.round(e/step)) % 5 === 0; if(LOOK.grid === "off" || LOOK.grid === "dim" && !major) continue;
     ctx.strokeStyle = major?css("--grid-major"):css("--grid");
     ctx.beginPath(); ctx.moveTo(x+.5,0); ctx.lineTo(x+.5,h); ctx.stroke();
     if(major) ctx.fillText(fmt(e,step), x+3, h-24);
   }
   for(let n = Math.floor(N0/step)*step; n<=N1; n+=step){
-    const [,y] = toPx(0,n); const major = Math.abs(Math.round(n/step)) % 5 === 0;
+    const [,y] = toPx(0,n); const major = Math.abs(Math.round(n/step)) % 5 === 0; if(LOOK.grid === "off" || LOOK.grid === "dim" && !major) continue;
     ctx.strokeStyle = major?css("--grid-major"):css("--grid");
     ctx.beginPath(); ctx.moveTo(0,y+.5); ctx.lineTo(w,y+.5); ctx.stroke();
     if(major) ctx.fillText(fmt(n,step), 4, y-3);
@@ -2163,16 +2173,7 @@ const IS_IOS = /iP(ad|hone|od)/.test(navigator.userAgent) || (navigator.platform
 function fsSync(){ document.body.classList.toggle("fs-ios", IS_IOS && fsOn()); try{ window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }catch(e){} try{ resize(); }catch(e){} try{ draw(); }catch(e){} }
 ["fullscreenchange", "webkitfullscreenchange"].forEach(ev=>document.addEventListener(ev, ()=>{ fsSync(); setTimeout(fsSync, 400); }));
 window.addEventListener("resize", ()=>{ if(IS_IOS) setTimeout(fsSync, 300); });
-function fsToggle(){
-  const d = document, el = d.documentElement;
-  if(fsOn()){ try{ (d.exitFullscreen || d.webkitExitFullscreen).call(d); }catch(e){} return; }
-  const standalone = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
-  const hint = ()=>toast(standalone ? "App đang chạy toàn màn hình. Muốn bản vẽ to hơn: bấm nút ▤ (ẩn hàng thông tin + thanh bắn) hoặc tắt bảng Điểm mới nhất." : "Safari (iPad / iPhone): bấm nút Chia sẻ → Thêm vào MH chính, rồi mở app từ biểu tượng để chạy toàn màn hình.", 7000);
-  const rq = el.requestFullscreen || el.webkitRequestFullscreen;
-  if(!rq){ hint(); return; }
-  try{ const r = rq.call(el); if(r && r.catch) r.catch(hint); }catch(e){ hint(); }
-  setTimeout(()=>{ try{ fsSync(); }catch(e){} }, 500);
-}
+function fsToggle(){ fsSet(!FSA.on); }      // 1.80.0: look.js
 function mobLastOff(){ return isPhoneUI() && !!MOB.lastOff; }
 function mobSave(){ try{ localStorage.setItem("ts16_mob", JSON.stringify({lastOff:!!MOB.lastOff, chipsOff:!!MOB.chipsOff, barOff:!!MOB.barOff})); }catch(e){} }
 function mobApply(){
@@ -2551,5 +2552,6 @@ if(bridge){
 <script src="jobs.js"></script>
 <script src="cloud.js"></script>
 <script src="drvsync.js"></script>
+<script src="look.js"></script>
 </body>
 </html>
