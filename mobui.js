@@ -229,7 +229,8 @@ function measSetPage(){
       lpGrp("Báo khi bắn", [
         lpRow("sound", "Âm báo", LP_CB(DEVSET.sound !== false)),
         lpRow("vib", "Rung khi điểm vượt", LP_CB(DEVSET.vib !== false), "điện thoại rung 2 lần"),
-        lpRow("flash", "Nhấp nháy đỏ khi vượt", LP_CB(!!DEVSET.flash), "dễ thấy ngoài trời")])
+        lpRow("flash", "Nhấp nháy đỏ khi vượt", LP_CB(!!DEVSET.flash), "dễ thấy ngoài trời"),
+        lpRow("szoom", "Phóng tới điểm vừa bắn", LP_V(DEVSET.shZoom === 0 ? "Tắt" : (DEVSET.shZoom || 3) + " m"), "bề rộng vùng nhìn quanh điểm")])
     + lpGrp("Ghi điểm", [
         lpRow("next", "Tên điểm tiếp theo", LP_V($("nextId").value || "1")),
         lpRow("shot", "Bắn", LP_V(memTxt())),
@@ -242,6 +243,7 @@ function measSetPage(){
       sound: ()=>{ chkToggle("devSound"); },
       vib: ()=>{ DEVSET.vib = DEVSET.vib === false; devSave(); if(DEVSET.vib && navigator.vibrate) navigator.vibrate([60, 60, 60]); },
       flash: ()=>{ DEVSET.flash = !DEVSET.flash; devSave(); },
+      szoom: ()=>mpick({title: "Phóng tới điểm vừa bắn", value: String(DEVSET.shZoom == null ? 3 : DEVSET.shZoom), items: [["0", "Tắt – giữ nguyên khung nhìn"], ["1", "Rất gần (1 m)"], ["3", "Gần (3 m)"], ["5", "Vừa (5 m)"], ["10", "Xa (10 m)"]].map(([val, label])=>({val, label})), onPick: v=>{ DEVSET.shZoom = +v; devSave(); lpRefresh(); }}),
       next: nextIdEdit, shot: shotPick, two: twoPage,
       cmd: ()=>{ const s = $("measCmd"); mpick({title:"Lệnh Đo", value: s.value, items:[...s.options].map(o=>({val:o.value, label:o.textContent})), onPick: v=>{ s.value = v; s.dispatchEvent(new Event("change", {bubbles:true})); lpRefresh(); }}); },
       push: ()=>chkToggle("pushId"), station: ()=>fpStation(), prism: ()=>{ lpClose(); $("btnMemPanel").click(); }

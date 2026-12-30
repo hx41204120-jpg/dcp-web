@@ -98,24 +98,33 @@ const CT_TOOLS = [
   ["off", CTI('<path d="M4 8h16M4 16h16M12 9v6M10 13l2 2 2-2"/>'), "Offset"],
   ["trim", CTI('<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 17M8 15.5L20 7"/>'), "Trim"],
   ["del", CTI('<path d="M4 20h7M14 5l5 5-8 8H8l-3-3z"/>'), "Xoá 1 chi tiết"],
-  ["win", CTI('<rect x="3" y="5" width="13" height="10" stroke-dasharray="3 2"/><path d="M15 14l6 6M21 14l-6 6" stroke="#e1442f"/>'), "Quét chọn xoá"]];
+  ["win", CTI('<rect x="3" y="5" width="13" height="10" stroke-dasharray="3 2"/><path d="M15 14l6 6M21 14l-6 6" stroke="#e1442f"/>'), "Quét chọn"]];
 function ctOpen(){
   if(typeof homeClose === "function") try{ homeClose(); }catch(e){}
   if(typeof lpClose === "function") try{ lpClose(); }catch(e){}
   let B = $("ctBar");
   if(!B){ B = document.createElement("div"); B.id = "ctBar"; B.className = "ctbar"; B.setAttribute("role", "toolbar"); B.setAttribute("aria-label", "Công cụ vẽ");
-    B.innerHTML = `<div class="cthd2"><b>Công cụ vẽ</b><button type="button" data-ct="undo" title="Hoàn tác" aria-label="Hoàn tác">↶</button><button type="button" data-ct="x" title="Đóng" aria-label="Đóng">✕</button></div>`
+    B.innerHTML = `<div class="cthd2"><b>Công cụ vẽ</b><button type="button" class="ctcur" data-cm="more" title="Đổi công cụ" aria-label="Đổi công cụ"></button><button type="button" class="ctkb" data-cm="kb" title="Nhập toạ độ / kích thước" aria-label="Nhập toạ độ, kích thước">123</button><button type="button" data-ct="undo" title="Hoàn tác" aria-label="Hoàn tác">↶</button><button type="button" data-ct="x" title="Đóng" aria-label="Đóng">✕</button></div>`
       + `<div class="ctgrid">` + CT_TOOLS.map(([k, ic, t])=>`<button type="button" data-ct="${k}" title="${t}">${ic}<span>${t}</span></button>`).join("") + `</div>`
       + `<div class="ctfoot" id="ctFoot" hidden><span id="ctHint2"></span><button type="button" data-ct="done" id="ctDone" hidden>✓ Xong</button></div><div class="ctin" id="ctIn" hidden></div><div class="cthint" id="ctHint" hidden></div>`;
     document.body.appendChild(B);
+    B.querySelectorAll("[data-cm]").forEach(b=>b.onclick = ()=>{ if(b.dataset.cm === "kb"){ B.classList.toggle("kb"); const i = B.classList.contains("kb") && B.querySelector(".ctin input"); if(i) i.focus(); } else { B.classList.remove("mini", "kb"); ctPlace(); } });
     B.querySelectorAll("[data-ct]").forEach(b=>b.onclick = ()=>{ const k = b.dataset.ct; if(k === "x") return ctClose(); if(k === "undo"){ try{ undo(); }catch(e){} return; }
       if(k === "done"){ ctPlDone(); return; } ctTool(CT.tool === k ? null : k); });
   }
-  const z = $("zDraw"), rd = $("railDraw"), zr = z ? z.getBoundingClientRect() : null;
-  if(zr && zr.width){ B.style.left = Math.max(6, zr.left) + "px"; B.style.top = (zr.bottom + 6) + "px"; }
-  else if(rd){ const r = rd.getBoundingClientRect(); B.style.left = (r.right + 8) + "px"; B.style.top = Math.max(6, Math.min(r.top, innerHeight - 260)) + "px"; }   // 1.65.1: máy tính – mở cạnh nút Vẽ ở thanh trái
+  const z = $("zDraw"), rd = $("railDraw");
+  B.classList.remove("mini", "kb"); ctPlace();
   [z, rd].forEach(e=>{ if(e){ e.setAttribute("aria-pressed", "true"); e.classList.toggle("hot", e === rd); } });
   B.hidden = false; ctTool(null);
+}
+// 1.71.4: điện thoại – chọn xong công cụ thì bảng thu thành thanh nhỏ cạnh nút ✎ để chừa chỗ vẽ; chạm tên công cụ = mở lại bảng, 123 = nhập số
+function ctPlace(){
+  const B = $("ctBar"), z = $("zDraw"), rd = $("railDraw"), zr = z ? z.getBoundingClientRect() : null; if(!B) return;
+  if(B.classList.contains("mini") && zr && zr.width){ let R = innerWidth; document.querySelectorAll("#zoomBar button").forEach(b=>{ const q = b.getBoundingClientRect(); if(q.width && q.top < zr.top + 90) R = Math.min(R, q.left); });
+    B.style.left = (zr.right + 6) + "px"; B.style.top = zr.top + "px"; B.style.width = Math.max(200, Math.min(300, R - zr.right - 12)) + "px"; return; }
+  B.style.width = "";
+  if(zr && zr.width){ B.style.left = Math.max(6, zr.left) + "px"; B.style.top = (zr.bottom + 6) + "px"; }
+  else if(rd){ const r = rd.getBoundingClientRect(); B.style.left = (r.right + 8) + "px"; B.style.top = Math.max(6, Math.min(r.top, innerHeight - 260)) + "px"; }   // 1.65.1: máy tính – mở cạnh nút Vẽ ở thanh trái
 }
 function ctClose(){ ctTool(null); const B = $("ctBar"); if(B) B.hidden = true; [$("zDraw"), $("railDraw")].forEach(e=>{ if(e){ e.setAttribute("aria-pressed", "false"); e.classList.remove("hot"); } }); }
 function ctToggle(){ const B = $("ctBar"); if(B && !B.hidden) ctClose(); else ctOpen(); }
@@ -123,15 +132,16 @@ function ctHint(t){ const h = $("ctHint2"), F = $("ctFoot"); if(h) h.textContent
 function ctTool(k){
   CT.tool = k; CT.a = null; CT.pts = []; CT.win = null;
   const B = $("ctBar"); if(B) B.querySelectorAll("[data-ct]").forEach(b=>b.classList.toggle("on", b.dataset.ct === k));
+  if(B && typeof isPhoneUI === "function" && isPhoneUI()){ const t = CT_TOOLS.find(a=>a[0] === k); B.classList.toggle("mini", !!t && k !== "lay"); B.classList.remove("kb"); if(t) B.querySelector(".ctcur").innerHTML = t[1] + `<span>${t[2]}</span><i>▾</i>`; ctPlace(); }
   if(typeof pickCb !== "undefined" && pickCb){ try{ endPick(); }catch(e){} }
   if(!k){ ctHint(""); ctInUi(null, 0); return; }
   ctArm();
 }
 function ctArm(){
   const k = CT.tool; if(!k) return;
-  const n = (CT.pts || []).length, msg = {line: n ? "Đường thẳng: chạm ĐIỂM 2" : "Đường thẳng: chạm ĐIỂM 1", pl: n ? `Polyline: điểm ${n + 1} · chạm lại điểm cuối hoặc ✓ Xong` : "Polyline: chạm ĐIỂM 1",
-    rect: n ? "Chữ nhật: chạm GÓC ĐỐI DIỆN" : "Chữ nhật: chạm GÓC 1", circ: n ? "Đường tròn: chạm 1 điểm trên đường tròn (bán kính)" : "Đường tròn: chạm TÂM",
-    win: n ? "Quét chọn: chạm GÓC ĐỐI DIỆN – xoá mọi chi tiết nằm gọn trong khung" : "Quét chọn xoá: chạm GÓC 1 của khung", cl: CT.a ? "Đường tâm: chạm ĐIỂM 2" : "Đường tâm: chạm ĐIỂM 1 (bắt giao trục, điểm đo, node)", lin: "Dim ngang/dọc: chạm 2 điểm", ali: "Dim chéo: chạm 2 điểm",
+  const n = (CT.pts || []).length, msg = {line: n ? "Đường thẳng: chạm ĐIỂM 2" : "Đường thẳng: KÉO để vẽ, hoặc chạm ĐIỂM 1", pl: n ? `Polyline: điểm ${n + 1} · chạm lại điểm cuối hoặc ✓ Xong` : "Polyline: KÉO đoạn đầu, hoặc chạm ĐIỂM 1",
+    rect: n ? "Chữ nhật: chạm GÓC ĐỐI DIỆN" : "Chữ nhật: KÉO để vẽ, hoặc chạm GÓC 1", circ: n ? "Đường tròn: chạm 1 điểm trên đường tròn (bán kính)" : "Đường tròn: KÉO từ tâm, hoặc chạm TÂM",
+    win: n ? "Quét chọn: chạm GÓC ĐỐI DIỆN" : "KÉO khung (trái→phải: nằm gọn · phải→trái: chạm tới) hoặc chạm từng nét", cl: CT.a ? "Đường tâm: chạm ĐIỂM 2" : "Đường tâm: KÉO để vẽ, hoặc chạm ĐIỂM 1", lin: "Dim ngang/dọc: chạm 2 điểm", ali: "Dim chéo: chạm 2 điểm",
     off: CT.a ? "Offset: chạm vào PHÍA cần dời tới" : "Offset: chạm vào đường tâm / trục cần offset", trim: "Trim: chạm vào đoạn thừa – cắt tới giao điểm gần nhất", del: "Xoá chi tiết: chạm vào chi tiết cần xoá"}[k];
   ctHint(msg); ctInUi(k, n);
   if(k === "lin" || k === "ali"){ meNew(k, ()=>ctWaitDlg()); return; }
@@ -151,7 +161,7 @@ function ctInUi(k, n){
 }
 function ctInGo(){
   const k = CT.tool, P = CT.pts || [], E = $("ctIn"); if(!P.length || !E) return;
-  const v = {}; let bad = false; E.querySelectorAll("input").forEach(i=>{ const x = parseFloat(String(i.value).replace(",", ".")); if(!isFinite(x)) bad = true; v[i.dataset.f] = x; });
+  const v = {}; let bad = false; E.querySelectorAll("input[data-f]").forEach(i=>{ const x = parseFloat(String(i.value).replace(",", ".")); if(!isFinite(x)) bad = true; v[i.dataset.f] = x; });
   if(bad){ toast("Nhập số hợp lệ", 1500); return; }
   const o = P[P.length - 1]; let q;
   if(k === "line" || k === "pl"){ if(!(v.L > 0)){ toast("Chiều dài phải > 0", 1500); return; } const a = v.A * Math.PI / 180; q = {x: o.x + v.L/1000*Math.cos(a), y: o.y + v.L/1000*Math.sin(a)}; }
@@ -243,14 +253,19 @@ function ctDel(x, y, raw){
 function ctPlDone(){ const P = CT.pts || []; if(P.length >= 2){ CLN.drw = CLN.drw || []; CLN.drw.push({t: "pl", p: P.slice(), closed: !!P.closed}); clSave(); }
   CT.pts = []; draw(); if(CT.tool) ctArm(); }
 // quét chọn xoá: mọi chi tiết nằm GỌN trong khung (nét vẽ thêm, đường tâm, kích thước, đoạn bản vẽ) – hỏi lại, Hoàn tác được
+// 1.72.0: kéo TRÁI → PHẢI = chọn nét nằm gọn trong khung; PHẢI → TRÁI = chọn mọi nét khung chạm tới (như AutoCAD)
+function ctWinHits(a, b){
+  const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y), cross = b.x < a.x, In = q=>q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1;
+  const cut = (p, q)=>{ let t0 = 0, t1 = 1; const dx = q.x - p.x, dy = q.y - p.y; for(const [d, u, v] of [[dx, x0 - p.x, x1 - p.x], [dy, y0 - p.y, y1 - p.y]]){ if(Math.abs(d) < 1e-12){ if(u > 0 || v < 0) return false; continue; } let s = u/d, e = v/d; if(s > e) [s, e] = [e, s]; t0 = Math.max(t0, s); t1 = Math.min(t1, e); if(t0 > t1) return false; } return true; };
+  const seg = (p, q)=>In(p) && In(q) || (cross && cut(p, q));
+  const dr = d=>{ if(drPts(d).every(In)) return true; if(!cross) return false; if(d.t === "circ"){ const c = d.p[0], r = d.r || 0, nx = Math.max(x0, Math.min(c.x, x1)), ny = Math.max(y0, Math.min(c.y, y1)), fx = Math.max(Math.abs(x0 - c.x), Math.abs(x1 - c.x)), fy = Math.max(Math.abs(y0 - c.y), Math.abs(y1 - c.y)); return Math.hypot(nx - c.x, ny - c.y) <= r && Math.hypot(fx, fy) >= r; }
+    const Q = drPath(d, (x, y)=>({x, y})); return Q.some((q, i)=>i ? cut(Q[i-1], q) : In(q)); };
+  const ix = (A, f)=>A.map((o, i)=>f(o) ? i : -1).filter(i=>i >= 0);
+  return {cross, dI: ix(CLN.hide && CLN.hide.drw ? [] : CLN.drw || [], dr), cI: ix(CLN.hide && CLN.hide.cl ? [] : CLN.list, l=>seg(l.a, l.b)), mI: ix(typeof MEAS !== "undefined" ? MEAS.list : [], m=>!!(m.a && m.b && seg(m.a, m.b))), S: DWG.loaded ? clDwgSegs().filter(s=>seg(s[0], s[1])) : []}; }
 function ctWin(a, b){
-  const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y), In = q=>q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1;
-  const dI = (CLN.drw || []).map((d, i)=>drPts(d).every(In) ? i : -1).filter(i=>i >= 0);
-  const cI = CLN.list.map((l, i)=>In(l.a) && In(l.b) ? i : -1).filter(i=>i >= 0);
-  const mI = (typeof MEAS !== "undefined" ? MEAS.list : []).map((m, i)=>m.a && m.b && In(m.a) && In(m.b) ? i : -1).filter(i=>i >= 0);
-  const S = DWG.loaded ? clDwgSegs().filter(s=>In(s[0]) && In(s[1])) : [];
+  const {cross, dI, cI, mI, S} = ctWinHits(a, b);
   const n = dI.length + cI.length + mI.length + S.length;
-  if(!n){ toast("Không có chi tiết nào nằm gọn trong khung", 1800); return; }
+  if(!n){ toast(cross ? "Khung không chạm nét nào" : "Không có nét nào nằm gọn trong khung – kéo từ phải sang trái để chọn cả nét chạm khung", 2400); return; }
   const parts = [dI.length && dI.length + " nét vẽ", cI.length && cI.length + " đường tâm", mI.length && mI.length + " kích thước", S.length && S.length + " đoạn bản vẽ"].filter(Boolean).join(" · ");
   mpick({menu: true, title: `Xoá ${n} chi tiết trong khung?`, items: [{val: "y", label: "Xoá – có thể Hoàn tác", sub: parts}], onPick: ()=>{
     CLN.drw = (CLN.drw || []).filter((d, i)=>!dI.includes(i)); CLN.list = CLN.list.filter((l, i)=>!cI.includes(i)); clSave();

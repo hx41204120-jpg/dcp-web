@@ -552,7 +552,7 @@ function dwgDrawOver(){
       }
       if(DEVSET.kmode === "off" && (i===pts.length-1 || view.s > 400)){
         ctx.fillStyle = dv.ok ? ok : bad; ctx.font = "bold 12px " + css("--mono");
-        ctx.fillText((dv.d*1000).toFixed(0)+" mm", x1+8, y1+14);
+        ctx.fillText(dv.ok ? "Đạt" : "Vượt", x1+8, y1+14);
       }
     });
   }
@@ -579,7 +579,7 @@ function dwgDrawOver(){
         ctx.fillText(`ΔX ${mm(dv.dx)}`, tx, y-4); ctx.fillText(`ΔY ${mm(dv.dy)}`, tx, y+9);
         let ly = y+22;
         if(DEVSET.kmode==="k3d"){ ctx.fillText(`ΔZ ${dv.dh==null?"—":mm(dv.dh)}`, tx, ly); ly += 13; }
-        ctx.font = "bold 12px " + css("--mono"); ctx.fillStyle = dv.ok ? ok : bad; ctx.fillText(`${(dv.d*1000).toFixed(1)} mm`, tx, ly);
+        ctx.font = "bold 12px " + css("--mono"); ctx.fillStyle = dv.ok ? ok : bad; ctx.fillText(dv.ok ? "Đạt" : "Vượt", tx, ly);
       }
     });
   }
@@ -623,8 +623,12 @@ function dwgDrawOver(){
   if(typeof CTR !== "undefined") ctrDraw2D();
   if(typeof PIPE !== "undefined" && PIPE.on) pipeDraw2D();
   if(typeof TR !== "undefined" && TR.on){ trimDrawHover(); return; }
-  // điểm bắt khi chọn trên bản vẽ
+  pickDraw();
+}
+// điểm bắt khi chọn trên bản vẽ (tách riêng để rê tay không phải vẽ lại cả bản vẽ – gest.js)
+function pickDraw(){
   if(pickCb && pickHover){
+    const acc = css("--accent");
     const [x,y] = toPx(pickHover.x, pickHover.y);
     ctx.strokeStyle = acc; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x-16,y); ctx.lineTo(x+16,y); ctx.moveTo(x,y-16); ctx.lineTo(x,y+16); ctx.lineWidth = 1; ctx.stroke(); ctx.lineWidth = 2;
@@ -635,6 +639,7 @@ function dwgDrawOver(){
       else if(k==="int"){ ctx.moveTo(x-7,y-7); ctx.lineTo(x+7,y+7); ctx.moveTo(x+7,y-7); ctx.lineTo(x-7,y+7); }
       else if(k==="axis"){ ctx.moveTo(x-9,y-9); ctx.lineTo(x+9,y+9); ctx.moveTo(x+9,y-9); ctx.lineTo(x-9,y+9); ctx.moveTo(x+12,y); ctx.arc(x,y,12,0,Math.PI*2); }
       else if(k==="pts"){ ctx.moveTo(x,y-9); ctx.lineTo(x+9,y); ctx.lineTo(x,y+9); ctx.lineTo(x-9,y); ctx.closePath(); }
+      else if(k==="per"){ ctx.moveTo(x-9,y-9); ctx.lineTo(x-9,y+9); ctx.lineTo(x+9,y+9); ctx.moveTo(x-9,y); ctx.lineTo(x,y); ctx.lineTo(x,y+9); }
       else ctx.rect(x-7,y-7,14,14);
       ctx.stroke();
       ctx.font = "bold 11px " + css("--sans"); ctx.fillStyle = acc;
@@ -922,7 +927,7 @@ function dwgExtents(){ return DWG.loaded ? DWG.ext : null; }
 /* ---------- Chọn điểm trên bản vẽ ---------- */
 let pickNoPts = false;
 const SNAP = { on:true, end:true, cen:true, mid:true, int:true, pts:true, R:14, axes:true };
-const SNAP_NAME = {axis:"Giao trục", end:"Đỉnh", cen:"Tâm", mid:"Trung điểm", int:"Giao điểm", pts:"Điểm đo", tk:"Điểm TK offset"};
+const SNAP_NAME = {axis:"Giao trục", end:"Đỉnh", cen:"Tâm", mid:"Trung điểm", int:"Giao điểm", pts:"Điểm đo", tk:"Điểm TK offset", per:"Vuông góc"};
 function snapAt(px,py,touch){
   const [x,y] = toWorld(px,py);
   if(!SNAP.on) return {x, y, snap:false};

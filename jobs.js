@@ -160,15 +160,15 @@ function buildXlsx(sheets){
 function xlsxRows(){
   const hasDev = DWG.loaded, cal = !!CAL.T;
   const H = ["STT","Tên điểm","E máy (m)","N máy (m)","H (m)"].concat(cal ? ["X trục (m)","Y trục (m)","Z trục (m)"] : [])
-    .concat(hasDev ? ["X tâm TK (m)","Y tâm TK (m)","ΔX (mm)","ΔY (mm)","Δ tổng (mm)","ΔZ (mm)","So với","Kết quả"] : []).concat(["Báo cáo","Ảnh"]);
+    .concat(hasDev ? ["X tâm TK (m)","Y tâm TK (m)","ΔX (mm)","ΔY (mm)","ΔZ (mm)","So với","Kết quả"] : []).concat(["Báo cáo","Ảnh"]);
   const n3 = v => v == null || !isFinite(v) ? "" : {v:+(+v).toFixed(4), s:4}, n1 = v => v == null || !isFinite(v) ? "" : {v:+(v*1000).toFixed(1), s:5};
   const rows = [H.map(h=>({v:h, s:1}))];
   pts.forEach((p,i)=>{
     const r = [i+1, String(p.id), n3(p.E), n3(p.N), n3(p.H)];
     if(cal){ const q = disp(p), z = zU(p); r.push(n3(q.x), n3(q.y), n3(z)); }
     if(hasDev){ const dv = deviation(p);
-      if(dv) r.push(n3(dv.tx), n3(dv.ty), /x/.test(dv.na||"") ? "" : n1(dv.dx), /y/.test(dv.na||"") ? "" : n1(dv.dy), n1(dv.d), dv.dh == null ? "" : n1(dv.dh), dv.type, {v: dv.warn ? "Cảnh báo" : dv.ok ? "Đạt" : "Vượt", s: dv.ok ? 2 : 3});
-      else r.push("", "", "", "", "", "", "", ""); }
+      if(dv) r.push(n3(dv.tx), n3(dv.ty), /x/.test(dv.na||"") ? "" : n1(dv.dx), /y/.test(dv.na||"") ? "" : n1(dv.dy), dv.dh == null ? "" : n1(dv.dh), dv.type, {v: dv.warn ? "Cảnh báo" : dv.ok ? "Đạt" : "Vượt", s: dv.ok ? 2 : 3});
+      else r.push("", "", "", "", "", "", ""); }
     r.push(p.noRep ? "Không" : "Có", typeof PHOTOS !== "undefined" ? (PHOTOS.filter(ph=>ph.pid === p.id).length || "") : "");
     rows.push(r);
   });

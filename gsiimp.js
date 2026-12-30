@@ -45,10 +45,15 @@ function gsiNote(r){
 }
 
 function gsiImportOpen(){ const f = $("gsiFile"); f.value = ""; f.click(); }
+/* 1.71.0: Android / iPad không biết đuôi .gsi, .dat, .dwg (hiện là "Tệp BIN") → lọc theo đuôi thì file bị mờ, không chọn được.
+   Trên các máy đó bỏ lọc ở mọi ô chọn file lọc theo đuôi: hiện hết file, chọn xong app mới kiểm tra. Windows giữ lọc như cũ. */
+const FILE_ANY = /Android/i.test(navigator.userAgent) ? "*/*" : /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? "" : null;
+if(FILE_ANY != null) document.addEventListener("click", e=>{ const i = e.target; if(i && i.type === "file" && /^\s*\./.test(i.accept || "")) i.accept = FILE_ANY; }, true);
 
 function gsiReadFiles(files){
   files = [...files];
   if(!files.length) return;
+  const bad = files.filter(f=>/\.(pdf|docx?|dxf|dwg|jpe?g|png|webp|gif|mp4|zip|rar|apk|json)$/i.test(f.name)); if(bad.length){ alertBox(`Không phải file toạ độ: ${bad.map(f=>f.name).join(", ")}.\nChọn file .gsi, .csv, .txt, .dat hoặc .xlsx.`); files = files.filter(f=>!bad.includes(f)); if(!files.length) return; }
   const old = files.filter(f=>/\.xls$/i.test(f.name)); if(old.length){ alertBox(`File Excel cũ (.xls) chưa đọc được: ${old.map(f=>f.name).join(", ")}.\nMở trong Excel rồi lưu lại dạng .xlsx hoặc .csv.`); files = files.filter(f=>!/\.xls$/i.test(f.name)); if(!files.length) return; }
   Promise.all(files.map(f=>/\.xlsx$/i.test(f.name) ? f.arrayBuffer().then(b=>xlsxToCsv(b)).then(t=>({name:f.name, text:t})) : f.text().then(t=>({name:f.name, text:t})))).then(list=>{ GI.raw = list;
     gsiAnalyze(list); gsiNear(); if(featOn("gsiNear")) gsiNearApply(); else GI.recs.forEach(r=>{ r.nearTo = null; r.nearOld = null; });

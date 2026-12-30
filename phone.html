@@ -98,7 +98,7 @@ body{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))}
 <div class="tools"><button id="btnSound">Bật âm báo &amp; rung</button><button id="btnOnlyBad">Chỉ báo điểm vượt</button><a id="btnPdfDl" class="pdfdl" hidden>⤓ Tải báo cáo PDF</a></div>
 <div id="viewList">
 <div class="card" id="last"><div class="empty">Chờ phát bắn đầu tiên từ máy…</div></div>
-<div class="card"><table><thead><tr><th>Điểm</th><th>ΔX</th><th>ΔY</th><th>ΔZ</th><th>Lệch</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="card"><table><thead><tr><th>Điểm</th><th>ΔX</th><th>ΔY</th><th>ΔZ</th><th>Kết quả</th></tr></thead><tbody id="rows"></tbody></table></div>
 </div>
 <div id="viewPlan">
   <div class="pwrap"><canvas id="pc" aria-label="Mặt bằng khung thiết kế và điểm đo"></canvas>
@@ -140,7 +140,7 @@ function renderLast(r, flash){
   let h = `<div class="top"><b>${esc(r.id)}</b><span>${new Date(r.t).toLocaleTimeString("vi-VN")}</span></div>`;
   if(r.d != null){
     const c = r.ok ? "ok" : "bad";
-    h += `<div class="big ${c}">${r.d.toFixed(1)} mm <span style="font-size:16px">${r.ok?"Đạt":"Vượt"}</span></div>`;
+    h += `<div class="big ${c}">${r.ok?"Đạt":"Vượt"}</div>`;
     h += `<div class="grid"><div><i>ΔX</i><b>${f1(r.dx)}</b></div><div><i>ΔY</i><b>${f1(r.dy)}</b></div><div><i>ΔZ</i><b>${f1(r.dz)}</b></div></div>`;
     h += `<div class="gwrap">${gauge(r)}</div>`;
     let ang = Math.atan2(r.dx, r.dy)*180/Math.PI; if(ang < 0) ang += 360;
@@ -153,7 +153,7 @@ function renderLast(r, flash){
   if(flash){ el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
 }
 function renderRows(){
-  $("rows").innerHTML = shots.slice().reverse().map((r,i)=>`<tr class="${i===0?"new":""}"><td>${esc(r.id)}</td><td>${f1(r.dx)}</td><td>${f1(r.dy)}</td><td>${f1(r.dz)}</td><td class="${r.d==null?"":r.ok?"ok":"bad"}">${r.d==null?"—":(r.warn?"⚠ ":"")+r.d.toFixed(0)}</td></tr>`).join("")
+  $("rows").innerHTML = shots.slice().reverse().map((r,i)=>`<tr class="${i===0?"new":""}"><td>${esc(r.id)}</td><td>${f1(r.dx)}</td><td>${f1(r.dy)}</td><td>${f1(r.dz)}</td><td class="${r.d==null?"":r.ok?"ok":"bad"}">${r.d==null?"—":(r.warn?"⚠ ":"")+(r.ok?"Đạt":"Vượt")}</td></tr>`).join("")
     || `<tr><td colspan="5" class="empty">Chưa có điểm</td></tr>`;
 }
 /* Âm báo đồng bộ với máy tính: cùng giai điệu (ok / bad / warn / rec), máy tính tắt âm thì điện thoại cũng im */
