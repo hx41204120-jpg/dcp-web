@@ -59,7 +59,7 @@ function colBarUi(){
   B.innerHTML = `<b>Cột ${esc(COLV.name)}</b><span>${n} điểm${G.length > 1 ? ` · ${G.length} trạm` : ""}${bad ? ` · <i class="pw">${bad} vượt</i>` : ""}</span><span>H/${Math.round(1000/COLV.tol.rate)} · ≤${COLV.tol.max} mm</span><button type="button" id="colNew">Cột khác</button><button type="button" id="colEnd">Dừng</button>`;
   B.hidden = false; $("colNew").onclick = colStart; $("colEnd").onclick = colStop;
 }
-setTimeout(colBarUi, 600);
+window.addEventListener("load", ()=>setTimeout(colBarUi, 600));
 // ---- báo cáo: mỗi cột × trạm 1 trang (biểu đồ + bảng) ----
 function colReportPageCount(){ return colGroups().filter(g=>g.rows.length >= 2).length; }
 // 1.54.1: hình 3D (trục đo) – trạm máy, tia ngắm, trục cột lý tưởng (đỏ) và tâm hông đo được (xanh, lệch phóng đại)

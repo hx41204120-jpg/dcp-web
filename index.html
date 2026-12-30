@@ -755,7 +755,7 @@ body.mob-ui .fpan:not(.dock) .fpbody input,body.mob-ui .fpan:not(.dock) .fpbody 
 .ppmd{display:inline-flex;gap:3px}.ppmd button[aria-pressed="true"]{background:#d97706;color:#fff;border-color:#d97706}.ppkt{display:inline-flex;align-items:center;gap:4px;font-size:13px}.ppkt input{width:70px;min-height:32px}
 @media (max-width:760px){#ctrBar{max-width:calc(100vw - 134px)!important;right:auto!important}#ctrBar button{padding-left:8px;padding-right:8px}}
 table.rxt{width:100%;border-collapse:collapse}table.rxt td{padding:6px 4px;border-bottom:1px solid var(--line);font-size:15px}table.rxt td.l{text-align:left;white-space:normal;overflow-wrap:anywhere}table.rxt small{opacity:.7}table.rxt button{min-height:40px}
-table.dpt{width:100%;table-layout:fixed;border-collapse:collapse}table.dpt th:last-child,table.dpt td:last-child{width:40px}table.dpt th:first-child{width:22%}table.dpt input{width:100%;min-width:0;box-sizing:border-box;font-size:14px!important;padding:6px 4px!important;font-family:var(--mono,monospace)}table.dpt td{padding:2px}table.dpt button{width:36px;min-height:36px;padding:0}
+table.dpt td.dpr{text-align:left;padding:2px 6px 8px;font-size:13px;border-top:0;color:var(--muted)}table.dpt td.dpr b{color:var(--ok)}table.dpt td.dpr b.bad{color:var(--bad)}.dpv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}.dpv div{border:1px solid var(--line);border-radius:8px;padding:4px;font-size:13px;color:var(--muted)}.dpv b{display:block;font-size:20px;color:var(--ok)}.dpv b.bad{color:var(--bad)}table.dpt{width:100%;table-layout:fixed;border-collapse:collapse}table.dpt th:last-child,table.dpt td:last-child{width:40px}table.dpt th:first-child{width:22%}table.dpt input{width:100%;min-width:0;box-sizing:border-box;font-size:14px!important;padding:6px 4px!important;font-family:var(--mono,monospace)}table.dpt td{padding:2px}table.dpt button{width:36px;min-height:36px;padding:0}
 .sgfk{display:flex;gap:6px}.sgfk input{flex:1;min-width:0}.sgfk button{white-space:nowrap}
 body.mob-ui .v3bar .v3x{display:none!important}
 /* 1.60.0 Công cụ vẽ: nút góc trên-trái màn đo + bảng thẻ gọn, neo ngay dưới nút */
@@ -867,7 +867,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.73.0</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.76.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -1088,8 +1088,10 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
     <span class="pvg">Xem <button id="pvZm">−</button><button id="pvZf">Vừa trang</button><button id="pvZp">+</button></span>
     <label class="pvg">Trang 1 <select id="pvPage1"><option value="std">Mặc định</option><option value="ptsc">Form PTSC</option></select></label><button id="pvForm" hidden>Thông tin form</button><label class="pvg" id="pvAccBox" hidden>Duyệt <select id="pvAcc"><option value="auto">Tự động</option><option value="acc">ACC ☒</option><option value="rej">REJ ☒</option><option value="">Để trống</option></select></label>
     <label class="pvg"><input type="checkbox" id="pvNames"> Tên điểm</label>
+    <label class="pvg">Bản vẽ nền <select id="pvDim"><option value="1">Rõ</option><option value="0.6">Mờ vừa</option><option value="0.32">Mờ nhiều</option></select></label>
     <label class="pvg" title="Bảng toạ độ trang 2+: chỉ in các điểm vượt dung sai"><input type="checkbox" id="pvOnlyBad"> Chỉ in điểm vượt</label>
     <label class="pvg" title="Bảng toạ độ trang 2+: gom điểm theo trục"><input type="checkbox" id="pvGroup"> Nhóm theo trục</label>
+    <label class="pvg" title="Chấm các điểm bắn quanh vòng tròn + trang kiểm tra nội suy tâm"><input type="checkbox" id="pvCtr"> Điểm nội suy tâm</label>
     <span class="pvg"><button id="pvUndo" disabled title="Quay lại thao tác trước (Ctrl+Z)">↶ Quay lại</button><button id="pvShow">Hiện lại tất cả</button><button id="pvAuto">Vị trí tự động</button></span>
     <span class="pvsp"></span>
     <span class="pvg pvsel off" id="pvSelBox">Đã chọn: <b id="pvSelName"></b><input id="pvSelVal" size="6" maxlength="12" title="Số hiển thị trên báo cáo"><button id="pvSelOk">Sửa số</button><button id="pvSelRst" title="Trả về số đo thực">Số đo</button><button id="pvDel" class="danger">Xoá</button></span>
@@ -1127,6 +1129,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
     <div class="row"><label for="dwgUnit">Đơn vị bản vẽ</label>
       <select id="dwgUnit"><option value="auto">Tự nhận</option><option value="0.001">mm</option><option value="0.01">cm</option><option value="1">m</option></select></div>
     <div class="row"><label for="dwgShowToggle">Hiển thị</label><label class="chk"><input type="checkbox" id="dwgShowToggle" checked> Hiện bản vẽ</label></div>
+    <div class="row"><label for="dwgDim">Độ mờ</label><select id="dwgDim"><option value="1">Rõ</option><option value="0.6">Mờ vừa</option><option value="0.32">Mờ nhiều</option></select></div>
     <div class="row"><label for="cadLw">Độ dày nét</label><label class="chk"><input type="checkbox" id="cadLw" checked> Theo file gốc (LWDISPLAY)</label></div>
     <div class="row"><label for="cadMono">Màu</label><label class="chk"><input type="checkbox" id="cadMono"> Một màu (bỏ màu gốc)</label></div>
   </section>
@@ -2293,7 +2296,7 @@ function undo(){
     if(typeof PLN !== "undefined"){ try{ const o = JSON.parse(PLs || "null"); PLN.list = (o && o.list) || []; localStorage.setItem("ts16_pl", JSON.stringify({list: PLN.list})); }catch(e){} }
     if(typeof MEAS !== "undefined"){ try{ const o = JSON.parse(MEs || "null"); MEAS.list = (o && o.list) || []; localStorage.setItem("ts16_meas", JSON.stringify({list: MEAS.list})); }catch(e){} }
     if(typeof CLN !== "undefined"){ try{ const o = JSON.parse(CLs || "null"); CLN.list = (o && o.list) || []; CLN.drw = (o && o.drw) || []; localStorage.setItem("ts16_cl", JSON.stringify({list: CLN.list, drw: CLN.drw})); }catch(e){} }
-    if(typeof DPT !== "undefined"){ try{ const o = JSON.parse(DPs || "null"); DPT.list = (o && o.list) || []; if(o && +o.R > 0) DPT.R = +o.R; localStorage.setItem("ts16_dpt", JSON.stringify({list: DPT.list, R: DPT.R})); }catch(e){} }
+    if(typeof DPT !== "undefined"){ try{ const o = JSON.parse(DPs || "null"); dpUnpack(o); localStorage.setItem("ts16_dpt", dpPack()); }catch(e){} }
     save(); calSave(); devSave();
     DEVVER++; devUiFill(); renderCal(); updateMenu(); renderTable(); draw();
     if(pts.length) showLast(pts[pts.length-1]); else $("lastBody").innerHTML = "—";
@@ -2339,7 +2342,7 @@ function jobClearAll(keep){
     if(typeof PLN !== "undefined"){ PLN.list = []; plSave(); }
     if(typeof MEAS !== "undefined"){ MEAS.list = []; meSave(); }
     if(typeof CLN !== "undefined"){ CLN.list = []; CLN.drw = []; clSave(); }
-    if(typeof DPT !== "undefined"){ DPT.list = []; dpSave(); }
+    if(typeof DPT !== "undefined"){ dpUnpack(null); dpSave(); }
     if(typeof PIPE !== "undefined"){ PIPE.list = []; PIPE.sec = "1"; pipeSave(); if(PIPE.ready && pipeW()) pipeW().reset([], "Đo trực tiếp – DCP"); }
     // đóng mọi bảng nổi / màn hình phủ
     ["calPanel","memPanel","resPanel","simPanel","menu"].forEach(id=>{ if($(id)) $(id).hidden = true; });
@@ -2468,7 +2471,7 @@ function jobApply(j, cadFn){
     if(typeof PLN !== "undefined"){ PLN.list = (j.pl && j.pl.list) || []; plSave(); }
     if(typeof MEAS !== "undefined"){ MEAS.list = (j.meas && j.meas.list) || []; meSave(); }
     if(typeof CLN !== "undefined"){ CLN.list = (j.cl && j.cl.list) || []; CLN.drw = (j.cl && j.cl.drw) || []; clSave(); }
-    if(typeof DPT !== "undefined"){ DPT.list = (j.dpt && j.dpt.list) || []; if(j.dpt && +j.dpt.R > 0) DPT.R = +j.dpt.R; dpSave(); }
+    if(typeof DPT !== "undefined"){ dpUnpack(j.dpt); dpSave(); }
     if(typeof PIPE !== "undefined"){ PIPE.list = (j.pipe && j.pipe.list) || []; PIPE.sec = (j.pipe && j.pipe.sec) || "1"; pipeSave(); if(PIPE.ready && pipeW()) pipeW().reset(PIPE.list, "Đo trực tiếp – DCP"); }
     if(typeof photoRestore === "function") photoRestore(j.photos || []);
     if(typeof stnClear === "function"){ stnClear(); if(j.stn && j.stn.E != null) stnSet(j.stn.E, j.stn.N, j.stn.H, j.stn.id, j.stn.src); }
@@ -2535,6 +2538,9 @@ if(bridge){
 <script src="trim.js"></script>
 <script src="gest.js"></script>
 <script src="ctsel.js"></script>
+<script src="axclean.js"></script>
+<script src="calrev.js"></script>
+<script src="ctrrep.js"></script>
 <script src="jobs.js"></script>
 <script src="cloud.js"></script>
 </body>

@@ -164,7 +164,9 @@ function planSVG(rows, Wmm, Hmm){
       const key = (DEVSET.repMono === false ? pc(p.col) : dash ? (DEVSET.clColRep && DEVSET.clCol ? DEVSET.clCol : "#d81b1b") : "#3a3f44") + "|" + w + "|" + dash;   // khung bản vẽ: đen nhạt; đường tâm (center line): đỏ như CAD
       let pd = byCol.get(key) || ""; pd += "M" + X(P[0][0]) + " " + Y(P[0][1]); for(let i=1;i<P.length;i++) pd += "L" + X(P[i][0]) + " " + Y(P[i][1]); byCol.set(key, pd); }
     s += `<g data-dwg="1">`;
-    byCol.forEach((pd, key)=>{ const [c, w, dash] = key.split("|"); s += `<path d="${pd}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`; });
+    // 1.74.0: độ mờ bản vẽ nền trên giấy: pha màu với trắng (không dùng trong suốt, giữ bề dày nét → in không bị đứt)
+    const DM = REP_DXF ? 1 : dimVal(REP.dim), mix = c=>DM >= 1 || !/^#[0-9a-f]{6}$/i.test(c) ? c : "#" + [1,3,5].map(i=>Math.round(255 - (255 - parseInt(c.slice(i, i+2), 16))*DM).toString(16).padStart(2, "0")).join("");
+    byCol.forEach((pd, key)=>{ let [c, w, dash] = key.split("|"); c = mix(c); s += `<path d="${pd}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`; });
     s += `</g>`;
     // 1.61.1: "nét trục xuống dưới" (REP.axUnder) – bóng tên trục tô nền trắng, chữ bản vẽ có viền trắng → nét trục không cắt qua tên trục / chữ
     const und = !!REP.axUnder, tcol = DEVSET.repMono === false ? null : "#6e7378";
@@ -179,6 +181,7 @@ function planSVG(rows, Wmm, Hmm){
     s += `</g>`;
   }
   if(typeof clReportSVG === "function") s += clReportSVG(X, Y);
+  if(typeof ctrPlanSVG === "function") s += ctrPlanSVG(X, Y, k);
   if(typeof dpReportSVG === "function") s += dpReportSVG(X, Y);
   if(typeof ppPlanSVG === "function") s += ppPlanSVG(X, Y, k);
   if(typeof colPlanSVG === "function") s += colPlanSVG(X, Y);         // độ thẳng cột: trạm máy, tia ngắm, tóm tắt      // ống: CL + viền + kích thước từ giữa      // điểm thiết kế      // đường tâm vẽ thêm + kích thước (Công cụ vẽ)
@@ -374,8 +377,9 @@ function buildReportHTML1(){
   const TAB = REP.tabPages !== false, DES = hasDev && REP.showDes !== false, SET = REP.showSet !== false;
   // 1.65.1: bảng cân đối – cột Mốc riêng, "So với" dời về cuối, độ rộng cột cố định (colgroup), số căn phải cùng 1 kiểu chữ
   const KC = tRows.some(r=>r.k), MP = tRows.some(r=>r.p.part != null && r.p.part !== tRows[0].p.part);
-  const nCols = 2 + (KC ? 1 : 0) + (MP ? 1 : 0) + (DES ? 2 : 0) + (RAW ? 3 : 0) + (SET ? 3 : 0) + (hasDev ? 5 : 0);
-  const cg = `<colgroup><col style="width:9mm"><col style="width:17mm">${MP ? '<col style="width:11mm">' : ""}${KC ? '<col style="width:11mm">' : ""}${(DES ? 2 : 0) + (RAW ? 3 : 0) + (SET ? 3 : 0) ? '<col style="width:25mm">'.repeat((DES ? 2 : 0) + (RAW ? 3 : 0) + (SET ? 3 : 0)) : ""}${hasDev ? '<col style="width:16mm">'.repeat(3) + '<col style="width:17mm"><col>' : ""}</colgroup>`;
+  const DZ = DES && typeof DPT !== "undefined" && DPT.list.some(d=>dpZ(d) != null), DN = DES ? (DZ ? 3 : 2) : 0;      // 1.76.0: so với điểm thiết kế → thêm cột Z thiết kế
+  const nCols = 2 + (KC ? 1 : 0) + (MP ? 1 : 0) + DN + (RAW ? 3 : 0) + (SET ? 3 : 0) + (hasDev ? 5 : 0);
+  const cg = `<colgroup><col style="width:9mm"><col style="width:17mm">${MP ? '<col style="width:11mm">' : ""}${KC ? '<col style="width:11mm">' : ""}${DN + (RAW ? 3 : 0) + (SET ? 3 : 0) ? `<col style="width:${DZ ? 23 : 25}mm">`.repeat(DN + (RAW ? 3 : 0) + (SET ? 3 : 0)) : ""}${hasDev ? '<col style="width:16mm">'.repeat(3) + '<col style="width:17mm"><col>' : ""}</colgroup>`;
   const trs = tRows.map((r, ri)=>{
     let gh = "";
     if(REP.groupAxis){ const g = grpKey(r), gp = ri ? grpKey(tRows[ri-1]) : undefined;
@@ -389,9 +393,9 @@ function buildReportHTML1(){
       + (DES ? (()=>{ const km = /K(\d+)/.exec(r.k || ""), kp = km && CAL.pairs[+km[1]-1];
           if(kp && kp.X != null) return repTd(CK+"tx", fm3(fx(kp.X))) + repTd(CK+"ty", fm3(fy(kp.Y)));               // mốc K: toạ độ thiết kế = giao điểm đã chọn trên bản vẽ
           if(!dv) return "<td></td><td></td>";
-          if(!dv.na) return isAxisInt(dv) || /tâm|đỉnh/.test(dv.type) ? repTd(CK+"tx", fm3(fx(dv.tx))) + repTd(CK+"ty", fm3(fy(dv.ty))) : "<td></td><td></td>";       // giao 2 đường tâm: ghi cả X, Y
-          if(!/trục/.test(dv.type)) return "<td></td><td></td>";                                                          // vuông góc với cạnh (không phải đường tâm): trống
-          return /x/.test(dv.na||"") ? "<td></td>" + repTd(CK+"ty", fm3(fy(dv.ty))) : repTd(CK+"tx", fm3(fx(dv.tx))) + "<td></td>"; })() : "")       // vuông góc với 1 đường tâm: chỉ toạ độ của trục đó
+          if(!dv.na) return isAxisInt(dv) || /tâm|đỉnh|điểm TK/.test(dv.type) ? repTd(CK+"tx", fm3(fx(dv.tx))) + repTd(CK+"ty", fm3(fy(dv.ty))) : "<td></td><td></td>";       // giao 2 đường tâm: ghi cả X, Y
+          if(!/trục|điểm TK/.test(dv.type)) return "<td></td><td></td>";                                                          // vuông góc với cạnh (không phải đường tâm): trống
+          return /x/.test(dv.na||"") ? "<td></td>" + repTd(CK+"ty", fm3(fy(dv.ty))) : repTd(CK+"tx", fm3(fx(dv.tx))) + "<td></td>"; })() : "") + (DZ ? (()=>{ const t = dv && dv.dpt != null && DPT.list.find(d=>d.id === dv.dpt), z = t ? dpZ(t) : null; return z == null ? "<td></td>" : repTd(CK+"tz", fm3(z)); })() : "")       // vuông góc với 1 đường tâm: chỉ toạ độ của trục đó
       + (RAW ? repTd(CK+"E", fm3(r.p.E)) + repTd(CK+"N", fm3(r.p.N)) + repTd(CK+"H", fm3(r.p.H)) : "")
       + (SET ? repTd(CK+"x", fm3(CAL.T ? fx(r.q.x) : r.q.x)) + repTd(CK+"y", fm3(CAL.T ? fy(r.q.y) : r.q.y)) + repTd(CK+"z", fm3(CAL.T ? zU(r.p) : r.p.H)) : "")
       + (hasDev ? repTd(CK+"dx", dv&&!/x/.test(dv.na||"")?f1(dv.dx*1000):"") + repTd(CK+"dy", dv&&!/y/.test(dv.na||"")?f1(dv.dy*1000):"") + repTd(CK+"dh", dv&&dv.dh!=null?f1(dv.dh*1000):"") + `${res}<td class="l sv">${dv?dv.type + (dv.mem ? " · " + esc(memLabel(dv.mem)) : ""):""}</td>` : "")
@@ -399,8 +403,8 @@ function buildReportHTML1(){
   }).join("");
   const SKR = tRows.filter(r=>skipOn(r.p)), OFR = tRows.filter(r=>r.p.doff && ofsTxt(r.p));      // 1.69.0: chú thích điểm offset / không xét
   const skNote = SKR.length || OFR.length ? `<div class="sknote">${SKR.length ? `<div>* Không xét khi đánh giá: ${SKR.map(r=>`<b>${esc(r.p.id)}</b> (${skipTxt(r.p)}${r.p.skip.why ? " – " + esc(r.p.skip.why) : ""})`).join("; ")}.</div>` : ""}${OFR.length ? `<div>Điểm gửi, đã cộng offset (mm): ${OFR.map(r=>`<b>${esc(r.p.id)}</b> ${ofsTxt(r.p)}`).join("; ")}.</div>` : ""}</div>` : "";
-  const thead = `<tr><th rowspan="2">STT</th><th rowspan="2">Tên điểm</th>${MP ? '<th rowspan="2">Phần</th>' : ""}${KC ? '<th rowspan="2">Mốc</th>' : ""}${DES?'<th colspan="2">Thiết kế (m)</th>':""}${RAW?'<th colspan="3">Máy bắn (m)</th>':""}${SET?`<th colspan="3">${CAL.T?"Sau set trục (m)":"Tâm đo thực tế (m)"}</th>`:""}${hasDev?'<th colspan="3">Độ lệch (mm)</th><th rowspan="2">Kết quả</th><th rowspan="2">So với</th>':""}</tr>
-    <tr>${DES?"<th>X</th><th>Y</th>":""}${RAW?"<th>E</th><th>N</th><th>H</th>":""}${SET?`<th>${CAL.T?"X":"E"}</th><th>${CAL.T?"Y":"N"}</th><th>${CAL.T&&CAL.T.z0?"Z":"H"}</th>`:""}${hasDev?"<th>ΔX</th><th>ΔY</th><th>ΔH</th>":""}</tr>`;
+  const thead = `<tr><th rowspan="2">STT</th><th rowspan="2">Tên điểm</th>${MP ? '<th rowspan="2">Phần</th>' : ""}${KC ? '<th rowspan="2">Mốc</th>' : ""}${DES?`<th colspan="${DN}">Thiết kế (m)</th>`:""}${RAW?'<th colspan="3">Máy bắn (m)</th>':""}${SET?`<th colspan="3">${CAL.T?"Sau set trục (m)":"Tâm đo thực tế (m)"}</th>`:""}${hasDev?'<th colspan="3">Độ lệch (mm)</th><th rowspan="2">Kết quả</th><th rowspan="2">So với</th>':""}</tr>
+    <tr>${DES?"<th>X</th><th>Y</th>" + (DZ ? "<th>Z</th>" : ""):""}${RAW?"<th>E</th><th>N</th><th>H</th>":""}${SET?`<th>${CAL.T?"X":"E"}</th><th>${CAL.T?"Y":"N"}</th><th>${CAL.T&&CAL.T.z0?"Z":"H"}</th>`:""}${hasDev?"<th>ΔX</th><th>ΔY</th><th>ΔH</th>":""}</tr>`;
   const strT = "";
   // 1.65.1: dòng TRẠM MÁY trên bảng – toạ độ trạm (hệ máy) + vị trí trạm trong hệ bản vẽ, mỗi phần định vị 1 dòng
   const stnTxt = (()=>{ if(!RAW) return ""; const E0 = +($("stE") || {}).value || 0, N0 = +($("stN") || {}).value || 0, H0 = +($("stH") || {}).value || 0, hi = +($("hi") || {}).value || 0;
@@ -424,8 +428,9 @@ function buildReportHTML1(){
   const ppN = typeof ppReportPageCount === "function" ? ppReportPageCount() : 0;      // trang độ thẳng ống ĐỈNH / HÔNG
   const cvN = typeof colReportPageCount === "function" ? colReportPageCount() : 0;     // trang độ thẳng cột
   const piN = typeof pipeReportPageCount === "function" && REP_FLI == null ? pipeReportPageCount() : 0;     // 1.62.0: trang nội suy tâm ống
+  const ciN = typeof ctrRepPageCount === "function" ? ctrRepPageCount() : 0;      // 1.75.0: trang kiểm tra nội suy tâm (điểm vòng tròn)
   const P1 = NOPL && (ppN + cvN + piN + phN) > 0 ? 0 : 1;      // có trang mặt bằng (trang 1) không
-  const total = P1 + tPages + (strOwn ? 1 : 0) + ppN + cvN + piN + phN;
+  const total = P1 + tPages + (strOwn ? 1 : 0) + ciN + ppN + cvN + piN + phN;
   let tablePages = "";
   const footBox = "";      // 1.38.0: bỏ ô tổng hợp thống kê (tổng điểm, đạt, vượt…) ở trang bảng
   for(let i=0;i<tPages;i++){
@@ -434,10 +439,11 @@ function buildReportHTML1(){
       ${i===tPages-1 && !strOwn ? strT + sign() : ""}</section>`;
   }
   if(strOwn) tablePages += `<section class="page">${head(tPages+1+P1,total)}${strT}${sign()}</section>`;
-  if(ppN) tablePages += ppReportPages(head, 1 + P1 + tPages + (strOwn ? 1 : 0), total);
-  if(cvN) tablePages += colReportPages(head, 1 + P1 + tPages + (strOwn ? 1 : 0) + ppN, total);
-  if(piN) tablePages += pipeReportPages(head, 1 + P1 + tPages + (strOwn ? 1 : 0) + ppN + cvN, total);
-  if(phN) tablePages += photoReportPages(head, 1 + P1 + tPages + (strOwn ? 1 : 0) + ppN + cvN + piN, total);
+  if(ciN) tablePages += ctrRepPages(head, 1 + P1 + tPages + (strOwn ? 1 : 0), total);
+  if(ppN) tablePages += ppReportPages(head, 1 + P1 + tPages + (strOwn ? 1 : 0) + ciN, total);
+  if(cvN) tablePages += colReportPages(head, 1 + P1 + tPages + (strOwn ? 1 : 0) + ciN + ppN, total);
+  if(piN) tablePages += pipeReportPages(head, 1 + P1 + tPages + (strOwn ? 1 : 0) + ciN + ppN + cvN, total);
+  if(phN) tablePages += photoReportPages(head, 1 + P1 + tPages + (strOwn ? 1 : 0) + ciN + ppN + cvN + piN, total);
   function sign(){ if(REP.page1 === "ptsc") return "";          // dùng form PTSC: ô ký đã có ở trang 1
     return `<div class="sign"><div><span>Người đo</span><b>${esc(REP.user||"")}</b></div><div><span>Người kiểm tra</span><b>${esc(REP.check||"")}</b></div></div>`; }
   const sum = hasDev

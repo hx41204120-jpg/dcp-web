@@ -227,6 +227,7 @@ function rebuildFromModel(){
   DWG.unitName = UNIT_NAME[String(DWG.unitF)] || String(DWG.unitF);
   const g = buildCad(model, DWG.unitF);
   if(typeof trimApply === "function") trimApply(g);
+  if(typeof axMark === "function") axMark(g);          // 1.74.0: mép dầm lẫn trong lớp trục
   // cao độ tầng (khung lưới K3D) và bỏ chữ dữ liệu khỏi hiển thị
   DWG.levels = null;
   g.stexts = g.stexts.filter(t=>{ const s0 = t.lines[0] || ""; if(/^LEVELS:/.test(s0)){ DWG.levels = s0.slice(7).split(",").map(Number).filter(isFinite); return false; } return true; });
@@ -301,7 +302,7 @@ function devLayerUi(){
 }
 function devGeometry(g){
   const src = DEVSET.devSrc || "auto", sel = new Set(DEVSET.devLayers || []);
-  const use = p => src === "all" ? !p.fill : src === "layers" ? (!p.fill && sel.has(p.layer)) : (!p.fill && (AXIS_LT.test(p.lt || "") || AXIS_LAYER.test(p.layer || "")));
+  const use = p => p.noAx ? false : src === "all" ? !p.fill : src === "layers" ? (!p.fill && sel.has(p.layer)) : (!p.fill && (AXIS_LT.test(p.lt || "") || AXIS_LAYER.test(p.layer || "")));
   const segs = [];
   (g.prims || []).forEach(p=>{ if(!use(p)) return; const P = p.pts; for(let i=1;i<P.length;i++) segs.push(P[i-1][0], P[i-1][1], P[i][0], P[i][1]); });
   DWG.dvAxis = src !== "all" && segs.length > 0;
@@ -325,7 +326,7 @@ function devGeometry(g){
   (g.cents || []).forEach(c=>{ if(/^defpoints$/i.test(c[2] || "")) return; if(src === "layers" ? sel.has(c[2]) : onAxis(c[0], c[1])) cents.push(c[0], c[1]); });
   const dd = arr=>{ const sn = new Set(), o = []; for(let i=0;i<arr.length;i+=2){ const k = Math.round(arr[i]*1000)+","+Math.round(arr[i+1]*1000); if(!sn.has(k)){ sn.add(k); o.push(arr[i], arr[i+1]); } } return Float64Array.from(o); };
   DWG.dvSegs = Float64Array.from(segs); DWG.dvCents = dd(cents.concat(ints)); DWG.dvVerts = DWG.dvCents; DWG.dvInts = dd(ints);   // dvInts: chỉ giao điểm đường tâm (giả lập bắn)
-  DWG.dvInfo = `${segs.length/4|0} đoạn trục · ${DWG.dvVerts.length/2|0} giao điểm/tâm cột`;
+  DWG.dvInfo = `${segs.length/4|0} đoạn trục · ${DWG.dvVerts.length/2|0} giao điểm/tâm cột` + (DWG.axCut ? ` · đã bỏ ${DWG.axCut} nét mép dầm nằm lẫn trong lớp trục` : "");
 }
 function nearestVertex(x,y){
   const v = DWG.dvVerts || DWG.verts; let best = Infinity, bi = -1;
@@ -407,7 +408,7 @@ function dvHidden(dv){ return tolOnlyBad() && dv && dv.ok; }       // "Chỉ đi
 function deviation0(p){
   if(!DEVSET.show) return null;
   if(p.ctrOf || p._ctrIn || p.tl) return null;            // p.tl: điểm đo độ nghiêng cột – kết quả riêng (coltilt.js)
-  if(typeof DPT !== "undefined" && DPT.list.length){ if(p._dv === DEVVER) return p._dev; const dd = dpDev(p, disp(p)); if(dd){ p._dv = DEVVER; p._dev = dd; return dd; } }   // 1.51: điểm thiết kế trong vùng quét – ưu tiên trước
+  if(typeof DPT !== "undefined" && DPT.list.length && !DPM.off){ if(p._dv === DEVVER) return p._dev; const dd = dpDev(p, disp(p)); if(dd){ p._dv = DEVVER; p._dev = dd; return dd; } }   // 1.51: điểm thiết kế trong vùng quét – ưu tiên trước
   if(p.col && typeof colDev === "function"){ if(p._dv === DEVVER) return p._dev; const cd = colDev(p); if(cd){ p._dv = DEVVER; p._dev = cd; return cd; } }   // 1.54: độ thẳng cột
   if(p.pp && p.pp.u === "free" && typeof ppDev === "function"){ if(p._dv === DEVVER) return p._dev; const fd = ppDev(p); if(fd){ p._dv = DEVVER; p._dev = fd; return fd; } }   // 1.53: ống không vẽ
   if(typeof PLN !== "undefined" && PLN.list.length){ if(p._dv === DEVVER) return p._dev; const pd = plDev(p); if(pd){ p._dv = DEVVER; p._dev = pd; return pd; } }   // điểm thuộc đường / ống
@@ -497,6 +498,10 @@ function beep(kind){
 const mm = v => (v>=0?"+":"") + (v*1000).toFixed(1);
 
 /* ---------- Vẽ ---------- */
+// 1.74.0: độ mờ bản vẽ nền (chỉ nét / hatch của bản vẽ; tên trục, điểm, mũi tên, số lệch giữ nguyên)
+const DIM_OPTS = [["1", "Rõ"], ["0.6", "Mờ vừa"], ["0.32", "Mờ nhiều"]];
+const dimVal = v=>{ v = +v; return v > 0 && v <= 1 ? v : 0.6; }, dimTxt = v=>(DIM_OPTS.find(o=>+o[0] === dimVal(v)) || DIM_OPTS[1])[1];
+function dimSet(v){ DEVSET.dwgDim = dimVal(v); devSave(); if($("dwgDim")) $("dwgDim").value = String(DEVSET.dwgDim); draw(); }
 function dwgDrawUnder(){
   if(!DWG.loaded || DEVSET.dwgShow === false) return;
   if(DWG.cad){ drawCad(); return; }
@@ -504,7 +509,7 @@ function dwgDrawUnder(){
   const d = devicePixelRatio || 1, s = view.s;
   ctx.save();
   ctx.setTransform(d*s, 0, 0, -d*s, d*(W()/2 + (DWG.ox-view.cx)*s), d*(H()/2 - (DWG.oy-view.cy)*s));
-  ctx.lineWidth = 1/s; ctx.strokeStyle = css("--dwg");
+  ctx.lineWidth = 1/s; ctx.strokeStyle = css("--dwg"); ctx.globalAlpha = dimVal(DEVSET.dwgDim);
   ctx.stroke(DWG.path);
   ctx.restore();
   // chữ
@@ -1371,7 +1376,8 @@ function dwgInit(){
   $("devStyle").value = DEVSET.style || "dimpro";
   $("devMaxD").value = DEVSET.maxD || 1;
   const regeo = ()=>{ if(DWG.lastG) devGeometry(DWG.lastG); devLayerUi(); DEVVER++; devSave(); renderTable(); draw(); if(pts.length) showLast(pts[pts.length-1]); };
-  $("devSrc").onchange = ()=>{ DEVSET.devSrc = $("devSrc").value; regeo(); };
+  if($("dwgDim")){ $("dwgDim").value = String(dimVal(DEVSET.dwgDim)); $("dwgDim").onchange = ()=>dimSet($("dwgDim").value); }
+  $("devSrc").onchange = ()=>{ DEVSET.devSrc = $("devSrc").value; if(DWG.model) rebuildDrawing(); regeo(); };
   $("devRepMono").onchange = ()=>{ DEVSET.repMono = $("devRepMono").checked; devSave(); };
   $("devAutoShrink").onchange = ()=>{ DEVSET.autoShrink = $("devAutoShrink").checked; devSave(); draw(); };
   $("devPerpHide").onchange = ()=>{ DEVSET.perpHide = $("devPerpHide").checked; DEVVER++; devSave(); renderTable(); draw(); if(pts.length) showLast(pts[pts.length-1]); };

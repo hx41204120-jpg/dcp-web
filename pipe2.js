@@ -274,7 +274,7 @@ function ppReportPages(head, start, total){
   });
   return html;
 }
-setTimeout(ppBarUi, 500);
+window.addEventListener("load", ()=>setTimeout(ppBarUi, 500));
 
 // ---- 78: mặt bằng báo cáo ống – đường tâm (CL), viền ống, kích thước chia từ GIỮA ống ra 2 bên ----
 // vị trí tính theo mm dọc ống, gốc = ĐẦU ỐNG. Ống vẽ: đầu ống theo bản vẽ (K1 ở đầu ống), giữa = L/2.

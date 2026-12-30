@@ -176,7 +176,7 @@ function batchCad(model, g, ox, oy){
   for(const p of g.prims){
     const pat = !p.fill && model.ltypes[String(p.lt || "").toUpperCase()];
     const dash = pat ? pat.map(v => Math.abs(v) < 1e-12 ? 0.0001 : Math.abs(v) * u * g.ltscale * (p.lts || 1) * (p.k / u)) : null;
-    const ax = !p.fill && typeof AXIS_LT !== "undefined" && (AXIS_LT.test(p.lt || "") || AXIS_LAYER.test(p.layer || ""));      // đường tâm (center line)
+    const ax = !p.fill && !p.noAx && typeof AXIS_LT !== "undefined" && (AXIS_LT.test(p.lt || "") || AXIS_LAYER.test(p.layer || ""));      // đường tâm (center line)
     const key = (p.fill ? "F" : "S") + p.col + "|" + p.lw + "|" + (dash ? dash.map(v=>v.toPrecision(5)).join(",") : "") + "|" + (p.ww ? p.ww.toPrecision(4) : "") + (ax ? "|A" : "");
     let b = map.get(key);
     if(!b){ b = {ax, col:p.col, lw:p.lw, fill:p.fill, ww:p.ww, dash: dash && dash[0] < 0 ? [0, ...dash] : dash, path:new Path2D(), total: dash ? dash.reduce((a,c)=>a+c,0) : 0}; map.set(key, b); }
@@ -208,12 +208,13 @@ function drawCad(){
   ctx.save();
   ctx.setTransform(d*s, 0, 0, -d*s, d*(W()/2 + (DWG.ox-view.cx)*s), d*(H()/2 - (DWG.oy-view.cy)*s));
   ctx.lineJoin = "round"; ctx.lineCap = "butt";
+  const A = dimVal(DEVSET.dwgDim); ctx.globalAlpha = A;
   // hatch
   for(const h of B.hatches){
     const c = cadColor(h.col, fg, lightBg);
-    if(h.solid){ ctx.fillStyle = c; ctx.globalAlpha = 0.85; ctx.fill(h.lp, "evenodd"); ctx.globalAlpha = 1; }
+    if(h.solid){ ctx.fillStyle = c; ctx.globalAlpha = 0.85*A; ctx.fill(h.lp, "evenodd"); ctx.globalAlpha = A; }
     else if(h.sp){ ctx.save(); ctx.clip(h.lp, "evenodd"); ctx.strokeStyle = c; ctx.lineWidth = 1/s; ctx.setLineDash([]); ctx.stroke(h.sp); ctx.restore(); }
-    else if(h.tint){ ctx.fillStyle = c; ctx.globalAlpha = 0.18; ctx.fill(h.lp, "evenodd"); ctx.globalAlpha = 1; }
+    else if(h.tint){ ctx.fillStyle = c; ctx.globalAlpha = 0.18*A; ctx.fill(h.lp, "evenodd"); ctx.globalAlpha = A; }
   }
   const clc = DEVSET.clCol || "";            // 1.55.1: màu đường tâm chọn trong Cài đặt hiển thị
   for(const b of B.batches){

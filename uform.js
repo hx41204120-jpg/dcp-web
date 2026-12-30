@@ -191,4 +191,4 @@ function ufWire(){
     pg.onpointerup = ()=>{ if(!drag) return; const i = drag.i; drag = null; UFE.sel = i; ufRender(); };
   }
 }
-window.addEventListener("resize", ()=>{ const M = $("ufEd"); if(M && !M.hidden) ufFit(); });
+window.addEventListener("resize", ()=>{ const M = document.getElementById("ufEd"); if(M && !M.hidden) ufFit(); });

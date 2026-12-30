@@ -188,6 +188,7 @@ function mapSetPage(){
     return lpGrp("Nền", [
         lpRow("dwgOpen", "Bản vẽ", LP_CH, DWG.loaded ? esc(DWG.name) : "chưa mở – chạm để mở DXF / DWG"),
         lpRow("dwgShow", "Hiện bản vẽ", LP_CB(chkOn("dwgShowToggle"))),
+        lpRow("dwgDim", "Độ mờ bản vẽ", LP_V(dimTxt(DEVSET.dwgDim)), "mờ đi để kết quả nổi bật"),
         lpRow("clCol", "Màu đường tâm (center line)", `<span class="pdv"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid #888;background:${DEVSET.clCol || "#d32f2f"}"></span>${esc((CL_COLS.find(c=>c[0] === (DEVSET.clCol || "")) || ["", "Theo file"])[1])} ▸</span>`),
         lpRow("clColRep", "Dùng màu đường tâm cho báo cáo", LP_CB(!!DEVSET.clColRep), "tắt = báo cáo giữ đỏ"),
         lpRow("cadCol", "Màu gốc của bản vẽ", LP_CB(!chkOn("cadMono")), "tắt = vẽ một màu"),
@@ -212,6 +213,7 @@ function mapSetPage(){
   }, act: k=>{
     if(k.startsWith("tol:")){ const t = k.slice(4); tolSet(t, !tolGet(t)); lpRefresh(); return; }
     ({ dwgOpen: ()=>{ lpClose(); $("btnDwgOpen").click(); }, dwgShow: ()=>{ chkToggle("dwgShowToggle"); lpRefresh(); },
+       dwgDim: ()=>mpick({title: "Độ mờ bản vẽ", value: String(dimVal(DEVSET.dwgDim)), items: DIM_OPTS.map(([v, l])=>({val: v, label: l})), onPick: v=>{ dimSet(v); lpRefresh(); }}),
        cadCol: ()=>{ chkToggle("cadMono"); lpRefresh(); },
        clCol: ()=>mpick({title: "Màu đường tâm", value: DEVSET.clCol || "", items: CL_COLS.map(([v, n])=>({val: v, label: n, ic: `<span style="display:inline-block;width:22px;height:22px;border-radius:5px;border:1px solid #888;background:${v || "#d32f2f"}"></span>`})), onPick: v=>{ DEVSET.clCol = v; devSave(); draw(); try{ if(typeof v3Draw === "function") v3Draw(); }catch(e){} lpRefresh(); }}),
        clColRep: ()=>{ DEVSET.clColRep = !DEVSET.clColRep; devSave(); lpRefresh(); }, cadLw: ()=>{ chkToggle("cadLw"); lpRefresh(); },
@@ -565,7 +567,7 @@ function gmButtons(){
   add(document.querySelector("#home .ohd"));
   const pvb = document.querySelector("#pvClose"); if(pvb && pvb.parentNode) add(pvb.parentNode, "#pvClose");
 }
-setTimeout(gmButtons, 300);
+window.addEventListener("load", ()=>setTimeout(gmButtons, 300));      // 1.74.0: chờ nạp xong app (máy chậm: $ chưa có)
 
 /* ---------- Hướng dẫn sử dụng: chỉ xem trong app, khi đã kích hoạt bản quyền (không tải / in / chép file ra ngoài) ---------- */
 function guideView(){

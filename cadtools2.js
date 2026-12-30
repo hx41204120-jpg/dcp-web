@@ -143,7 +143,7 @@ ctAct = function(x, y){
     ctrDlg("Chia đều đoạn thẳng", `<div class="plset"><label>Số phần bằng nhau<input id="ctDN" type="number" inputmode="numeric" min="2" step="1" value="${CT.lastN || 4}"></label>
       <label class="chk"><input type="checkbox" id="ctDE" ${CT.lastE ? "checked" : ""}> Đặt cả 2 đầu mút</label><div class="plinf">Đoạn dài ${Math.round(Math.hypot(s[1].x - s[0].x, s[1].y - s[0].y)*1000)} mm. Các điểm chia thành ĐIỂM THIẾT KẾ (TK…) để bắn so sánh.</div></div>`,
       ()=>{ const N = Math.max(2, Math.min(500, Math.round(+$("ctDN").value || 0))), E = $("ctDE").checked; CT.lastN = N; CT.lastE = E; let c = 0;
-        for(let i = E ? 0 : 1; i <= (E ? N : N - 1); i++){ const t = i/N; DPT.list.push({id: dpNextId(), x: s[0].x + (s[1].x - s[0].x)*t, y: s[0].y + (s[1].y - s[0].y)*t, z: null}); c++; }
+        for(let i = E ? 0 : 1; i <= (E ? N : N - 1); i++){ const t = i/N; DPT.list.push({id: dpNextId(), x: s[0].x + (s[1].x - s[0].x)*t, y: s[0].y + (s[1].y - s[0].y)*t, z: null, one: true}); c++; }
         dpSave(); draw(); toast(`Đã đặt ${c} điểm thiết kế (bước ${Math.round(Math.hypot(s[1].x - s[0].x, s[1].y - s[0].y)/N*1000)} mm)`, 2000); }, "Chia");
     ctWaitDlg(); return; }
   if(k === "txt" || (k === "ldr" && (CT.pts || []).length)){ const P = k === "ldr" ? [CT.pts[0], {x, y}] : [{x, y}]; CT.pts = [];
