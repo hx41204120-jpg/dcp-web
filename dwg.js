@@ -407,7 +407,7 @@ const tolPos = ()=>DEVSET.posOn !== false, tolZ = ()=>DEVSET.zOn !== false, tolO
 function dvHidden(dv){ return tolOnlyBad() && dv && dv.ok; }       // "Chỉ điểm vượt": ẩn mũi tên, số, vòng ΔZ của điểm đạt
 function deviation0(p){
   if(!DEVSET.show) return null;
-  if(p.ctrOf || p._ctrIn || p.tl) return null;            // p.tl: điểm đo độ nghiêng cột – kết quả riêng (coltilt.js)
+  if(p.ctrOf || p._ctrIn || p.tl || (p.kc && cotBy(p.kc.n))) return null;            // p.tl: điểm đo độ nghiêng cột – kết quả riêng (coltilt.js)
   if(typeof DPT !== "undefined" && DPT.list.length && !DPM.off){ if(p._dv === DEVVER) return p._dev; const dd = dpDev(p, disp(p)); if(dd){ p._dv = DEVVER; p._dev = dd; return dd; } }   // 1.51: điểm thiết kế trong vùng quét – ưu tiên trước
   if(p.col && typeof colDev === "function"){ if(p._dv === DEVVER) return p._dev; const cd = colDev(p); if(cd){ p._dv = DEVVER; p._dev = cd; return cd; } }   // 1.54: độ thẳng cột
   if(p.pp && p.pp.u === "free" && typeof ppDev === "function"){ if(p._dv === DEVVER) return p._dev; const fd = ppDev(p); if(fd){ p._dv = DEVVER; p._dev = fd; return fd; } }   // 1.53: ống không vẽ

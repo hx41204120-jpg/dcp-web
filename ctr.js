@@ -63,7 +63,7 @@ function ctrGood(P, f, band){
   const A = P.map(p=>Math.atan2(p.N - f.N, p.E - f.E)).sort((x, y)=>x - y); let gap = A[0] + 2*Math.PI - A[A.length - 1]; for(let i = 1; i < A.length; i++) gap = Math.max(gap, A[i] - A[i-1]);
   return gap <= Math.PI*4/3; }
 function ctrScan(){
-  const vis = pts.filter(p=>!p.ctr && !p.tl && p.E != null && p.N != null);
+  const vis = pts.filter(p=>!p.ctr && !p.tl && !p.kc && p.E != null && p.N != null);
   const key = [vis.length, vis.length ? vis[vis.length - 1].id : "", typeof DEVVER !== "undefined" ? DEVVER : 0, CTR.band, (DWG.circs || []).length, CAL.T ? 1 : 0].join("|");
   if(CTR_SC.key === key) return CTR_SC.list;
   const band = CTR.band / 1000, n = vis.length, cand = [], had = new Set();

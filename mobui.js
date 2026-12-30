@@ -132,6 +132,7 @@ function mmMode(){ return mmPage("Chế độ đo", "chọn kiểu đo theo cấ
   ["pipe", "pipeAx", "Nội suy tâm ống", mmGo(()=>pipeOpen()), false, PIPE.list.length ? String(PIPE.list.length) : ""],
   ["pdraw", "pdraw", "Vẽ ống · độ thẳng ống", mmGo(()=>plNew("pipe"))], ["pfree", "pfree", "Bắn ống không vẽ", mmGo(()=>ppStart("free", "top"))],
   ["colv", "colv", "Độ thẳng cột", mmKeep(()=>colPick()), false, TLT.on || COLV.on ? "●" : ""],
+  ["cot3", "colv", "Cột 3D", mmKeep(()=>cotOpen()), false, KC.on ? "●" : KC.list.length ? String(KC.list.length) : ""],
   ["mlin", "mlin", "Đo thẳng", mmGo(()=>meNew("lin"))], ["mali", "mali", "Đo xiên", mmGo(()=>meNew("ali"))],
   ["dpt", "dpt", "Điểm thiết kế", mmKeep(()=>dpPage()), false, DPT.list.length ? String(DPT.list.length) : ""],
   ["stk", "stk", "Bố trí điểm", mmGo(()=>stkPage()), false, STK.on ? "●" : ""], ["area", "area", "Đo diện tích", mmGo(()=>fsvOpen("area")), false, AREA.list.length ? String(AREA.list.length) : ""]]); }

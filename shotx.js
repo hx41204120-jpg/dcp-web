@@ -67,11 +67,11 @@ function tryTake(p){
   measPending = 0; p.mem = st ? null : p.two && p.two.md !== "xy" ? twoMemOf(p.two.k) : memSnapshot();
   if(!st && (+DEVSET.shx || +DEVSET.shy || +DEVSET.shz)){ p.sh = {x: (+DEVSET.shx || 0)/1000, y: (+DEVSET.shy || 0)/1000}; if(p.H != null && +DEVSET.shz){ p.H += (+DEVSET.shz)/1000; p.sh.z = (+DEVSET.shz)/1000; } }
   if(st){ stkShot(p); return true; }
-  tryDrop(); if(typeof tiltTag === "function" && tiltTag(p)) p.mem = null; p.id = ($("nextId").value.trim() || "1"); p._try = true; TRY.p = p; TRY.list.push(p); if(TRY.list.length > 50) TRY.list.shift();
+  tryDrop(); if((typeof tiltTag === "function" && tiltTag(p)) || cotTag(p)) p.mem = null; p.id = ($("nextId").value.trim() || "1"); p._try = true; TRY.p = p; TRY.list.push(p); if(TRY.list.length > 50) TRY.list.shift();
   measSt("Đã đo – CHƯA LƯU", "ok", 2500); { const dv = deviation(p); beep(dv ? (dv.ok ? "ok" : "bad") : "rec"); }
   if(!shotZoom(p)) ensureVisible(p); draw(); showLast(p); tryBar(); return true;
 }
-function trySave(){ const p = TRY.p; if(!p) return; TRY.list = TRY.list.filter(q=>q !== p); TRY.p = null; delete p._try; delete p._skip; if(p.tl){ TLT.on ? tiltTag(p) : 0; } p.id = ($("nextId").value.trim() || p.id); ptCommit(p); setNextId(incId(p.id)); if($("pushId").checked) pushIdToInstrument($("nextId").value); toast("Đã lưu điểm " + p.id, 1800); tryBar(); }
+function trySave(){ const p = TRY.p; if(!p) return; TRY.list = TRY.list.filter(q=>q !== p); TRY.p = null; delete p._try; delete p._skip; if(p.tl){ TLT.on ? tiltTag(p) : 0; } else if(p.kc) cotTag(p); p.id = ($("nextId").value.trim() || p.id); ptCommit(p); setNextId(incId(p.id)); if($("pushId").checked) pushIdToInstrument($("nextId").value); toast("Đã lưu điểm " + p.id, 1800); tryBar(); }
 function trySkip(){ const p = TRY.p; if(!p) return; p._skip = true; TRY.p = null; toast("Đã bỏ qua – kết quả vẫn xem được trong phiên này", 2000); draw(); showLast(p); tryBar(); }
 function tryBar(){
   let B = $("tryBar"); if(!B){ B = document.createElement("div"); B.id = "tryBar"; B.className = "flbar ctrbar trybar"; document.body.appendChild(B); }

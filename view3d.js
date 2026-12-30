@@ -22,7 +22,7 @@ function v3Ui(){ const B = $("v3Bar"); if(!B) return; B.querySelectorAll("[data-
 // dữ liệu 3D: điểm đo (x,y,z), điểm thiết kế, cao độ chuẩn
 function v3Data(){
   const P = [];
-  pts.forEach(p=>{ const q = disp(p), z = zU(p), d = deviation(p);
+  pts.forEach(p=>{ if(p.kc && cotBy(p.kc.n)) return; const q = disp(p), z = zU(p), d = deviation(p);
     const isK = (CAL.pairs || []).some(k=>k.pid === p.id);
     const zd = d && d.dh != null && z != null ? z - d.dh : z;
     P.push({id:p.id, d, x: d ? d.tx : q.x, y: d ? d.ty : q.y, mx: d ? d.cx : q.x, my: d ? d.cy : q.y,
@@ -33,7 +33,7 @@ function v3Data(){
 // cao độ các tầng khung (m, cùng hệ cao độ với điểm đo): khung K3D (DWG.levels) → đúng tầng thiết kế; khung K2D có "Trục Z" → ước theo điểm đo ở tầng trên
 function v3Levels(zTop){
   const L = typeof frameLevels === "function" ? frameLevels() : null;
-  return L && L.length > 1 ? L : [zTop];
+  return cotZ(L && L.length > 1 ? L : [zTop]);
 }
 // giao trục (x,y) để vẽ cột và chọn nút trong 3D
 function v3Ints(){
@@ -55,10 +55,10 @@ function v3Draw(){
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   const ext = (x, y)=>{ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; };
   for(let i = 0; i < S.length && i < 400000; i += 4){ ext(S[i], S[i+1]); ext(S[i+2], S[i+3]); }
-  P.forEach(p=>ext(p.x, p.y));
+  P.forEach(p=>ext(p.x, p.y)); KC.list.forEach(k=>ext(k.x, k.y));
   if(typeof PLN !== "undefined") PLN.list.forEach(l=>{ ext(l.a.x, l.a.y); ext(l.b.x, l.b.y); const e = plEnd(l); ext(e.x, e.y); });
   if(!isFinite(x0)){ x0 = -5; x1 = 5; y0 = -5; y1 = 5; }
-  const LV0 = v3Levels(z0), zspan = LV0[LV0.length-1] - LV0[0];
+  const LV0 = v3Levels(z0), ZR = cotZr(LV0), zspan = ZR[1] - ZR[0];
   // tách sàn: khung 3D giữ nguyên, mỗi sàn trải thành mặt bằng phẳng ở tầng dưới cùng (Z=0), xếp hàng theo phương X bên cạnh khung
   //   màn hình đứng (iPad dọc / điện thoại): xếp các sàn về phía trước khung (−Y); màn hình ngang: xếp sang phải (+X)
   const EX = V3.ex && LV0.length > 1, fx0 = x0, fx1 = x1, fy0 = y0, fy1 = y1, planW = Math.max(x1 - x0, 1), planH = Math.max(y1 - y0, 1), PORT = h > w;
@@ -67,11 +67,11 @@ function v3Draw(){
   if(EX){ const o = OX(LV0.length - 1); if(PORT) y0 = fy0 + o[1]; else x1 = fx1 + o[0]; }
   const cx = (x0 + x1)/2, cy = (y0 + y1)/2, span = Math.max(x1 - x0, y1 - y0, zspan, 1);
   const ca = Math.cos(V3.az), sa = Math.sin(V3.az), se = Math.sin(V3.el), ce = Math.cos(V3.el);
-  const zc = (LV0[0] + LV0[LV0.length-1]) / 2;
+  const zc = (ZR[0] + ZR[1]) / 2;
   // vừa khung theo hình chiếu thật (8 góc hộp bao) → xoay góc nào cũng lấp đầy màn hình
   const pu = (x, y, z)=>{ const X = (x - cx)*ca - (y - cy)*sa, Y = (x - cx)*sa + (y - cy)*ca; return [X, -(Y*se + (z - zc)*ce)]; };
   let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
-  [x0, x1].forEach(X=>[y0, y1].forEach(Y=>[LV0[0], LV0[LV0.length-1]].forEach(Z=>{ const q = pu(X, Y, Z); bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); by0 = Math.min(by0, q[1]); by1 = Math.max(by1, q[1]); })));
+  [x0, x1].forEach(X=>[y0, y1].forEach(Y=>[ZR[0], ZR[1]].forEach(Z=>{ const q = pu(X, Y, Z); bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); by0 = Math.min(by0, q[1]); by1 = Math.max(by1, q[1]); })));
   const sc = Math.min((w - 150) / Math.max(bx1 - bx0, 0.5), (h - 190) / Math.max(by1 - by0, 0.5), Math.min(w, h)*0.8/span*1.6) * V3.zoom;
   const mx = (bx0 + bx1)/2, my = (by0 + by1)/2;
   const pr = (x, y, z)=>{ const q = pu(x, y, z); return [w/2 + V3.panX + (q[0] - mx)*sc, h/2 + 10 + V3.panY + (q[1] - my)*sc]; };
@@ -128,6 +128,7 @@ function v3Draw(){
   const depth = p=>(p.x - cx)*sa + (p.y - cy)*ca;
   const sym = (p, P3)=>v3Sym(c, p, P3, LV, dark);
   P.slice().sort((a, b)=>depth(b) - depth(a)).forEach(p=>v3Sym(c, p, pr, LV, dark, LV.length > 1));
+  cotDraw3D(c, pr, dark, sc);
   // mặt bằng từng sàn trải ra bên cạnh khung (Z = tầng dưới cùng)
   if(EX){ const zp = LV[0];
     LV.forEach((lz, li)=>{ const [ox, oy] = OX(li), P2 = (x, y)=>pr(x + ox, y + oy, zp), lc = LV_COL[li % LV_COL.length];
@@ -237,8 +238,8 @@ function flWrapDraw(){
     const L = flMulti(); if(!L || V3.on){ flBar(L); return d0.apply(this, arguments); }
     if(pts.length !== FL.n){ if(pts.length > FL.n && pts.length) FL.cur = levelOf(pts[pts.length-1], L); FL.n = pts.length; }   // bắn điểm mới → chuyển về sàn của điểm đó
     FL.cur = Math.max(0, Math.min(FL.cur, L.length - 1));
-    const all = pts; let r;
-    try{ pts = all.filter(p=>levelOf(p, L) === FL.cur); r = d0.apply(this, arguments); } finally { pts = all; }
+    const all = pts; let r; KC.all = all;      // cột 3D: đáy và đỉnh có thể khác sàn → vẫn tính đủ điểm
+    try{ pts = all.filter(p=>levelOf(p, L) === FL.cur); r = d0.apply(this, arguments); } finally { pts = all; KC.all = null; }
     flBar(L); return r;
   };
   w.__fl = true; window.draw = w;
@@ -318,6 +319,7 @@ function v3Init(){
   cv.addEventListener("pointerup", e=>{ if(!down || typeof pickCb === "undefined" || !pickCb) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
     if(moved > 8) return; const n = near(e); if(!n){ toast("Chạm gần một nút khung (giao trục)"); return; }
     V3.pick = {x:n.x, y:n.y, z:n.z}; V3.hover = null; pickCb(n.x, n.y); v3Draw(); }, true);
+  cv.addEventListener("pointerup", e=>{ if(!down || (typeof pickCb !== "undefined" && pickCb) || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) return; const r = cv.getBoundingClientRect(); if(cotTap3D(e.clientX - r.left, e.clientY - r.top)){ down = null; v3Draw(); } }, true);
   cv.addEventListener("pointermove", e=>{ if(typeof pickCb === "undefined" || !pickCb || e.pointerType === "touch") return; const n = near(e); if(n !== V3.hover){ V3.hover = n; v3Draw(); } });
   const up = e=>{ P.delete(e.pointerId); if(P.size < 2) pin = null; if(!P.size){ last = null; v3Save(); } else last = [...P.values()][0]; };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);

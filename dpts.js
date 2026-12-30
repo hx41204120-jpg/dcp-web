@@ -21,7 +21,7 @@ const dpZ = d=>d.z != null && d.z !== "" && isFinite(+d.z) ? +d.z : null;
 // ghép 1 – 1: điểm chọn tay trước, còn lại lấy cặp gần nhất (có Z thì xét cả cao độ để không nhầm 2 điểm bắn chồng nhau)
 function dpMatch(){ if(DPM.v === DEVVER && DPM.n === pts.length) return DPM.m; const M = new Map(), used = new Set(), C = [], R = Math.max(1, +DPT.R || 150)/1000; if(DPM.v === DEVVER) pts.forEach(p=>{ p._dv = 0; p._dfk = ""; });      // vừa thêm / bớt điểm bắn: ghép lại → bỏ kết quả cũ
   DPM.v = DEVVER; DPM.n = pts.length; DPM.m = M;
-  const S = pts.filter(p=>p.E != null && !p.ctrOf && !p._ctrIn && !p.tl).map(p=>({p, q: dpQ(p)}));
+  const S = pts.filter(p=>p.E != null && !p.ctrOf && !p._ctrIn && !p.tl && !p.kc).map(p=>({p, q: dpQ(p)}));
   DPT.list.forEach(d=>{ if(d.pid != null && S.some(s=>s.p.id === d.pid) && !M.has(d.pid)){ M.set(d.pid, d); used.add(d); } });
   DPT.list.forEach(d=>{ if(used.has(d) || d.pid != null || !d.one) return; const z = dpZ(d); S.forEach(s=>{ const h = Math.hypot(s.q.x - d.x, s.q.y - d.y); if(h <= R && !M.has(s.p.id)) C.push({d, id: s.p.id, w: z != null && s.q.z != null ? Math.hypot(h, s.q.z - z) : h}); }); });
   C.sort((a, b)=>a.w - b.w).forEach(c=>{ if(!used.has(c.d) && !M.has(c.id)){ M.set(c.id, c.d); used.add(c.d); } }); return M; }
