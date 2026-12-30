@@ -31,7 +31,7 @@ function simApplyStation(){
   $("stE").value = I.E.toFixed(4); $("stN").value = I.N.toFixed(4);
   ["stE","stN"].forEach(id=>$(id).dispatchEvent(new Event("change")));
   DEVVER++;
-  $("simSx").value = S.x.toFixed(3); $("simSy").value = S.y.toFixed(3);
+  $("simSx").value = rX(S.x).toFixed(3); $("simSy").value = rY(S.y).toFixed(3);
 }
 
 /* Một phát bắn. design = {x,y,h} (hệ bản vẽ, m); dev = {dx,dy,dh} (mm). Trả về kết quả kiểm thử. */
@@ -231,26 +231,26 @@ function simInit(){
   Object.entries(map).forEach(([id,k])=>{ $(id).value = SIM[k]; $(id).addEventListener("change", ()=>{ SIM[k] = +$(id).value || 0; simSave(); }); });
   $("simFace").checked = SIM.face; $("simFace").onchange = ()=>{ SIM.face = $("simFace").checked; simSave(); };
   $("simPolar").checked = SIM.polar; $("simPolar").onchange = ()=>{ SIM.polar = $("simPolar").checked; simSave(); };
-  if(SIM.sx!=null){ $("simSx").value = SIM.sx; $("simSy").value = SIM.sy; }
-  ["simSx","simSy"].forEach(id=>$(id).addEventListener("change", ()=>{ SIM.sx = $("simSx").value===""?null:+$("simSx").value; SIM.sy = $("simSy").value===""?null:+$("simSy").value; simSave(); }));
-  $("btnSimStation").onclick = ()=>{ simApplyStation(); simSave(); simMsg(`Đã đặt trạm giả lập (${(+SIM.sx).toFixed(2)}, ${(+SIM.sy).toFixed(2)}) và gửi vào toạ độ trạm của app.`); };
+  if(SIM.sx!=null){ $("simSx").value = rX(SIM.sx); $("simSy").value = rY(SIM.sy); }
+  ["simSx","simSy"].forEach(id=>$(id).addEventListener("change", ()=>{ if(id === "simSx") SIM.sx = $("simSx").value===""?null:+$("simSx").value + rO()[0]; else SIM.sy = $("simSy").value===""?null:+$("simSy").value + rO()[1]; simSave(); }));
+  $("btnSimStation").onclick = ()=>{ simApplyStation(); simSave(); simMsg(`Đã đặt trạm giả lập (${Math.round(rX(+SIM.sx)*1000)}, ${Math.round(rY(+SIM.sy)*1000)} mm) và gửi vào toạ độ trạm của app.`); };
   $("btnSimPresetSame").onclick = ()=>{ Object.assign(SIM,{rot:0,E0:0,N0:0}); ["simRot","simE0","simN0"].forEach(id=>$(id).value=0); simSave(); simMsg("Hệ máy = hệ bản vẽ (không cần định vị)."); };
   $("btnSimPresetOff").onclick = ()=>{ Object.assign(SIM,{rot:27.5,E0:5000,N0:8000}); $("simRot").value=27.5; $("simE0").value=5000; $("simN0").value=8000; simSave(); simMsg("Hệ máy lệch hệ bản vẽ (xoay 27.5°, dời 5000/8000 m): phải định vị 2P/4 Point mới khớp."); };
   $("btnSimPick").onclick = ()=>{
     if(!DWG.loaded && !simHasPl()){ simMsg("Chưa có bản vẽ. Nhập X/Y bằng tay hoặc mở DXF.", true); return; }
-    startPick((x,y)=>{ $("simX").value = x.toFixed(4); $("simY").value = y.toFixed(4);
-      { const ph = typeof ppSimH === "function" ? ppSimH(x, y) : null; if(ph){ $("simH").value = ph.h.toFixed(3); endPick(); simMsg(`Đã chọn điểm ${ph.k === "top" ? "ĐỈNH" : "HÔNG"} ống ${x.toFixed(3)}, ${y.toFixed(3)} · H ${ph.h.toFixed(3)}. Bấm "Bắn 1 điểm".`); return; } }
+    startPick((x,y)=>{ $("simX").value = rX(x).toFixed(4); $("simY").value = rY(y).toFixed(4);
+      { const ph = typeof ppSimH === "function" ? ppSimH(x, y) : null; if(ph){ $("simH").value = ph.h.toFixed(3); endPick(); simMsg(`Đã chọn điểm ${ph.k === "top" ? "ĐỈNH" : "HÔNG"} ống ${Math.round(rX(x)*1000)}, ${Math.round(rY(y)*1000)} · H ${Math.round(ph.h*1000)} mm. Bấm "Bắn 1 điểm".`); return; } }
       if(typeof V3 !== "undefined" && V3.on && V3.pick && frameLevels()){ $("simH").value = (V3.pick.z + zBase()).toFixed(3); }   // chọn trong 3D: lấy luôn cao độ tầng
-      endPick(); simMsg(`Đã chọn điểm thiết kế ${x.toFixed(3)}, ${y.toFixed(3)}. Bấm "Bắn 1 điểm".`); }, "Bấm điểm thiết kế trên bản vẽ. Esc để huỷ.");
+      endPick(); simMsg(`Đã chọn điểm thiết kế ${Math.round(rX(x)*1000)}, ${Math.round(rY(y)*1000)} mm. Bấm "Bắn 1 điểm".`); }, "Bấm điểm thiết kế trên bản vẽ. Esc để huỷ.");
     simMsg("Bấm vào điểm thiết kế trên bản vẽ (tự bắt tâm/đỉnh). Esc để huỷ.");
   };
   $("btnSimOne").onclick = ()=>{
-    const x = $("simX").value, y = $("simY").value;
+    const x = $("simX").value, y = $("simY").value;      // 1.81.1: tính từ Gốc (0,0) đang hiện trên màn hình, giống con trỏ và bảng toạ độ
     if(x==="" || y===""){ simMsg("Chọn điểm thiết kế trên bản vẽ hoặc nhập X, Y.", true); return; }
     const useRnd = $("simUseRnd").checked;
     const dev = useRnd ? simRandomDev() : {dx:+$("simDx").value||0, dy:+$("simDy").value||0, dh:+$("simDh").value||0};
     if(CAL.capturing) simMsg("Đang nhận điểm định vị: phát này được bắn thẳng vào mốc.");
-    const r = simShot({x:+x, y:+y, h:designH()}, dev, {exact:CAL.capturing});
+    const r = simShot({x:+x + rO()[0], y:+y + rO()[1], h:designH()}, dev, {exact:CAL.capturing});
     if(r && r.app && !r.exact) simMsg(`${r.id}: đặt (${r.set.dx.toFixed(1)}, ${r.set.dy.toFixed(1)}) · app (${r.app.dx.toFixed(1)}, ${r.app.dy.toFixed(1)}) · sai khác ${r.diff.toFixed(1)} mm` + (r.shiftMm ? ` · gương ở mặt, dời ${r.shiftMm.toFixed(0)} mm` : ""));
   };
   $("btnSimAll").onclick = ()=>{

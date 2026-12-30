@@ -885,7 +885,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.81.0</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.82.0</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -983,9 +983,9 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
         xoay thêm <input id="calRot" type="number" step="1" value="0" style="width:70px">°
         <button id="btnRotM">−90°</button><button id="btnRotP">+90°</button></div>
       <div class="calgrp"><span></span><span class="g1">Hệ trạm máy (điểm bắn)</span><span></span><span class="g2">Hệ UCS mới</span></div>
-      <div class="calrow" style="color:var(--muted);font-size:11px"><span></span><span>Điểm bắn</span><span style="text-align:right">E (m)</span><span style="text-align:right">N (m)</span><span></span><span>X (m)</span><span>Y (m)</span><span></span><span style="text-align:right">Sai số</span></div>
+      <div class="calrow" style="color:var(--muted);font-size:11px"><span></span><span>Điểm bắn</span><span style="text-align:right">E (mm)</span><span style="text-align:right">N (mm)</span><span></span><span>X (mm)</span><span>Y (mm)</span><span></span><span style="text-align:right">Sai số</span></div>
       <div id="calRows"></div>
-      <div class="ucsrow" id="ucsK12" hidden><b>Đặt UCS nhanh:</b> gốc X0 <input id="ucsX0" type="number" step="0.001" value="0"> Y0 <input id="ucsY0" type="number" step="0.001" value="0">
+      <div class="ucsrow" id="ucsK12" hidden><b>Đặt UCS nhanh:</b> gốc (mm) X0 <input data-mm id="ucsX0" type="number" step="any" value="0"> Y0 <input data-mm id="ucsY0" type="number" step="any" value="0">
         <button id="btnUcsK1K2" title="Gốc UCS tại K1, trục X hướng từ K1 đến K2; X/Y các điểm K còn lại tự tính">UCS theo K1→K2</button></div>
       <div class="snaprow"><b>Bắt điểm</b>
         <label class="chk" title="Bật/tắt nhanh bằng F3"><input type="checkbox" id="snapOn" checked> Bật (F3)</label>
@@ -1023,17 +1023,17 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
           <option value="polar">Tính từ Hz/V/SD (WI 21/22/31)</option>
         </select></div>
       <div class="stgrid">
-        <span></span><i>E / X</i><i>N / Y</i><i>H</i>
+        <span></span><i>E / X (mm)</i><i>N / Y (mm)</i><i>H (mm)</i>
         <b>Trạm máy bắn</b>
-        <input id="stE" type="number" step="0.001" value="0" aria-label="Trạm E (máy bắn)">
-        <input id="stN" type="number" step="0.001" value="0" aria-label="Trạm N (máy bắn)">
-        <input id="stH" type="number" step="0.001" value="0" aria-label="Trạm H">
+        <input data-mm id="stE" type="number" step="any" value="0" aria-label="Trạm E (máy bắn)">
+        <input data-mm id="stN" type="number" step="any" value="0" aria-label="Trạm N (máy bắn)">
+        <input data-mm id="stH" type="number" step="any" value="0" aria-label="Trạm H">
         <b>Trạm sau set trục</b>
-        <input id="stX" type="number" step="0.001" aria-label="Trạm X (sau set trục)" title="Toạ độ trạm trong hệ trục mới. Nhập vào đây sẽ tự tính ngược ra E/N máy.">
-        <input id="stY" type="number" step="0.001" aria-label="Trạm Y (sau set trục)">
+        <input data-mm id="stX" type="number" step="any" aria-label="Trạm X (sau set trục)" title="Toạ độ trạm trong hệ trục mới. Nhập vào đây sẽ tự tính ngược ra E/N máy.">
+        <input data-mm id="stY" type="number" step="any" aria-label="Trạm Y (sau set trục)">
         <span class="stnote" id="stNote">chưa set trục</span>
       </div>
-      <div class="row"><label for="hi">Cao máy</label><input id="hi" type="number" step="0.001" value="0"></div>
+      <div class="row"><label for="hi">Cao máy (mm)</label><input data-mm id="hi" type="number" step="any" value="0"></div>
       <div class="row"><label for="labels">Nhãn điểm</label>
         <select id="labels"><option value="id" selected>Tên điểm</option><option value="idh">Tên + cao độ</option><option value="none">Ẩn</option></select></div>
       <div class="row"><label for="measCmd">Lệnh đo</label>
@@ -1161,19 +1161,19 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
     <div class="row"><label for="devShow">Tính độ lệch</label><label class="chk"><input type="checkbox" id="devShow" checked> Bật</label></div>
     <div class="row"><label for="devMode">So với</label>
       <select id="devMode"><option value="auto">Tự động (đỉnh → cạnh)</option><option value="vert">Đỉnh gần nhất</option><option value="seg">Cạnh gần nhất</option></select></div>
-    <div class="row"><label for="devR">Bắt đỉnh trong (m)</label><input id="devR" type="number" step="0.05" min="0" value="0.5"></div>
+    <div class="row"><label for="devR">Bắt đỉnh trong (mm)</label><input data-mm id="devR" type="number" step="any" min="0" value="0.5"></div>
     <div class="row"><label for="devTol">Dung sai vị trí (mm)</label><input id="devTol" type="number" step="1" min="0" value="13" title="Xét từng số ΔX, ΔY, ΔZ: số nào vượt thì khoanh mây"></div>
     <div class="row"><label for="devStr">Độ thẳng trục</label><label class="chk"><input type="checkbox" id="devStr" checked> Kiểm tra theo từng tuyến trục</label></div>
     <div class="row"><label for="devStrHl">Tô đoạn gãy</label><label class="chk"><input type="checkbox" id="devStrHl" checked> Hiện tô màu đoạn gãy + đường chuẩn</label></div>
     <div class="row"><label for="devStrRate">Cho phép</label><span style="display:flex;gap:6px;align-items:center;font-size:12px"><input id="devStrRate" type="number" step="0.1" min="0" value="1" style="width:56px"> mm/m, tối thiểu <input id="devStrMin" type="number" step="0.5" min="0" value="3" style="width:56px"> mm, tối đa <input id="devStrMax" type="number" step="1" min="0" value="10" style="width:56px"> mm</span></div>
-    <div class="row"><label for="devHtk">Cao độ TK (m)</label><input id="devHtk" type="number" step="0.001" placeholder="để trống: so với cao độ chuẩn K1 / TB các K"></div>
+    <div class="row"><label for="devHtk">Cao độ TK (mm)</label><input data-mm id="devHtk" type="number" step="any" placeholder="để trống: so với cao độ chuẩn K1 / TB các K"></div>
     <div class="row"><label for="devSrc">Tính lệch theo</label>
       <select id="devSrc"><option value="auto">Đường tâm trục (tự nhận)</option><option value="layers">Layer tự chọn…</option><option value="all">Mọi nét bản vẽ</option></select></div>
     <div id="devLayerList" class="laylist" hidden></div>
     <div class="state" id="devInfo"></div>
     <div class="row"><label for="devPerp">Xa giao trục quá (mm)</label><input id="devPerp" type="number" step="10" min="0" value="100" title="Điểm bắt về giao trục / tâm nhưng lệch một phương quá số này thì coi là điểm nằm dọc trục: chỉ vẽ mũi tên vuông góc từ điểm đo về trục. 0 = tắt."></div>
     <div class="row"><label for="devPerpHide">Ẩn lệch vượt ngưỡng</label><label class="chk"><input type="checkbox" id="devPerpHide"> Không vẽ mũi tên / số / kích thước của độ lệch vượt ngưỡng trên</label></div>
-    <div class="row"><label for="devMaxD">Tìm trục trong (m)</label><input id="devMaxD" type="number" step="0.1" min="0.05" value="1" title="Điểm cách đường trục xa hơn khoảng này thì không tính lệch"></div>
+    <div class="row"><label for="devMaxD">Tìm trục trong (mm)</label><input data-mm id="devMaxD" type="number" step="any" min="0" value="1" title="Điểm cách đường trục xa hơn khoảng này thì không tính lệch"></div>
     <div class="row"><label for="devStyle">Kiểu thể hiện</label>
       <select id="devStyle"><option value="dimpro">DIM PRO: mũi tên ΔX/ΔY + vòng ΔZ</option><option value="line">Đường lệch + nhãn</option></select></div>
     <div class="row"><label>Tỷ lệ mũi tên</label><div class="mkrow" title="Phóng to / thu nhỏ mũi tên độ lệch (chỉ màn hình đo – báo cáo PDF chỉnh riêng ở màn Xem trước) – mỗi lần 0.1, từ 0.2 đến 3.0"><button id="mkMinus" aria-label="Nhỏ hơn">−</button><b id="mkVal">1.0</b><button id="mkPlus" aria-label="To hơn">+</button><button id="mkReset" class="mkr">1.0</button></div></div>
@@ -1218,7 +1218,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
       <select id="repSys"><option value="draw">Hệ bản vẽ (sau định vị)</option><option value="inst">Hệ toạ độ máy</option><option value="both">Cả hai (2 file)</option></select></div>
     <div class="row"><label for="repScale">Tỉ lệ mặt bằng PDF</label>
       <select id="repScale"><option value="auto">Tự động – tỉ lệ chẵn lớn nhất vừa khổ</option><option value="fit">Vừa khổ tối đa (tỉ lệ lẻ)</option><option value="20">1:20</option><option value="25">1:25</option><option value="30">1:30</option><option value="40">1:40</option><option value="50">1:50</option><option value="60">1:60</option><option value="75">1:75</option><option value="80">1:80</option><option value="100">1:100</option><option value="125">1:125</option><option value="150">1:150</option><option value="200">1:200</option><option value="250">1:250</option><option value="300">1:300</option><option value="400">1:400</option><option value="500">1:500</option><option value="1000">1:1000</option></select></div>
-    <div class="row"><label for="repTxt">Cỡ chữ DXF (m)</label><input id="repTxt" type="number" step="0.05" min="0.01" value="0.15"></div>
+    <div class="row"><label for="repTxt">Cỡ chữ DXF (mm)</label><input data-mm id="repTxt" type="number" step="any" min="0" value="0.15"></div>
     <div class="btns"><button id="btnPdf" class="primary">Xuất báo cáo PDF</button><button id="btnDxfOut">Xuất DXF</button><button id="btnGsiOut">Xuất GSI</button><button id="btnXlsxOut">Xuất Excel</button></div>
   </section>
 </div>
@@ -1250,7 +1250,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
   <div class="row"><label for="gSx">Trục X: khoảng cách (mm)</label><input id="gSx" placeholder="VD: 3x6000 hoặc 6000,7500,6000"></div>
   <div class="row"><label for="gSy">Trục Y: khoảng cách (mm)</label><input id="gSy" placeholder="VD: 2x6000"></div>
   <div class="row" id="rowGz"><label for="gSz">Trục Z: chiều cao tầng (mm) – cho Xem 3D</label><input id="gSz" placeholder="VD: 4000,3500 (trống = khung phẳng)"></div>
-  <div class="row"><label for="gX0">Gốc X0 / Y0 / Z0 (m)</label><div class="two" style="display:flex;gap:6px"><input id="gX0" type="number" step="0.001" style="min-width:0"><input id="gY0" type="number" step="0.001" style="min-width:0"><input id="gZ0" type="number" step="0.001" style="min-width:0"></div></div>
+  <div class="row"><label for="gX0">Gốc X0 / Y0 / Z0 (mm)</label><div class="two" style="display:flex;gap:6px"><input data-mm id="gX0" type="number" step="any" style="min-width:0"><input data-mm id="gY0" type="number" step="any" style="min-width:0"><input data-mm id="gZ0" type="number" step="any" style="min-width:0"></div></div>
   <p class="fpnote" style="margin:0 0 6px">Đổi tên riêng một trục: chạm vào bóng tên trục trên mặt bằng.</p>
   <div class="row"><label for="gLx">Tên trục đầu X / Y</label><div style="display:flex;gap:6px"><input id="gLx" style="min-width:0"><input id="gLy" style="min-width:0"></div></div>
   <div class="memprev" id="gInfo">—</div>
@@ -1263,8 +1263,8 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
   <h4>Kịch bản tự động</h4>
   <div class="btns"><button id="btnSim2P" class="primary">Chạy kịch bản Reference Line</button><button id="btnSim4P" class="primary">Chạy kịch bản 4 Point</button><button id="btnSimAll">Bắn tất cả tâm thiết kế</button><button id="btnSimPl" title="Bắn điểm đỉnh + hông các ống, điểm trên các cạnh hình thang / đường đã vẽ">Bắn ống / hình đã vẽ</button><button id="btnSimStop" disabled>Dừng</button></div>
   <h4>Bắn 1 điểm</h4>
-  <div class="row"><label for="simX">Điểm TK X / Y (m)</label><div class="two"><input id="simX" type="number" step="0.001" placeholder="X"><input id="simY" type="number" step="0.001" placeholder="Y"><button id="btnSimPick" title="Chọn trên bản vẽ">Chọn</button></div></div>
-  <div class="row"><label for="simH">Cao độ TK (m)</label><input id="simH" type="number" step="0.001" placeholder="trống: lấy Cao độ TK trong Độ lệch"></div>
+  <div class="row"><label for="simX">Điểm TK X / Y (mm, từ Gốc 0,0)</label><div class="two"><input data-mm id="simX" type="number" step="any" placeholder="X"><input data-mm id="simY" type="number" step="any" placeholder="Y"><button id="btnSimPick" title="Chọn trên bản vẽ">Chọn</button></div></div>
+  <div class="row"><label for="simH">Cao độ TK (mm)</label><input data-mm id="simH" type="number" step="any" placeholder="trống: lấy Cao độ TK trong Độ lệch"></div>
   <div class="row"><label for="simDx">Đặt lệch ΔX/ΔY/ΔH</label><div class="two"><input id="simDx" type="number" step="0.5" value="5" title="mm"><input id="simDy" type="number" step="0.5" value="-3" title="mm"><input id="simDh" type="number" step="0.5" value="0" title="mm"></div></div>
   <div class="row"><label for="simUseRnd">Ngẫu nhiên</label><label class="chk"><input type="checkbox" id="simUseRnd"> Dùng lệch ngẫu nhiên thay số trên</label></div>
   <div class="btns"><button id="btnSimOne" class="primary">Bắn 1 điểm</button><button id="btnSimCheck" title="Tính lại theo cài đặt hiện tại">Kiểm tra lại</button><button id="btnSimClear">Xoá điểm giả lập</button></div>
@@ -1275,9 +1275,9 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
   <div class="row"><label for="simNoise">Nhiễu máy ± (mm)</label><input id="simNoise" type="number" step="0.5" min="0" value="0"></div>
   <div class="row"><label for="simDelay">Nhịp bắn (ms)</label><input id="simDelay" type="number" step="100" min="0" value="500"></div>
   <div class="row"><label for="simFace">Gương ở mặt</label><label class="chk"><input type="checkbox" id="simFace" checked> Đặt gương ở mặt cấu kiện đang chọn (+ offset)</label></div>
-  <div class="row"><label for="simSx">Trạm giả lập X / Y</label><div class="two"><input id="simSx" type="number" step="0.01" placeholder="tự đặt"><input id="simSy" type="number" step="0.01" placeholder="tự đặt"><button id="btnSimStation">Đặt</button></div></div>
+  <div class="row"><label for="simSx">Trạm giả lập X / Y (mm)</label><div class="two"><input data-mm id="simSx" type="number" step="any" placeholder="tự đặt"><input data-mm id="simSy" type="number" step="any" placeholder="tự đặt"><button id="btnSimStation">Đặt</button></div></div>
   <div class="row"><label for="simRot">Hệ máy: xoay (°)</label><input id="simRot" type="number" step="0.5" value="0"></div>
-  <div class="row"><label for="simE0">Hệ máy: dời E / N</label><div class="two"><input id="simE0" type="number" step="1" value="0"><input id="simN0" type="number" step="1" value="0"></div></div>
+  <div class="row"><label for="simE0">Hệ máy: dời E / N (mm)</label><div class="two"><input data-mm id="simE0" type="number" step="any" value="0"><input data-mm id="simN0" type="number" step="any" value="0"></div></div>
   <div class="btns"><button id="btnSimPresetSame">Hệ máy = hệ bản vẽ</button><button id="btnSimPresetOff">Hệ máy lệch (thử định vị)</button></div>
   <div class="row"><label for="simPolar">Dữ liệu GSI</label><label class="chk"><input type="checkbox" id="simPolar"> Gửi kèm Hz/V/SD</label></div>
   <p id="simMsg">Chọn kịch bản hoặc bắn từng điểm. Kết quả so độ lệch đặt trước với độ lệch app tính.</p>
@@ -1286,7 +1286,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
 <div id="resPanel" hidden role="dialog" aria-labelledby="resTitle">
   <div class="fhd"><span class="grip">⋮⋮</span><b id="resTitle">Giao hội nghịch</b><button class="fx" aria-label="Đóng">×</button></div>
   <h4>Nhập mốc (toạ độ lưới mới)</h4>
-  <div class="resin"><input id="resName" placeholder="Tên mốc"><input id="resX" type="number" step="0.001" placeholder="X (m)"><input id="resY" type="number" step="0.001" placeholder="Y (m)"><input id="resH" type="number" step="0.001" placeholder="H (m)">
+  <div class="resin"><input id="resName" placeholder="Tên mốc"><input data-mm id="resX" type="number" step="any" placeholder="X (mm)"><input data-mm id="resY" type="number" step="any" placeholder="Y (mm)"><input data-mm id="resH" type="number" step="any" placeholder="H (mm)">
     <button id="btnResAdd" class="primary">Thêm</button><button id="btnResFile">Nạp file GSI…</button><input type="file" id="resFile" accept=".gsi,.txt,.csv" hidden></div>
   <div style="overflow-x:auto"><table class="restbl"><thead><tr><th title="Dùng để tính">✓</th><th>Mốc</th><th>X</th><th>Y</th><th>H</th><th>Phát bắn</th><th>ΔX mm</th><th>ΔY mm</th><th>ΔZ mm</th><th></th></tr></thead><tbody id="resRows"></tbody></table></div>
   <div class="ucsrow"><button id="btnResStart" class="primary">Bắt đầu bắn mốc</button><label class="chk"><input type="checkbox" id="resAuto" checked> Tự chuyển sang mốc kế tiếp</label>
@@ -1309,6 +1309,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
   </div>
 </div>
 
+<script src="mmin.js"></script>
 <script src="cad-web.js"></script>
 <script src="web-bridge.js"></script>
 <script src="dxf-parser.js"></script>
@@ -1858,7 +1859,7 @@ cv.addEventListener("pointerdown",e=>{
 });
 cv.addEventListener("pointermove",e=>{
   const r=cv.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top, [E,N]=toWorld(px,py);
-  $("hud").textContent = CAL.T ? `X ${rX(E).toFixed(3)}   Y ${rY(N).toFixed(3)}` : `E ${E.toFixed(3)}   N ${N.toFixed(3)}`;
+  $("hud").textContent = CAL.T ? `X ${Math.round(rX(E)*1000)}   Y ${Math.round(rY(N)*1000)} mm` : `E ${Math.round(E*1000)}   N ${Math.round(N*1000)} mm`;
   if(TP.has(e.pointerId)) TP.set(e.pointerId, [e.clientX, e.clientY]);
   if(pinch && TP.size >= 2){
     const [a,b] = [...TP.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]), mx = (a[0]+b[0])/2 - r.left, my = (a[1]+b[1])/2 - r.top;
@@ -2031,12 +2032,12 @@ window.stSync = stSync;
 function stSync(){
   const on = !!CAL.T; $("stX").disabled = !on; $("stY").disabled = !on;
   if(document.activeElement === $("stX") || document.activeElement === $("stY")) return;
-  if(on){ const q = disp({E:+$("stE").value||0, N:+$("stN").value||0}); $("stX").value = q.x.toFixed(3); $("stY").value = q.y.toFixed(3); $("stNote").textContent = "tự cập nhật"; }
+  if(on){ const q = disp({E:+$("stE").value||0, N:+$("stN").value||0}); $("stX").value = rX(q.x).toFixed(3); $("stY").value = rY(q.y).toFixed(3);      /* 1.82.0: tính từ Gốc (0,0) trên màn hình */ $("stNote").textContent = "tự cập nhật"; }
   else { $("stX").value = ""; $("stY").value = ""; $("stNote").textContent = "chưa set trục"; }
 }
 function stFromXY(){
   const T = CAL.T; if(!T) return;
-  const x = +$("stX").value - T.c, y = +$("stY").value - T.d, k2 = T.a*T.a + T.b*T.b;
+  const x = +$("stX").value + rO()[0] - T.c, y = +$("stY").value + rO()[1] - T.d, k2 = T.a*T.a + T.b*T.b;
   $("stE").value = ((T.a*x + T.b*y)/k2).toFixed(4); $("stN").value = ((-T.b*x + T.a*y)/k2).toFixed(4);
   ["stE","stN"].forEach(id=>$(id).dispatchEvent(new Event("change")));
   DEVVER++; renderTable(); draw(); log(`Trạm: X ${(+$("stX").value).toFixed(3)} Y ${(+$("stY").value).toFixed(3)} → E ${$("stE").value} N ${$("stN").value}`);
@@ -2399,7 +2400,7 @@ function jobNew(){
       <label>Người đo<input id="jnUser" value="${esc(R.user||"")}"></label>
       <label>Người kiểm tra<input id="jnCheck" value="${esc(R.check||"")}"></label>
       <label>Máy đo<input id="jnInst" value="${esc(R.inst||"Leica TS09")}"></label>
-      <label>Cỡ chữ DXF (m)<input id="jnTxt" type="number" step="0.05" min="0.01" value="${R.txt||0.15}"></label>
+      <label>Cỡ chữ DXF (mm)<input data-mm id="jnTxt" type="number" step="any" min="0" value="${R.txt||0.15}"></label>
     </div>
     <label class="chk"><input type="checkbox" id="jnKeep" checked> Giữ cài đặt dung sai, hiển thị độ lệch, cấu kiện (chỉ xoá dữ liệu đo)</label>
     <p class="fpnote">Job mới sẽ xoá trắng: điểm đo, định vị K / Reference Line, bản vẽ, đoạn trục đã cắt, giao hội, trạm máy, số điểm về 1.</p>

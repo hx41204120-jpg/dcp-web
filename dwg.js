@@ -1266,11 +1266,11 @@ function renderCal(){
     const opts = ['<option value="">— chờ bắn —</option>'].concat(pts.map((p,k)=>`<option value="${k}" ${pr.pid===p.id && pr.E===p.E ? "selected":""}>${esc(p.id)}</option>`)).join("");
     row.innerHTML = `<b>K${i+1}</b>
       <span class="ptsel"><select data-a="pt" title="Điểm bắn ứng với K${i+1}">${opts}</select><button data-a="tap" title="Chạm điểm đo trên mặt bằng để gán cho K${i+1}">⌖</button></span>
-      <span class="ro">${pr.E==null?"—":pr.E.toFixed(3)}</span>
-      <span class="ro">${pr.N==null?"—":pr.N.toFixed(3)}</span>
+      <span class="ro">${pr.E==null?"—":(pr.E*1000).toFixed(0)}</span>
+      <span class="ro">${pr.N==null?"—":(pr.N*1000).toFixed(0)}</span>
       <span class="arr">→</span>
-      <input type="number" step="0.001" placeholder="X UCS" value="${pr.X==null?"":pr.X.toFixed(3)}" data-k="X">
-      <input type="number" step="0.001" placeholder="Y UCS" value="${pr.Y==null?"":pr.Y.toFixed(3)}" data-k="Y">
+      <input data-mm type="number" step="any" placeholder="X (mm)" value="${pr.X==null?"":pr.X.toFixed(3)}" data-k="X">
+      <input data-mm type="number" step="any" placeholder="Y (mm)" value="${pr.Y==null?"":pr.Y.toFixed(3)}" data-k="Y">
       <button data-a="pick" title="Chọn trên bản vẽ / khung lưới (bắt Tâm, Giao điểm…)">Chọn</button>
       <span class="res ${res ? (res.d*1000<=DEVSET.tol?"ok":"bad") : ""}">${res ? (res.d*1000).toFixed(1)+" mm" : (pr.E!=null ? esc(pr.pid) : "")}</span>`;
     row.querySelectorAll("input").forEach(inp=>inp.onchange = ()=>{ const v = inp.value===""?null:+inp.value; pr[inp.dataset.k] = v; if(pr.X==null||pr.Y==null){pr.X=pr.X??null;} calSave(); draw(); });

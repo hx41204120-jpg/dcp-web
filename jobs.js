@@ -72,8 +72,8 @@ function pointEdit(i){
   const p = pts[i]; if(!p) return;
   const f4 = v => v == null ? "" : (+v).toFixed(4);
   const top = `<div class="pe">
-    <div class="jgrid"><label><span>Tên điểm</span><input id="peId" value="${esc(p.id)}"></label><label><span>H (m)</span><input id="peH" type="number" step="0.001" value="${f4(p.H)}"></label>
-      <label><span>E (m) – toạ độ máy</span><input id="peE" type="number" step="0.001" value="${f4(p.E)}"></label><label><span>N (m) – toạ độ máy</span><input id="peN" type="number" step="0.001" value="${f4(p.N)}"></label></div>
+    <div class="jgrid"><label><span>Tên điểm</span><input id="peId" value="${esc(p.id)}"></label><label><span>H (mm)</span><input id="peH" data-mm type="number" step="any" value="${f4(p.H)}"></label>
+      <label><span>E (mm) – toạ độ máy</span><input id="peE" data-mm type="number" step="any" value="${f4(p.E)}"></label><label><span>N (mm) – toạ độ máy</span><input id="peN" data-mm type="number" step="any" value="${f4(p.N)}"></label></div>
     <label class="chk"><input type="checkbox" id="peRep"${p.noRep ? "" : " checked"}> Đưa vào báo cáo</label>
     <p class="fpnote">Sửa xong app tính lại độ lệch. Mỗi lần lưu / xoá là 1 bước hoàn tác (Ctrl+Z).</p>
     <div class="gsiact"><button id="peDel" class="danger">Xoá điểm</button><span style="flex:1"></span><button id="peCancel">Huỷ</button><button id="peSave" class="primary">Lưu</button></div></div>`;

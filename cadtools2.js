@@ -78,7 +78,7 @@ function ct2Segs(skip){ const S = [];
 function ct2Coord(s, last){ s = String(s || "").trim().replace(/\s+/g, ""); if(!s) return null; let m;
   if((m = s.match(/^@(-?[\d.]+)<(-?[\d.]+)$/)) && last){ const L = +m[1]/1000, a = +m[2]*Math.PI/180; return {x: last.x + L*Math.cos(a), y: last.y + L*Math.sin(a)}; }
   if((m = s.match(/^@(-?[\d.]+)[,;](-?[\d.]+)$/)) && last) return {x: last.x + m[1]/1000, y: last.y + m[2]/1000};
-  if((m = s.match(/^(-?[\d.]+)[,;](-?[\d.]+)$/))) return {x: +m[1], y: +m[2]};          // toạ độ bản vẽ (m)
+  if((m = s.match(/^(-?[\d.]+)[,;](-?[\d.]+)$/))) return {x: +m[1]/1000 + rO()[0], y: +m[2]/1000 + rO()[1]};          // toạ độ (mm) tính từ Gốc (0,0) trên màn hình, giống con trỏ
   return null; }
 const _ctInUi = ctInUi;
 ctInUi = function(k, n){
@@ -86,10 +86,10 @@ ctInUi = function(k, n){
   if(!["line", "pl", "rect", "circ", "move", "copy", "mir", "area", "ang"].includes(k) || (/^(move|copy|mir)$/.test(k) && !CT.st)) return;
   if(E.hidden){ E.innerHTML = ""; E.hidden = false; }
   const row = document.createElement("div"); row.className = "ctxy";
-  row.innerHTML = `<label>Toạ độ<input id="ctXY" type="text" inputmode="text" placeholder="X,Y (m) · @dx,dy (mm) · @dài<góc" autocomplete="off"></label><button type="button" id="ctXYGo">Đặt điểm</button>`;
+  row.innerHTML = `<label>Toạ độ<input id="ctXY" type="text" inputmode="text" placeholder="X,Y · @dx,dy · @dài<góc (mm)" autocomplete="off"></label><button type="button" id="ctXYGo">Đặt điểm</button>`;
   E.prepend(row);
   const go = ()=>{ const P = CT.pts || [], last = P.length ? P[P.length - 1] : CT.base || null, q = ct2Coord($("ctXY").value, last);
-    if(!q){ toast(last ? "Nhập X,Y (m) hoặc @dx,dy / @dài<góc (mm, độ)" : "Điểm đầu: nhập X,Y (m)", 2200); return; }
+    if(!q){ toast(last ? "Nhập X,Y hoặc @dx,dy / @dài<góc (mm, độ)" : "Điểm đầu: nhập X,Y (mm)", 2200); return; }
     if(typeof pickCb !== "undefined" && pickCb){ try{ endPick(); }catch(e){} } ctAct(q.x, q.y); };
   $("ctXY").addEventListener("keydown", e=>{ e.stopPropagation(); if(e.key === "Enter"){ e.preventDefault(); go(); } }); $("ctXYGo").onclick = go;
 };

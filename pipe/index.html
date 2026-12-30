@@ -648,11 +648,11 @@ function misHTML(r){
 function statsHTML(r,inter){
   const ov=(k,val,mv,unit,step)=>{const on=OVR[k]!=null;
     if(!inter)return `<div class="stat"><span>${{L:"Chiều dài ống",az:"Phương vị trục",sl:"Độ dốc trục"}[k]}${on?" (nhập tay)":""}</span><b>${val}${unit}</b></div>`;
-    return `<div class="stat"><span>${{L:"Chiều dài ống (m)",az:"Phương vị trục (°)",sl:"Độ dốc trục (%)"}[k]}</span><input class="ovr" data-k="${k}" type="number" step="${step}" value="${on?OVR[k]:""}" placeholder="${mv}" aria-label="${k}">
-      <small>${on?`đo được ${mv} · <a href="#" class="ovrx" data-k="${k}">đặt lại</a>`:""}</small></div>`};
+    return `<div class="stat"><span>${{L:"Chiều dài ống (mm)",az:"Phương vị trục (°)",sl:"Độ dốc trục (%)"}[k]}</span><input class="ovr" data-k="${k}" type="number" step="${k==="L"?1:step}" value="${on?(k==="L"?+(OVR[k]*1000).toFixed(1):OVR[k]):""}" placeholder="${k==="L"&&isFinite(+mv)?Math.round(mv*1000):mv}" aria-label="${k}">
+      <small>${on?`đo được ${k==="L"?Math.round(mv*1000)+" mm":mv} · <a href="#" class="ovrx" data-k="${k}">đặt lại</a>`:""}</small></div>`};
   const sl=r.slope;
   return `<div class="cards"><div class="stat"><span>Số mặt cắt</span><b>${r.secs.length}</b></div><div class="stat"><span>Số điểm đo</span><b>${r.nPts}</b></div>
-   ${ov("L",f2(r.L),f2(r.meas.L),inter?"":" m","0.01")}${ov("az",f2(r.az),f2(r.meas.az),inter?"":"°","0.01")}${ov("sl",(sl>=0?"+":"−")+Math.abs(sl).toFixed(3),r.meas.slope.toFixed(3),inter?"":" %","0.001")}</div>`}
+   ${ov("L",f2(r.L),r.meas.L.toFixed(3),inter?"":" m","0.01")}${ov("az",f2(r.az),f2(r.meas.az),inter?"":"°","0.01")}${ov("sl",(sl>=0?"+":"−")+Math.abs(sl).toFixed(3),r.meas.slope.toFixed(3),inter?"":" %","0.001")}</div>`}
 function pill(s){return s.ref?`<span class="pill ref">MỐC</span>`:s.devOk?`<span class="pill ok">ĐẠT</span>`:`<span class="pill bad">KHÔNG ĐẠT</span>`}
 function ovPill(s,r){return r.o.ovTol>0?(s.ovOk?`<span class="pill ok">ĐẠT</span>`:`<span class="pill bad">KHÔNG ĐẠT</span>`):`<span class="pill warn">CHƯA ĐẶT</span>`}
 const GLOSS=[
@@ -1117,7 +1117,7 @@ function render(){
    ${R.skipped.length?`<p class="note">Bỏ qua: ${esc(R.skipped.join("; "))}</p>`:""}
    <p class="note">Mỗi mặt cắt: mặt phẳng tốt nhất (PCA), nghiệm đầu Kasa, rồi khớp đồng thời tâm, bán kính trung bình và ovality (hoà bậc 2 của bán kính). Tâm lệch và đường kính TB lấy từ mô hình này. Điểm sai số lớn được cảnh báo, chỉ bị loại khi bạn bật tuỳ chọn tự động loại.</p>`;
   el.querySelectorAll(".skipchk").forEach(cb=>cb.addEventListener("change",()=>{cb.checked?SKIP.add(cb.dataset.n):SKIP.delete(cb.dataset.n);rerun()}));
-  el.querySelectorAll(".ovr").forEach(i=>i.addEventListener("change",()=>{const v=parseFloat(i.value);OVR[i.dataset.k]=isFinite(v)&&(i.dataset.k!=="L"||v>0)?v:null;rerun()}));
+  el.querySelectorAll(".ovr").forEach(i=>i.addEventListener("change",()=>{const v=parseFloat(i.value)/(i.dataset.k==="L"?1000:1);OVR[i.dataset.k]=isFinite(v)&&(i.dataset.k!=="L"||v>0)?v:null;rerun()}));
   el.querySelectorAll(".ovrx").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();OVR[a.dataset.k]=null;rerun()}));
   v3Bind(el);jnBind(el);epBind(el);
   el.querySelectorAll(".mth").forEach(i=>i.addEventListener("change",()=>{const n=i.dataset.n,v=parseFloat(i.value);(MOUTH[n]=MOUTH[n]||[])[+i.dataset.i]=isFinite(v)&&v>0?v:null;rerun()}));

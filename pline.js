@@ -166,7 +166,7 @@ function plNew(kind){
   });
 }
 // đọc ô số liệu ống: đầu ống X/Y, hướng (Điểm 2 chỉ còn là hướng), cao độ tâm 2 đầu
-function plRdPipe(l){ const x = +$("plX").value, y = +$("plY").value, az = +$("plAz").value*Math.PI/180;
+function plRdPipe(l){ const x = +$("plX").value + rO()[0], y = +$("plY").value + rO()[1], az = +$("plAz").value*Math.PI/180;
   if(isFinite(x) && isFinite(y)){ l.a = Object.assign({}, l.a, {x, y}); }
   if(isFinite(az)){ const d = Math.max(1, plLen(l)); l.b = {x: l.a.x + Math.cos(az)*d, y: l.a.y + Math.sin(az)*d}; }
   const z1 = $("plZ1").value.trim(), z2 = $("plZ2").value.trim(); l.z1 = z1 === "" ? null : +z1; l.z2 = z2 === "" ? null : +z2; }
@@ -178,8 +178,8 @@ function plEdit(i){
   const rows = ()=>plSegs(l).map((s, k)=>`<tr><td>${k + 1}</td><td><input data-k="${k}" data-f="d" type="number" inputmode="decimal" value="${s.d}"></td><td><input data-k="${k}" data-f="L" type="number" inputmode="decimal" step="1" value="${Math.round(s.L*1000)}"></td><td>${Math.round(s.c0*1000)}</td><td>${Math.round(s.c1*1000)}</td><td><input data-k="${k}" data-f="note" type="text" value="${esc(s.note)}" placeholder="côn / lệch tâm…"></td><td><button type="button" data-del="${k}" aria-label="Xoá đoạn ${k + 1}">✕</button></td></tr>`).join("");
   const html = `<div class="plset">
     <label>Tên<input id="plName" type="text" value="${esc(l.name || "")}" maxlength="24"></label>
-    ${l.kind === "pipe" ? `<div class="plrow"><label>X đầu ống (m)<input id="plX" type="number" inputmode="decimal" step="0.001" value="${l.a.x.toFixed(3)}"></label><label>Y đầu ống (m)<input id="plY" type="number" inputmode="decimal" step="0.001" value="${l.a.y.toFixed(3)}"></label><label>Hướng (°, từ trục X)<input id="plAz" type="number" inputmode="decimal" step="0.001" value="${(Math.atan2(g.uy, g.ux)*180/Math.PI).toFixed(3)}"></label></div>
-      <div class="plrow"><label>Cao độ tâm đầu (m)<input id="plZ1" type="number" inputmode="decimal" step="0.001" placeholder="${l.a.H != null ? "theo điểm đo" : "trống"}" value="${plNum(l.z1) ? (+l.z1).toFixed(3) : ""}"></label><label>Cao độ tâm cuối (m)<input id="plZ2" type="number" inputmode="decimal" step="0.001" placeholder="= đầu" value="${plNum(l.z2) ? (+l.z2).toFixed(3) : ""}"></label></div>
+    ${l.kind === "pipe" ? `<div class="plrow"><label>X đầu ống (mm)<input id="plX" data-mm type="number" inputmode="decimal" step="any" value="${rX(l.a.x).toFixed(3)}"></label><label>Y đầu ống (mm)<input id="plY" data-mm type="number" inputmode="decimal" step="any" value="${rY(l.a.y).toFixed(3)}"></label><label>Hướng (°, từ trục X)<input id="plAz" type="number" inputmode="decimal" step="0.001" value="${(Math.atan2(g.uy, g.ux)*180/Math.PI).toFixed(3)}"></label></div>
+      <div class="plrow"><label>Cao độ tâm đầu (mm)<input id="plZ1" data-mm type="number" inputmode="decimal" step="any" placeholder="${l.a.H != null ? "theo điểm đo" : "trống"}" value="${plNum(l.z1) ? (+l.z1).toFixed(3) : ""}"></label><label>Cao độ tâm cuối (mm)<input id="plZ2" data-mm type="number" inputmode="decimal" step="any" placeholder="= đầu" value="${plNum(l.z2) ? (+l.z2).toFixed(3) : ""}"></label></div>
       <div class="plinf">Điểm chạm thứ 2 chỉ lấy hướng. Ống và đường tâm vẽ theo số liệu: đầu ống, hướng, các đoạn Ø / dài, cao độ tâm.</div>`
     : `<div class="plinf">Điểm 1 → 2: <b>${Math.round(g.L*1000)} mm</b>${l.a.H != null && l.b.H != null ? ` · cao độ 2 đầu ${l.a.H.toFixed(3)} / ${l.b.H.toFixed(3)}` : " · 2 đầu chưa có cao độ (chạm vào điểm đo để lấy)"}</div>`}
     ${l.kind === "pipe" ? `<table class="plt"><thead><tr><th>Đoạn</th><th>Ø (mm)</th><th>Dài (mm)</th><th>Ch đầu (mm)</th><th>Ch cuối (mm)</th><th>Ghi chú</th><th></th></tr></thead><tbody id="plRows">${rows()}</tbody></table>
@@ -379,7 +379,7 @@ function trEdit(i){
   const html = `<div class="plset">
     <label>Tên<input id="trName" type="text" value="${esc(l.name || "")}" maxlength="24"></label>
     <div class="plrow"><label>Đáy lớn B (mm)<input id="trB" type="number" inputmode="decimal" value="${+l.B || 0}"></label><label>Cạnh trên cùng T (mm)<input id="trT" type="number" inputmode="decimal" value="${+l.T || 0}"></label></div>
-    <div class="plrow"><label>Lệch tâm cạnh trên S (mm)<input id="trS" type="number" inputmode="decimal" value="${+l.S || 0}"></label><label>Cao độ TK (m, trống = theo định vị)<input id="trHz" type="number" inputmode="decimal" step="0.001" value="${l.Hz == null ? "" : esc(l.Hz)}"></label></div>
+    <div class="plrow"><label>Lệch tâm cạnh trên S (mm)<input id="trS" type="number" inputmode="decimal" value="${+l.S || 0}"></label><label>Cao độ TK (mm, trống = theo định vị)<input data-mm id="trHz" type="number" inputmode="decimal" step="any" value="${l.Hz == null ? "" : esc(l.Hz)}"></label></div>
     <div class="plrow"><label>Tên cạnh đáy<input id="trBase" type="text" maxlength="12" value="${esc(l.base || "Đáy")}"></label><label>Tên trục giữa<input id="trAx" type="text" maxlength="12" value="${esc(l.axn || "TG")}"></label></div>
     <table class="plt"><thead><tr><th>#</th><th>Tên cạnh ngang</th><th>K.cách (mm)</th><th>Cao (mm)</th><th>Rộng (mm)</th><th></th></tr></thead><tbody id="trRows">${rows()}</tbody></table>
     <div class="plbt"><button type="button" id="trAdd">+ Thêm cạnh ngang</button><span class="plinf">K.cách = khoảng cách tới cạnh trước. Cạnh cuối = cạnh trên cùng (rộng T). S = 0: hình thang đều; S ≠ 0: hình thang tự nhiên (cạnh trên lệch sang phải +, trái −). Các cạnh giữa nội suy theo 2 cạnh xiên.</span></div>
