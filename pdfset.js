@@ -60,7 +60,7 @@ function pdsRender(){
       + pdsRow("pick", `Chọn điểm đưa vào báo cáo <small>${nRep}/${pts.length} điểm</small>`, PDS_CHEV)
       + pdsRow("photo", "Trang ảnh hiện trường", PDS_CHEV)
     + `</section><section class="pdg"><h3>Bản vẽ trên giấy</h3>`
-      + pdsRow("dim", "Bản vẽ nền <small>mờ đi để số lệch nổi bật</small>", pdsVal(dimTxt(REP.dim)))
+      + pdsRow("dim", "Bản vẽ nền <small>mờ đi để số lệch nổi bật</small>", pdsVal(dimTxt(repDim()) + (REP.dim == null ? " (theo màn hình)" : "")))
       + pdsRow("scale", "Tỉ lệ", pdsVal(pdsScaleTxt()))
       + pdsRow("ori", "Khổ trang", pdsVal(REP.orient === "v" ? "A3 đứng" : "A3 ngang"))
       + pdsRow("autok", "Auto cỡ mũi tên, số <small>theo khổ giấy và độ dày điểm</small>", pdsCb(autoOn()))
@@ -88,7 +88,7 @@ function pdsAct(k){
       onPick: v=>{ REP.form = REP.form || {}; REP.form.result = v; pdsSave(); pdsRender(); } }); break;
     case "form": pdsSubOpen("Thông tin form", `<p class="pdnote">Chạm vào ô để sửa. Chữ in lên khung form trang 1.</p><div class="pdform">${formPanelHTML()}</div>`); break;
     case "info": if(typeof fpRep === "function") fpRep(); break;
-    case "dim": mpick({title:"Bản vẽ nền trên giấy", value: String(dimVal(REP.dim)), items: DIM_OPTS.map(([v, l])=>({val:v, label:l})), onPick: v=>{ REP.dim = +v; pdsSave(); pdsRender(); } }); break;
+    case "dim": mpick({title:"Bản vẽ nền trên giấy", value: repDimV(), items: repDimOpts().map(([v, l])=>({val:v, label:l})), onPick: v=>{ repDimSet(v); pdsSave(); pdsRender(); } }); break;
     case "names": REP.names = !REP.names; pdsSave(); if(typeof tolRender === "function") tolRender(); pdsRender(); break;
     case "ctrp": REP.ctrPts = REP.ctrPts === false; pdsSave(); pdsRender(); break;
     case "onlyBad": REP.onlyBadRows = !REP.onlyBadRows; pdsSave(); pdsRender(); break;

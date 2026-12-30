@@ -9,9 +9,9 @@ function pvUndoUi(){ const b = $("pvUndo"); if(b){ b.disabled = !PV.undo.length;
 function pvUndo(){
   const st = PV.undo.pop(); if(!st){ toast("Không còn thao tác để quay lại"); return; }
   st.pts.forEach((v, i)=>{ const p = pts[i]; if(!p) return; if(v[0]) p.labR = v[0]; else delete p.labR; if(v[1]) p.labHide = v[1]; else delete p.labHide; if(v[2]) p.labTxt = v[2]; else delete p.labTxt; });
-  REP.labC = st.labC; REP.pdx = st.pdx; REP.pdy = st.pdy; REP.scale = st.scale; REP.orient = st.orient; REP.names = st.names; REP.dim = st.dim; REP.mk = st.mk; REP.nk = st.nk; REP.al = st.al; REP.page1 = st.page1; REP.edt = st.txt || {}; REP.edtB = st.txtB || {}; REP.notes = st.notes || []; REP.orgD = st.orgD; REP.orgK = st.orgK; REP.auto = st.auto; autoUi(); if(PV.formUi) PV.formUi();
+  REP.labC = st.labC; REP.pdx = st.pdx; REP.pdy = st.pdy; REP.scale = st.scale; REP.orient = st.orient; REP.names = st.names; if(st.dim == null) delete REP.dim; else REP.dim = st.dim; REP.mk = st.mk; REP.nk = st.nk; REP.al = st.al; REP.page1 = st.page1; REP.edt = st.txt || {}; REP.edtB = st.txtB || {}; REP.notes = st.notes || []; REP.orgD = st.orgD; REP.orgK = st.orgK; REP.auto = st.auto; autoUi(); if(PV.formUi) PV.formUi();
   try{ $("pvOri").value = REP.orient === "v" ? "v" : "h"; }catch(e){}
-  try{ $("pvScale").value = REP.scale || "auto"; $("repScale").value = REP.scale || "auto"; $("pvNames").checked = !!REP.names; $("pvDim").value = String(dimVal(REP.dim)); }catch(e){}
+  try{ $("pvScale").value = REP.scale || "auto"; $("repScale").value = REP.scale || "auto"; $("pvNames").checked = !!REP.names; pvDimUi(); }catch(e){}
   pvSaveRep(); save(); pvMk(); draw(); pvUndoUi(); pvRender(true);
 }
 function pvSaveRep(){ try{ localStorage.setItem("ts16_rep", JSON.stringify(REP)); }catch(e){} try{ if(typeof formRemember === "function") formRemember(); }catch(e){} }
@@ -291,12 +291,13 @@ function pvOpen(){
   if(!pts.length){ toast("Chưa có điểm để xuất báo cáo"); return; }
   try{ if(!$("home").hidden) homeClose(); if(!$("fpan").hidden) fpanClose(false); }catch(e){}
   const sel = $("pvScale"); sel.innerHTML = $("repScale").innerHTML; sel.value = REP.scale || "auto";
-  $("pvNames").checked = !!REP.names; $("pvCtr").checked = REP.ctrPts !== false; $("pvDim").value = String(dimVal(REP.dim)); if(PV.formUi) PV.formUi();
+  $("pvNames").checked = !!REP.names; $("pvCtr").checked = REP.ctrPts !== false; pvDimUi(); if(PV.formUi) PV.formUi();
   $("pv").hidden = false; document.body.classList.add("pvOn");
   PV.z = 0; PV.undo = []; PV.sel = null; $("pvSelBox").classList.add("off"); pvUndoUi(); pvMk(); requestAnimationFrame(()=>pvRender(false));
 }
 function pvClose(){ pnCommit(); pnArm(null); $("pv").hidden = true; document.body.classList.remove("pvOn"); PV.drag = null; $("pvFrame").srcdoc = ""; draw(); }
 function pvMk(){ $("pvMk").textContent = uK("mk").toFixed(1); $("pvNk").textContent = uK("nk").toFixed(1); $("pvAl").textContent = uK("al").toFixed(1); }
+function pvDimUi(){ const e = $("pvDim"); if(!e) return; e.innerHTML = repDimOpts().map(([v, l])=>`<option value="${v}">${l}</option>`).join(""); e.value = repDimV(); }
 function pvInit(){
   if(!$("pv")) return;
   const kc = v=>Math.round(Math.min(3, Math.max(0.2, v))*10)/10;
@@ -316,7 +317,7 @@ function pvInit(){
   const zm = f=>{ const fr = $("pvFrame"); pvZoomAt(pvZoom()*f, fr.clientWidth/2, fr.clientHeight/2); };
   $("pvZm").onclick = ()=>zm(1/1.25); $("pvZp").onclick = ()=>zm(1.25); $("pvZf").onclick = ()=>{ PV.z = 0; const d = $("pvFrame").contentDocument; if(d && d.body) pvApplyZoom(d, pvFitZoom()); };
   $("pvNames").checked = !!REP.names;
-  $("pvDim").value = String(dimVal(REP.dim)); $("pvDim").onchange = ()=>{ pvSnap(); REP.dim = +$("pvDim").value; pvSaveRep(); pvRender(true); };
+  pvDimUi(); $("pvDim").onchange = ()=>{ pvSnap(); repDimSet($("pvDim").value); pvSaveRep(); pvRender(true); };
   $("pvNames").onchange = ()=>{ pvSnap(); REP.names = $("pvNames").checked; pvSaveRep(); pvRender(true); if(typeof tolRender === "function") tolRender(); };
   if($("pvOnlyBad")){ $("pvOnlyBad").checked = !!REP.onlyBadRows; $("pvOnlyBad").onchange = ()=>{ REP.onlyBadRows = $("pvOnlyBad").checked; pvSaveRep(); pvRender(true); }; }
   if($("pvCtr")){ $("pvCtr").checked = REP.ctrPts !== false; $("pvCtr").onchange = ()=>{ REP.ctrPts = $("pvCtr").checked; pvSaveRep(); pvRender(true); }; }

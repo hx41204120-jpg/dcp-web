@@ -161,11 +161,11 @@ function planSVG(rows, Wmm, Hmm){
       const tot = pat ? pat.reduce((x,y)=>x + Math.abs(y), 0) : 0;
       const dash = tot > 0 ? pat.map(v=>Math.max(0.35, Math.abs(v)/tot*14*Math.min(3, Math.max(0.3, p.lts || 1)))).map(v=>v.toFixed(2)).join(" ") : "";
       const w = Math.max(0.2, Math.min(0.35, (p.lw > 0 ? p.lw : 25)/100*0.5)).toFixed(2);      // 1.69.0: nét tối thiểu 0,2 mm, đậm hơn (trước 0,08–0,12 mm bị mờ / đứt khi xem, in)
-      const key = (DEVSET.repMono === false ? pc(p.col) : dash ? (DEVSET.clColRep && DEVSET.clCol ? DEVSET.clCol : "#d81b1b") : "#3a3f44") + "|" + w + "|" + dash;   // khung bản vẽ: đen nhạt; đường tâm (center line): đỏ như CAD
+      const key = (DEVSET.repMono === false ? pc(p.col) : isAxPrim(p) ? (DEVSET.clColRep && DEVSET.clCol ? DEVSET.clCol : "#d81b1b") : "#3a3f44") + "|" + w + "|" + dash;   // khung bản vẽ: đen nhạt; đường tâm (center line): đỏ như CAD
       let pd = byCol.get(key) || ""; pd += "M" + X(P[0][0]) + " " + Y(P[0][1]); for(let i=1;i<P.length;i++) pd += "L" + X(P[i][0]) + " " + Y(P[i][1]); byCol.set(key, pd); }
     s += `<g data-dwg="1">`;
     // 1.74.0: độ mờ bản vẽ nền trên giấy: pha màu với trắng (không dùng trong suốt, giữ bề dày nét → in không bị đứt)
-    const DM = REP_DXF ? 1 : dimVal(REP.dim), mix = c=>DM >= 1 || !/^#[0-9a-f]{6}$/i.test(c) ? c : "#" + [1,3,5].map(i=>Math.round(255 - (255 - parseInt(c.slice(i, i+2), 16))*DM).toString(16).padStart(2, "0")).join("");
+    const DM = REP_DXF ? 1 : repDim(), mix = c=>DM >= 1 || !/^#[0-9a-f]{6}$/i.test(c) ? c : "#" + [1,3,5].map(i=>Math.round(255 - (255 - parseInt(c.slice(i, i+2), 16))*DM).toString(16).padStart(2, "0")).join("");
     byCol.forEach((pd, key)=>{ let [c, w, dash] = key.split("|"); c = mix(c); s += `<path d="${pd}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`; });
     s += `</g>`;
     // 1.61.1: "nét trục xuống dưới" (REP.axUnder) – bóng tên trục tô nền trắng, chữ bản vẽ có viền trắng → nét trục không cắt qua tên trục / chữ
@@ -257,14 +257,15 @@ function planSVG(rows, Wmm, Hmm){
       if(dv.dh != null && !(r.p.labHide||{}).z && tolZ()){ // vòng ΔZ đồng cỡ = vòng "+3" nới 5%, chữ giữ cỡ căn giữa; tự chọn góc trống
         const dz = Math.round(dv.dh*1000), t = LT.z != null ? esc(String(LT.z)) : (dz > 0 ? "+" : "") + dz, zr = 2.4*1.05*MN, zf = 2.5*MN;
         const zR = (cloudOn && dv.oz) ? zr + 1.1*MN : zr;
+        const zW = Math.max(zR, String(t).length*zf*0.28 + 0.4);      // 1.76.1: số dài hơn vòng → chừa chỗ theo bề rộng chữ
         const zo = zR*0.8 + 0.6*MK;   // 1.57.7: xa điểm hơn                    // sát điểm hơn; vướng thì đổi góc rồi mới lùi ra
-        const zp = labR.z ? [ox + labR.z[0], oy + labR.z[1]] : lab.z ? [ox + lab.z[0]*LU, oy + lab.z[1]*LU] : devZPickNear(ox, oy, sx, sy, zo, zR, placed);
-        placed.push([zp[0]-zR, zp[1]-zR, 2*zR, 2*zR]);
+        const zp = labR.z ? [ox + labR.z[0], oy + labR.z[1]] : lab.z ? [ox + lab.z[0]*LU, oy + lab.z[1]*LU] : devZPickNear(ox, oy, sx, sy, zo, zR, placed, zW);
+        placed.push([zp[0]-zW, zp[1]-zR, 2*zW, 2*zR]);
         if(REP_DXF && REP_DXF[IDX]) REP_DXF[IDX].z = [zp[0]-ox, zp[1]-oy, zr, zf, zr + 1.1*MN];
         const zx = zp[0], zy = zp[1];
         // vòng ΔZ: đạt = viền xanh mảnh, chữ thường; vượt = viền đỏ dày, chữ đậm (cỡ vòng cố định)
         const zc = "#d01c1c";
-        TOP += gO("z", zp, t) + `<circle cx="${zx.toFixed(2)}" cy="${zy.toFixed(2)}" r="${zr.toFixed(2)}" fill="#fff" stroke="${zc}" stroke-width="0.18"/><text x="${zx.toFixed(2)}" y="${(zy+zf*0.36).toFixed(2)}" font-family="Arial" font-size="${zf.toFixed(2)}" fill="${C_OK}" text-anchor="middle">${t}</text>`;
+        TOP += gO("z", zp, t) + `<circle cx="${zx.toFixed(2)}" cy="${zy.toFixed(2)}" r="${zr.toFixed(2)}" fill="#fff" stroke="${zc}" stroke-width="0.18"/>${zW > zr*1.15 && zW > zR ? `<rect x="${(zx - zW + 0.3).toFixed(2)}" y="${(zy - zf*0.5).toFixed(2)}" width="${(2*zW - 0.6).toFixed(2)}" height="${zf.toFixed(2)}" fill="#fff"/>` : ""}<text x="${zx.toFixed(2)}" y="${(zy+zf*0.36).toFixed(2)}" font-family="Arial" font-size="${zf.toFixed(2)}" fill="${C_OK}" text-anchor="middle">${t}</text>`;
         if(cloudOn && dv.oz) TOP += cloudD(zx, zy, zr + 1.1*MN);
         TOP += gC; }
     }
@@ -526,12 +527,12 @@ ${VPG ? tablePages.replace(/<section class="page/g, '<div class="shv"><section c
 
 /* Vòng ΔZ: luôn bám sát điểm. Thử 8 hướng quanh nút ở vòng gần trước; chấm điểm = diện tích chồng lấn + phạt khoảng cách,
    nên thà chồng nhẹ một nét mảnh còn hơn trôi xa khỏi điểm (trước đây vướng mũi dẫn đường chéo ở góc là vòng bị đẩy ra rất xa) */
-function devZPickNear(ox, oy, sx, sy, off, R, placed){
+function devZPickNear(ox, oy, sx, sy, off, R, placed, W){ W = W || R;
   const dirs = [[-sx, sy], [sx, sy], [-sx, -sy], [sx, -sy], [0, sy*1.25], [-sx*1.25, 0], [sx*1.25, 0], [0, -sy*1.25]];
   const ov = b=>placed.reduce((a, q)=>{ const ix = Math.min(b[0] + b[2], q[0] + q[2]) - Math.max(b[0], q[0]), iy = Math.min(b[1] + b[3], q[1] + q[3]) - Math.max(b[1], q[1]); return a + (ix > 0 && iy > 0 ? ix*iy*(q[4] != null ? q[4] : 3) : 0); }, 0);     // chồng lên số / vòng khác: phạt nặng
   const A = 4*R*R; let best = null, bc = Infinity;
-  [1, 1.25, 1.55].forEach((k, ki)=>dirs.forEach((v, di)=>{ const n = Math.hypot(v[0], v[1]), cx = ox + v[0]/n*off*1.41*k, cy = oy + v[1]/n*off*1.41*k;
-    const c = ov([cx - R, cy - R, 2*R, 2*R]) + ki*A*0.22 + (di > 3 ? A*0.6 : di > 0 ? A*0.08*di : 0);
+  [1, 1.25, 1.55].forEach((k, ki)=>dirs.forEach((v, di)=>{ const n = Math.hypot(v[0], v[1]), cx = ox + v[0]/n*off*1.41*k + Math.sign(v[0])*(W - R), cy = oy + v[1]/n*off*1.41*k;
+    const c = ov([cx - W, cy - R, 2*W, 2*R]) + ki*A*0.22 + (di > 3 ? A*0.6 : di > 0 ? A*0.08*di : 0);
     if(c < bc){ bc = c; best = [cx, cy]; } }));
   return best;
 }
@@ -568,7 +569,7 @@ function buildDXF(){
   const L = [];
   const g = (c,v)=>{ L.push(String(c)); L.push(String(v)); };
   const kname = DEVSET.kmode==="k3d" ? "K3D" : "K2D";
-  const layers = [["DIEM_TK",4,"CONTINUOUS"],["BAN_VE",8,"CONTINUOUS"],["TAM_TRUC",1,"TAMTRUC"],["DIEM_DO",4,"CONTINUOUS"],["TEN_DIEM",7,"CONTINUOUS"],["LECH_DAT",3,"CONTINUOUS"],["LECH_VUOT",1,"CONTINUOUS"],["DINH_VI",30,"CONTINUOUS"],[kname,1,"CENTER"],["TOADO_MAY",8,"CONTINUOUS"],["LECH_Z",1,"CONTINUOUS"],["GOC_TRUC",2,"CONTINUOUS"],["KT_DO",3,"CONTINUOUS"],["KT_THIETKE",5,"CONTINUOUS"],["KT_DUONG",5,"CONTINUOUS"],["KT_GIONG",5,"CONTINUOUS"],["DUONG_CHEO",6,"CONTINUOUS"],["MAY_VUOT",1,"CONTINUOUS"],["DO_THANG",1,"CONTINUOUS"],["DO_THANG_DAT",3,"CONTINUOUS"],["VE_THEM",5,"CONTINUOUS"],["GHI_CHU",2,"CONTINUOUS"],["HINH_THANG",8,"CONTINUOUS"],["KT_THANG",7,"CONTINUOUS"]];
+  const layers = [["DIEM_TK",4,"CONTINUOUS"],["BAN_VE",8,"CONTINUOUS"],["NET_KHUAT",9,"DASHED"],["TAM_TRUC",1,"TAMTRUC"],["DIEM_DO",4,"CONTINUOUS"],["TEN_DIEM",7,"CONTINUOUS"],["LECH_DAT",3,"CONTINUOUS"],["LECH_VUOT",1,"CONTINUOUS"],["DINH_VI",30,"CONTINUOUS"],[kname,1,"CENTER"],["TOADO_MAY",8,"CONTINUOUS"],["LECH_Z",1,"CONTINUOUS"],["GOC_TRUC",2,"CONTINUOUS"],["KT_DO",3,"CONTINUOUS"],["KT_THIETKE",5,"CONTINUOUS"],["KT_DUONG",5,"CONTINUOUS"],["KT_GIONG",5,"CONTINUOUS"],["DUONG_CHEO",6,"CONTINUOUS"],["MAY_VUOT",1,"CONTINUOUS"],["DO_THANG",1,"CONTINUOUS"],["DO_THANG_DAT",3,"CONTINUOUS"],["VE_THEM",5,"CONTINUOUS"],["GHI_CHU",2,"CONTINUOUS"],["HINH_THANG",8,"CONTINUOUS"],["KT_THANG",7,"CONTINUOUS"]];
   // 1.64.2: định vị nhiều phần – mỗi phần 1 lớp PHAN_k (màu như màn đo: xanh dương · cam · xanh lá · tím · xanh ngọc · hồng), khung nét đứt + nhãn
   const PACI = [5, 30, 3, 200, 4, 6], PON = typeof partsOn === "function" && partsOn(), paci = k=>PACI[((+k || 1) - 1) % PACI.length];
   const PL = PON ? [...new Set(repRows().map(r=>ptPart(r.p)))].sort((a, b)=>a - b) : [];
@@ -598,9 +599,9 @@ function buildDXF(){
   const text = (lay,x,y,h,s)=>{ g(0,"TEXT"); g(8,lay); g(10,U(x)); g(20,U(y)); g(30,0); g(40,h.toFixed(4)); g(1,dxfU(s)); };
   // nét bản vẽ: nét có kiểu đường đứt (CENTER, DASHED… – đường tâm trục) → lớp TAM_TRUC màu đỏ như báo cáo; còn lại → BAN_VE
   if(DWG.loaded && DWG.lastG && DWG.lastG.prims){ const LTt = DWG.ltypes || {};
-    DWG.lastG.prims.forEach(p=>{ if(p.fill || !p.pts || p.pts.length < 2) return; const pat = LTt[String(p.lt || "").toUpperCase()], lay = pat && pat.some(v=>v < 0) ? "TAM_TRUC" : "BAN_VE";
+    DWG.lastG.prims.forEach(p=>{ if(p.fill || !p.pts || p.pts.length < 2) return; const pat = LTt[String(p.lt || "").toUpperCase()], lay = isAxPrim(p) ? "TAM_TRUC" : pat && pat.some(v=>v < 0) ? "NET_KHUAT" : "BAN_VE";      // 1.77.0: nét khuất ra lớp riêng, không lẫn vào lớp trục
       for(let i=1;i<p.pts.length;i++) line(lay, p.pts[i-1][0], p.pts[i-1][1], p.pts[i][0], p.pts[i][1]); }); }
-  else if(DWG.loaded && DWG.polys) DWG.polys.forEach(p=>{ for(let i=1;i<p.length;i++) line(/CENTER|DASH|HIDDEN|DOT|PHANTOM/i.test(p.lt || "") ? "TAM_TRUC" : "BAN_VE",p[i-1][0],p[i-1][1],p[i][0],p[i][1]); });
+  else if(DWG.loaded && DWG.polys) DWG.polys.forEach(p=>{ for(let i=1;i<p.length;i++) line(AXIS_LT.test(p.lt || "") ? "TAM_TRUC" : /DASH|HIDDEN/i.test(p.lt || "") ? "NET_KHUAT" : "BAN_VE",p[i-1][0],p[i-1][1],p[i][0],p[i][1]); });
   // 1.63.0: chữ K1…K4 đặt phía ĐỐI DIỆN vòng ΔZ của điểm K (vị trí vòng lấy từ báo cáo) → không đè nhau
   CAL.pairs.forEach((pr,i)=>{ if(pr.X==null) return; let x = pr.X, y = pr.Y - (REP.txt||0.15)*2.2;
     const kp = pr.pid != null ? pts.slice().reverse().find(q=>q.id === pr.pid && (pr.E == null || q.E === pr.E)) : null, rd = kp && RD && RD[repIdx(kp)];

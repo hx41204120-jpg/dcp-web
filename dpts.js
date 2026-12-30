@@ -55,7 +55,7 @@ function dpDev(p, q){
 // 1.57.6: điểm TK đã có điểm đo khớp → không vẽ tên / vòng bán kính (đỡ rối, độ lệch đã hiện ở điểm đo)
 function dpUsed(){ const S = new Set(); if(!DPT.list.length) return S;
   pts.forEach(p=>{ try{ const dv = deviation(p); if(dv && dv.dpt != null) S.add(String(dv.dpt)); }catch(e){} }); return S; }
-function dpDraw2D(){
+function dpDraw2D(){ dpLive();
   if(!DPT.list.length) return;
   const nn = typeof plNoNames === "function" && plNoNames(), R = (+DPT.R || 150)/1000*view.s;
   ctx.save(); ctx.strokeStyle = "#0e7490"; ctx.fillStyle = "#0e7490"; ctx.lineWidth = 1.6; ctx.font = "bold 12px " + css("--sans");
@@ -65,7 +65,7 @@ function dpDraw2D(){
     ctx.setLineDash([3, 3]); ctx.globalAlpha = 0.45; if(R > 6){ ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI*2); ctx.stroke(); } ctx.globalAlpha = 1; ctx.setLineDash([]);
     ctx.beginPath(); ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x - 7, y + 7); ctx.lineTo(x + 7, y - 7); ctx.stroke();
     ctx.beginPath(); ctx.rect(x - 3, y - 3, 6, 6); ctx.stroke();
-    if(!nn) ctx.fillText(d.id + (d.z != null && d.z !== "" ? ` (Z ${(+d.z).toFixed(3)})` : ""), x + 9, y - 8); });
+    if(!nn) ctx.fillText(d.id + (d.z != null && d.z !== "" ? ` (Z ${dpMmS(+d.z)})` : ""), x + 9, y - 8); });
   ctx.restore();
 }
 function dpDraw3D(c, pr, z0){ if(!DPT.list.length) return; c.strokeStyle = "#0e7490"; c.lineWidth = 1.6; c.setLineDash([]);
@@ -74,45 +74,71 @@ function dpReportSVG(X, Y){ if(!DPT.list.length) return ""; let s = ""; const us
   DPT.list.forEach(d=>{ if(used.has(String(d.id))) return; const x = +X(d.x), y = +Y(d.y); s += `<path d="M${x - 1.2} ${y - 1.2}L${x + 1.2} ${y + 1.2}M${x - 1.2} ${y + 1.2}L${x + 1.2} ${y - 1.2}" fill="none" stroke="#0e7490" stroke-width="0.3"/><text x="${x + 1.6}" y="${y - 1.2}" font-size="2.4" fill="#0e7490" font-family="Arial">${esc(d.id)}</text>`; });
   return s; }
 
-// ---- trang quản lý ----
-const dpF = v=>(v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(0);
+// 1.77.0: MỌI ô nhập toạ độ thiết kế tính bằng mm (lưu trong máy vẫn bằng mét như điểm bắn). Bảng NỔI: kéo thanh tiêu đề để dời, "–" thu gọn,
+// không che mờ bản vẽ → vừa nhập vừa dời / phóng bản vẽ để kiểm tra; vị trí đang nhập vẽ ngay trên bản vẽ (DPE).
+const DPE = {p: null, x: null, y: null, z: null, on: false};
+const dpMmS = v=>v == null ? "" : String(+(v*1000).toFixed(1)), dpF = v=>(v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(0);
+// điểm đã lưu từ bản cũ bị nhập nhầm mm vào ô mét: cách số đo > 2 m nhưng chia 1000 thì khớp
+const dpMM = (v, m)=>v != null && m != null && isFinite(v) && Math.abs(v - m) > 2 && Math.abs(v/1000 - m) <= 2;
+function dpBad(d){ const p = d.pid != null ? pts.find(a=>a.id === d.pid) : dpShot(d); if(!p) return []; const q = dpQ(p), O = dpOff(), B = []; [["x", 0], ["y", 1]].forEach(([k, i])=>{ if(!d["n" + k] && dpMM(d[k] - O[i], q[k] - O[i])) B.push(k); }); if(dpMM(dpZ(d), q.z)) B.push("z"); return B; }
+function dpFixMM(d){ const O = dpOff(); dpBad(d).forEach(k=>{ if(k === "z") d.z = +d.z/1000; else { const i = k === "y" ? 1 : 0; d[k] = (d[k] - O[i])/1000 + O[i]; } }); dpSave(); renderTable(); draw(); }
 function dpResTxt(d){ const p = dpShot(d); if(!p) return d.pid != null ? `⚠ Không còn điểm bắn ${esc(d.pid)}` : `Chưa có điểm bắn trong ${DPT.R} mm`;
+  const bad = dpBad(d), i = DPT.list.indexOf(d); if(bad.length) return `⚠ ${bad.map(k=>k.toUpperCase()).join(", ")} của điểm <u>${esc(p.id)}</u> lớn gấp 1000 lần số đo (nhập mm vào ô mét của bản cũ). <button type="button" class="dpfx" data-fix="${i}">Sửa lại</button>`;
   const v = deviation(p); if(!v || v.dpt !== d.id) return `Điểm bắn ${esc(p.id)}`; const t = +DEVSET.tol || 0, c = (n, x, na)=>na || x == null ? `Δ${n} —` : `Δ${n} <b class="${Math.abs(Math.round(x*1000)) > t ? "bad" : ""}">${dpF(Math.round(x*1000))}</b>`;
-  return `${d.pid != null ? "🔗" : "↔"} Điểm bắn <u>${esc(p.id)}</u>: ${c("X", v.dx, /x/.test(v.na || ""))} · ${c("Y", v.dy, /y/.test(v.na || ""))} · ${c("Z", v.dh)} mm`; }
+  return `${d.pid != null ? "🔗" : "↔"} Điểm bắn <u>${esc(p.id)}</u>: ${c("X", v.dx, /x/.test(v.na || ""))} · ${c("Y", v.dy, /y/.test(v.na || ""))} · ${c("Z", v.dh)}`; }
+
+/* ---- bảng nổi ---- */
+function dpPanel(title, html){
+  let P = $("dpP");
+  if(!P){ P = document.createElement("div"); P.id = "dpP"; P.hidden = true; P.setAttribute("role", "dialog"); P.setAttribute("aria-label", "Điểm thiết kế");
+    P.innerHTML = '<div class="fhd"><span class="grip" aria-hidden="true">⋮⋮</span><b id="dpPT"></b><button type="button" id="dpPm" class="dpmin" aria-label="Thu gọn">–</button><button type="button" class="fx" aria-label="Đóng">×</button></div><div id="dpPB"></div>';
+    document.body.appendChild(P); floatify(P, "dpt"); P.addEventListener("fclose", dpEnd);
+    { const pl = P._place; P._place = ()=>{ pl(); if(P.hidden) return; const H = innerHeight, t = P.getBoundingClientRect().top; if(P._pos && !P.classList.contains("mini") && H - t < 230){ P._pos.t = Math.max(8, H - 238); pl(); } P.style.maxHeight = Math.min(560, Math.max(150, H - P.getBoundingClientRect().top - 8)) + "px"; }; }      // không tụt khỏi đáy màn hình; danh sách dài thì cuộn
+    $("dpPm").onclick = ()=>{ const m = P.classList.toggle("mini"); $("dpPm").textContent = m ? "+" : "–"; $("dpPm").setAttribute("aria-label", m ? "Mở rộng" : "Thu gọn"); }; }
+  $("dpPT").textContent = title; $("dpPB").innerHTML = html; P.classList.remove("mini"); $("dpPm").textContent = "–"; P.hidden = false; P._place(); $("dpPB").scrollTop = 0;
+  P.querySelectorAll("#dpPB input").forEach(i=>i.addEventListener("keydown", e=>e.stopPropagation())); }
+function dpEnd(){ DPE.on = false; DPE.p = null; draw(); }
+function dpHide(){ const P = $("dpP"); if(P) P.hidden = true; dpEnd(); }
 function dpPage(){
   if(typeof homeClose === "function") try{ homeClose(); }catch(e){}
   if(typeof lpClose === "function") try{ lpClose(); }catch(e){}
-  const O = dpOff(), rows = DPT.list.map((d, i)=>`<tr><td><input data-i="${i}" data-f="id" type="text" maxlength="16" value="${esc(d.id)}"></td><td><input data-i="${i}" data-f="x" type="number" step="0.001" placeholder="—" value="${d.nx ? "" : (d.x - O[0]).toFixed(3)}"></td><td><input data-i="${i}" data-f="y" type="number" step="0.001" placeholder="—" value="${d.ny ? "" : (d.y - O[1]).toFixed(3)}"></td><td><input data-i="${i}" data-f="z" type="number" step="0.001" placeholder="—" value="${dpZ(d) == null ? "" : (+d.z).toFixed(3)}"></td><td><button type="button" data-del="${i}" aria-label="Xoá">✕</button></td></tr><tr><td colspan="5" class="dpr" data-res="${i}">${dpResTxt(d)}</td></tr>`).join("");
-  const html = `<div class="plset">
-    <div class="plbt"><button type="button" id="dpShotB" class="primary">＋ Từ điểm đã bắn</button><button type="button" id="dpType">＋ Nhập X / Y / Z</button><button type="button" id="dpTap">＋ Chạm trên bản vẽ</button><button type="button" id="dpFile">Nạp file (CSV / TXT / Excel)</button></div>
-    <div class="plrow"><label>Tìm điểm bắn trong (mm)<input id="dpR" type="number" inputmode="decimal" step="10" min="5" value="${DPT.R}"></label><label>X, Y nhập tính từ<select id="dpOrg"><option value="org"${DPT.org === "org" ? " selected" : ""}>Gốc (0,0)</option><option value="dwg"${DPT.org === "org" ? "" : " selected"}>Bản vẽ</option></select></label></div>
-    ${DPT.list.length ? `<table class="plt dpt"><thead><tr><th>Tên</th><th>X TK (m)</th><th>Y TK (m)</th><th>Z TK (m)</th><th></th></tr></thead><tbody id="dpRows">${rows}</tbody></table><div class="plbt"><button type="button" id="dpClr" class="bad">Xoá tất cả (${DPT.list.length})</button></div>` : `<p class="plinf">Chưa có điểm thiết kế.</p>`}
-    <div class="plinf">Chỉ điểm bắn được ghép ở trên mới so với toạ độ thiết kế; các điểm khác vẫn so với trục như cũ. 🔗 = anh đã chọn điểm bắn, ↔ = app lấy điểm bắn gần nhất. Lệch = điểm bắn − thiết kế. Ô để trống = phương đó tính như cũ. Z tính từ cao độ chuẩn (K1 = 0): cao hơn là dương, thấp hơn là âm.</div>
-    <input type="file" id="dpFileIn" accept=".csv,.txt,.xlsx,.dat" hidden></div>`;
-  ctrDlg("Điểm thiết kế", html, ()=>{ const r = +$("dpR").value; if(r > 0) DPT.R = r; dpSave(); renderTable(); draw(); }, "Xong");
-  setTimeout(()=>{ try{ document.activeElement && document.activeElement.blur(); }catch(e){} }, 60);   // không bật bàn phím ngay
-  const upd = ()=>{ draw(); document.querySelectorAll("#dpRows [data-res]").forEach(c=>{ const d = DPT.list[+c.dataset.res]; if(d) c.innerHTML = dpResTxt(d); }); };
+  DPE.on = false; DPE.p = null;
+  const O = dpOff(), rows = DPT.list.map((d, i)=>`<tr><td><input data-i="${i}" data-f="id" type="text" maxlength="16" aria-label="Tên" value="${esc(d.id)}"></td><td><input data-i="${i}" data-f="x" type="number" step="any" placeholder="—" aria-label="X thiết kế (mm)" value="${d.nx ? "" : dpMmS(d.x - O[0])}"></td><td><input data-i="${i}" data-f="y" type="number" step="any" placeholder="—" aria-label="Y thiết kế (mm)" value="${d.ny ? "" : dpMmS(d.y - O[1])}"></td><td><input data-i="${i}" data-f="z" type="number" step="any" placeholder="—" aria-label="Z thiết kế (mm)" value="${dpMmS(dpZ(d))}"></td><td><button type="button" data-del="${i}" aria-label="Xoá">✕</button></td></tr><tr><td colspan="5" class="dpr" data-res="${i}">${dpResTxt(d)}</td></tr>`).join("");
+  dpPanel("Điểm thiết kế" + (DPT.list.length ? ` (${DPT.list.length})` : ""), `<div class="dpadd"><button type="button" id="dpShotB" class="primary">＋ Từ điểm đã bắn</button><button type="button" id="dpType">＋ Nhập số</button><button type="button" id="dpTap">＋ Chạm bản vẽ</button><button type="button" id="dpFile">Nạp file</button></div>
+    ${DPT.list.length ? `<table class="plt dpt"><thead><tr><th>Tên</th><th>X (mm)</th><th>Y (mm)</th><th>Z (mm)</th><th></th></tr></thead><tbody id="dpRows">${rows}</tbody></table>` : `<p class="plinf">Chưa có điểm thiết kế. Bấm “Từ điểm đã bắn” rồi chạm vào điểm cần xét.</p>`}
+    <details class="dpopt"${DPE.opt ? " open" : ""}><summary>Tuỳ chọn · ghi chú</summary><div class="plrow"><label>Tìm điểm bắn trong (mm)<input id="dpR" type="number" step="10" min="5" value="${DPT.R}"></label><label>X, Y tính từ<select id="dpOrg"><option value="org"${DPT.org === "org" ? " selected" : ""}>Gốc (0,0)</option><option value="dwg"${DPT.org === "org" ? "" : " selected"}>Bản vẽ</option></select></label></div>
+    <div class="plinf">Chỉ điểm bắn ghép ở trên mới so với toạ độ thiết kế; điểm khác vẫn so với trục. 🔗 = anh đã chọn điểm bắn, ↔ = app lấy điểm gần nhất. Ô trống = phương đó tính như cũ. Z tính từ cao độ chuẩn (K1 = 0).</div>${DPT.list.length ? `<button type="button" id="dpClr" class="bad">Xoá tất cả (${DPT.list.length})</button>` : ""}</details>
+    <input type="file" id="dpFileIn" accept=".csv,.txt,.xlsx,.dat" hidden>`);
+  const upd = ()=>{ renderTable(); draw(); document.querySelectorAll("#dpRows [data-res]").forEach(c=>{ const d = DPT.list[+c.dataset.res]; if(d) c.innerHTML = dpResTxt(d); }); };
+  $("dpPB").onclick = e=>{ const b = e.target.closest && e.target.closest("[data-fix]"); if(!b) return; const d = DPT.list[+b.dataset.fix]; if(d){ dpFixMM(d); toast("Đã sửa lại", 1500); dpPage(); } };
+  $("dpPB").querySelector("details").ontoggle = e=>{ DPE.opt = e.target.open; };
   $("dpOrg").onchange = ()=>{ DPT.org = $("dpOrg").value; dpSave(); dpPage(); };
   $("dpR").onchange = ()=>{ const r = +$("dpR").value; if(r > 0){ DPT.R = r; dpSave(); upd(); } };
   const T = $("dpRows"); if(T){ T.querySelectorAll("input").forEach(inp=>inp.onchange = ()=>{ const d = DPT.list[+inp.dataset.i], f = inp.dataset.f, v = inp.value.trim(), o = dpOff(); if(!d) return;
-      if(f === "id"){ if(v) d.id = v; } else if(f === "z") d.z = v === "" ? null : +v;
-      else { if(v === "" && d.pid == null){ toast("Bỏ trống X / Y chỉ dùng được khi điểm gắn với 1 điểm bắn", 2600); inp.value = (d[f] - o[f === "x" ? 0 : 1]).toFixed(3); return; } if(v === "") d["n" + f] = true; else { delete d["n" + f]; d[f] = +v + o[f === "x" ? 0 : 1]; } }
+      if(f === "id"){ if(v) d.id = v; } else if(f === "z") d.z = v === "" ? null : +v/1000;
+      else { const oi = o[f === "x" ? 0 : 1]; if(v === "" && d.pid == null){ toast("Bỏ trống X / Y chỉ dùng được khi điểm gắn với 1 điểm bắn", 2600); inp.value = dpMmS(d[f] - oi); return; } if(v === "") d["n" + f] = true; else { delete d["n" + f]; d[f] = +v/1000 + oi; } }
       dpSave(); upd(); });
-    T.querySelectorAll("[data-del]").forEach(b=>b.onclick = ()=>{ DPT.list.splice(+b.dataset.del, 1); dpSave(); draw(); dpPage(); }); }
-  if($("dpClr")) $("dpClr").onclick = ()=>{ DPT.list = []; dpSave(); draw(); dpPage(); toast("Đã xoá tất cả điểm thiết kế – ↶ để khôi phục", 2200); };
-  $("dpTap").onclick = ()=>{ $("ctrDlg").hidden = true; dpTapAdd(); };
+    T.querySelectorAll("[data-del]").forEach(b=>b.onclick = ()=>{ DPT.list.splice(+b.dataset.del, 1); dpSave(); renderTable(); draw(); dpPage(); });
+    T.querySelectorAll("tr").forEach((r, k)=>r.addEventListener("focusin", ()=>{ const d = DPT.list[k >> 1]; if(d) dpSee(d.x, d.y); })); }
+  if($("dpClr")) $("dpClr").onclick = ()=>{ DPT.list = []; dpSave(); renderTable(); draw(); dpPage(); toast("Đã xoá tất cả điểm thiết kế – ↶ để khôi phục", 2200); };
+  $("dpTap").onclick = ()=>{ dpHide(); dpTapAdd(); };
   $("dpType").onclick = ()=>dpEdit(null, dpPage);
-  $("dpShotB").onclick = ()=>{ $("ctrDlg").hidden = true; dpShotAdd(); };
+  $("dpShotB").onclick = ()=>{ dpHide(); dpShotAdd(); };
   $("dpFile").onclick = ()=>$("dpFileIn").click();
   $("dpFileIn").onchange = async e=>{ const f = e.target.files[0]; if(!f) return;
-    try{ const text = /\.xlsx$/i.test(f.name) ? await xlsxToCsv(await f.arrayBuffer()) : await f.text(); dpFirst(); const n = dpImport(text); toast(`Đã nạp ${n} điểm thiết kế từ ${f.name}`, 2500); dpPage(); }
+    try{ const text = /\.xlsx$/i.test(f.name) ? await xlsxToCsv(await f.arrayBuffer()) : await f.text(); dpFirst(); const n = dpImport(text); renderTable(); toast(`Đã nạp ${n} điểm thiết kế từ ${f.name} (hiểu là ${DPE.unit})`, 3000); dpPage(); }
     catch(err){ alertBox("Không đọc được file: " + err.message); } };
 }
+// đưa vị trí đang xét vào phần bản vẽ còn trống (không nằm dưới bảng nổi)
+function dpSee(x, y){ const P = $("dpP"), c = cv.getBoundingClientRect(), [sx, sy] = toPx(x, y), b = P && !P.hidden ? P.getBoundingClientRect() : null, X = sx + c.left, Y = sy + c.top, m = 28;
+  const hid = b && X > b.left - m && X < b.right + m && Y > b.top - m && Y < b.bottom + m; if(sx > m && sy > m && sx < W() - m && sy < H() - m && !hid) return;
+  let tx = W()/2, ty = H()/2; if(b){ const up = b.top - c.top, dn = c.bottom - b.bottom, lf = b.left - c.left, rt = c.right - b.right, M = Math.max(up, dn, lf, rt); if(M === up) ty = up/2; else if(M === dn) ty = H() - dn/2; else if(M === lf) tx = lf/2; else tx = W() - rt/2; }
+  view.cx = x - (tx - W()/2)/view.s; view.cy = y + (ty - H()/2)/view.s; draw(); }
 // điểm thiết kế ĐẦU TIÊN anh nhập → X / Y tính từ gốc trên màn hình
 function dpFirst(){ if(DPT.list.length) return; if(CAL.T) DPT.org = "org"; }
 // chạm liên tục để thêm điểm (bắt giao trục / node / điểm đo), Esc để dừng
 function dpTapAdd(){
-  startPick((x, y)=>{ endPick(); dpFirst(); dpEdit({id: dpNextId(), x, y, z: null}, ()=>dpTapAdd()); }, "Điểm thiết kế: chạm vị trí (tự bắt giao trục, node, đầu ống…). Esc để dừng.");
+  startPick((x, y)=>{ endPick(); dpFirst(); dpEdit({id: dpNextId(), x, y, z: null}, ()=>{ dpHide(); dpTapAdd(); }); }, "Điểm thiết kế: chạm vị trí (tự bắt giao trục, node, đầu ống…). Esc để dừng.");
 }
 // chọn 1 điểm đã bắn → nhập toạ độ thiết kế của nó
 function dpShotAdd(){
@@ -121,25 +147,31 @@ function dpShotAdd(){
     if(!b || bd*view.s > 45){ toast("Chạm gần một điểm bắn", 1800); dpShotAdd(); return; } dpForShot(b); }, `Điểm thiết kế: chạm vào ĐIỂM BẮN cần nhập toạ độ thiết kế (${n} điểm). Esc để dừng.`); }
 function dpForShot(p){ dpFirst(); const old = DPT.list.find(d=>d.pid === p.id) || dpMatch().get(p.id); dpEdit(old || {id: dpNextId(), x: null, y: null, z: null, pid: p.id}, dpPage, p); }
 function dpEdit(d, then, shot){
-  if(!d) dpFirst(); const nw = !d || !DPT.list.includes(d), O = dpOff(); d = d || {id: dpNextId(), x: O[0], y: O[1], z: null}; const p = shot || (d.pid != null ? pts.find(a=>a.id === d.pid) : null), Q = p ? dpQ(p) : null;
-  const val = (k, i)=>d[k] == null || d["n" + k] ? "" : (d[k] - O[i]).toFixed(3), ph = v=>v == null ? "—" : "đo " + v.toFixed(3);
-  ctrDlg(nw ? (p ? `Toạ độ thiết kế cho điểm ${p.id}` : "Thêm điểm thiết kế") : "Sửa điểm thiết kế", `<div class="plset">${p ? `<div class="plinf">Điểm bắn <b>${esc(p.id)}</b>: X ${(Q.x - O[0]).toFixed(3)} · Y ${(Q.y - O[1]).toFixed(3)}${Q.z != null ? " · Z " + Q.z.toFixed(3) : ""} (m)</div>` : ""}
-    <div class="plrow"><label>X thiết kế (m)<input id="dpX" type="number" step="0.001" placeholder="${p ? ph(Q.x - O[0]) : ""}" value="${val("x", 0)}"></label><label>Y thiết kế (m)<input id="dpY" type="number" step="0.001" placeholder="${p ? ph(Q.y - O[1]) : ""}" value="${val("y", 1)}"></label></div>
-    <div class="plrow"><label>Z thiết kế (m)<input id="dpZ" type="number" step="0.001" placeholder="${p && Q.z != null ? ph(Q.z) : "trống = như cũ"}" value="${dpZ(d) == null ? "" : d.z}"></label><label>Tên<input id="dpI" type="text" maxlength="16" value="${esc(d.id)}"></label></div>
-    ${p ? `<div class="dpv"><div>ΔX (mm)<b id="dpvX">—</b></div><div>ΔY (mm)<b id="dpvY">—</b></div><div>ΔZ (mm)<b id="dpvZ">—</b></div></div>` : ""}
-    <div class="plinf">X, Y tính từ ${DPT.org === "org" ? "gốc (0,0) trên màn hình" : "gốc toạ độ bản vẽ"}. Z tính từ cao độ chuẩn (K1 = 0).${p ? " Ô để trống thì phương đó vẫn tính như cũ." : ""}</div></div>`,
-    ()=>{ const g = id=>$(id).value.trim(), num = id=>g(id) === "" ? null : +g(id), X = num("dpX"), Y = num("dpY"), Z = num("dpZ");
-      if(!p && (X == null || Y == null)){ toast("Nhập đủ X và Y thiết kế", 2000); setTimeout(()=>dpEdit(d, then, shot), 60); return; } if(p && X == null && Y == null && Z == null){ toast("Chưa nhập toạ độ thiết kế nào", 2000); if(then) setTimeout(then, 60); return; }
-      const o = {id: g("dpI") || dpNextId(), x: X == null ? Q.x : X + O[0], y: Y == null ? Q.y : Y + O[1], z: Z}; delete d.nx; delete d.ny; if(X == null) o.nx = true; if(Y == null) o.ny = true; if(p) o.pid = p.id; else o.one = true;
-      Object.assign(d, o); if(nw) DPT.list.push(d); dpSave(); renderTable(); draw(); if(p) showLast(p); toast(`Đã ${nw ? "thêm" : "lưu"} điểm thiết kế ${o.id}`, 1600); if(then) setTimeout(then, 60); }, nw ? "Thêm" : "Lưu");
-  if(p){ const T = +DEVSET.tol || 0, pv = ()=>[["dpX", "dpvX", Q.x - O[0]], ["dpY", "dpvY", Q.y - O[1]], ["dpZ", "dpvZ", Q.z]].forEach(([i, o, m])=>{ const s = $(i).value.trim(), b = $(o); if(s === "" || m == null){ b.textContent = m == null ? "—" : "như cũ"; b.className = ""; return; } const v = Math.round((m - +s)*1000); b.textContent = dpF(v); b.className = Math.abs(v) > T ? "bad" : ""; });
-    ["dpX", "dpY", "dpZ"].forEach(i=>$(i).addEventListener("input", pv)); pv(); }
+  if(!d) dpFirst(); const nw = !d || !DPT.list.includes(d), O = dpOff(); d = d || {id: dpNextId(), x: null, y: null, z: null}; const p = shot || (d.pid != null ? pts.find(a=>a.id === d.pid) : null), Q = p ? dpQ(p) : null;
+  const val = (k, i)=>d[k] == null || d["n" + k] ? "" : dpMmS(d[k] - O[i]), ph = v=>v == null ? "" : dpMmS(+v.toFixed(3)), box = (k, m, v)=>`<label>${k} (mm)<input id="dp${k}" type="number" step="any" placeholder="${m == null ? "" : "đo " + ph(m)}" value="${v}">${p ? `<span>Δ${k} <b id="dpv${k}">—</b></span>` : ""}</label>`;
+  dpPanel(p ? `Thiết kế của điểm ${p.id}` : nw ? "Thêm điểm thiết kế" : "Sửa điểm thiết kế", `<div class="dpe">${box("X", Q && Q.x - O[0], val("x", 0))}${box("Y", Q && Q.y - O[1], val("y", 1))}${box("Z", Q && Q.z, dpMmS(dpZ(d)))}</div>
+    <div class="dpn"><label>Tên<input id="dpI" type="text" maxlength="16" value="${esc(d.id)}"></label><button type="button" id="dpOk" class="primary">${nw ? "Thêm" : "Lưu"}</button><button type="button" id="dpNo">Quay lại</button></div>
+    <div class="plinf">${p ? `Đo: X ${ph(Q.x - O[0])} · Y ${ph(Q.y - O[1])}${Q.z != null ? " · Z " + ph(Q.z) : ""}. Ô trống = tính như cũ.` : "Z trống = tính như cũ."} X, Y từ ${DPT.org === "org" ? "gốc (0,0)" : "gốc bản vẽ"}, Z từ K1.</div>`);
+  const g = id=>$(id).value.trim(), num = id=>{ const v = g(id); return v === "" || !isFinite(+v) ? null : +v/1000; };
+  const T = +DEVSET.tol || 0, pv = ()=>{ const X = num("dpX"), Y = num("dpY"), Z = num("dpZ"); Object.assign(DPE, {on: true, p, x: X == null ? (Q ? Q.x : null) : X + O[0], y: Y == null ? (Q ? Q.y : null) : Y + O[1], z: Z});
+    if(p) [["X", X, Q.x - O[0]], ["Y", Y, Q.y - O[1]], ["Z", Z, Q.z]].forEach(([k, v, m])=>{ const b = $("dpv" + k); if(v == null || m == null){ b.textContent = m == null ? "—" : "như cũ"; b.className = "n"; return; } const e = Math.round((m - v)*1000); b.textContent = dpF(e); b.className = Math.abs(e) > T ? "bad" : ""; });
+    draw(); };
+  ["dpX", "dpY", "dpZ"].forEach(i=>$(i).addEventListener("input", pv)); pv(); if(Q) dpSee(Q.x, Q.y); else if(DPE.x != null && DPE.y != null) dpSee(DPE.x, DPE.y);
+  const ok = ()=>{ const X = num("dpX"), Y = num("dpY"), Z = num("dpZ");
+    if(!p && (X == null || Y == null)){ toast("Nhập đủ X và Y thiết kế", 2000); return; } if(p && X == null && Y == null && Z == null){ toast("Chưa nhập toạ độ thiết kế nào", 2000); return; }
+    const o = {id: g("dpI") || dpNextId(), x: X == null ? Q.x : X + O[0], y: Y == null ? Q.y : Y + O[1], z: Z}; delete d.nx; delete d.ny; if(X == null) o.nx = true; if(Y == null) o.ny = true; if(p) o.pid = p.id; else o.one = true;
+    Object.assign(d, o); if(nw) DPT.list.push(d); DPE.on = false; dpSave(); renderTable(); draw(); if(p) showLast(p); toast(`Đã ${nw ? "thêm" : "lưu"} điểm thiết kế ${o.id}`, 1600); (then || dpPage)(); };
+  $("dpOk").onclick = ok; $("dpNo").onclick = dpPage; ["dpX", "dpY", "dpZ", "dpI"].forEach(i=>$(i).addEventListener("keydown", e=>{ if(e.key === "Enter"){ e.preventDefault(); ok(); } }));
 }
-// nạp file bảng: Tên, X, Y, Z (có / không có dòng tiêu đề; ngăn bằng , ; tab hoặc khoảng trắng; m hoặc mm tự nhận)
+// vị trí đang nhập: dấu + cam tại toạ độ thiết kế, vòng quanh điểm bắn, nét nối
+function dpLive(){ if(!DPE.on || DPE.x == null || DPE.y == null || !$("dpP") || $("dpP").hidden) return; const [x, y] = toPx(DPE.x, DPE.y); ctx.save(); ctx.setLineDash([]); ctx.strokeStyle = "#f07d1a"; ctx.lineWidth = 2.4;
+  if(DPE.p){ const q = dpQ(DPE.p), [a, b] = toPx(q.x, q.y); ctx.beginPath(); ctx.arc(a, b, 13, 0, Math.PI*2); ctx.stroke(); if(Math.hypot(a - x, b - y) > 3){ ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]); } }
+  ctx.beginPath(); ctx.moveTo(x - 11, y); ctx.lineTo(x + 11, y); ctx.moveTo(x, y - 11); ctx.lineTo(x, y + 11); ctx.stroke(); ctx.restore(); }
+// nạp file bảng: Tên, X, Y, Z (có / không có dòng tiêu đề; ngăn bằng , ; tab hoặc khoảng trắng; mặc định mm, tự nhận file ghi mét)
 function dpImport(text){
   const rows = text.split(/\r?\n/).map(l=>typeof tabSplit === "function" ? tabSplit(l) : l.trim().split(/[,;\t\s]+/)).filter(Boolean);
   const O = dpOff(); let n = 0; const data = rows.filter(r=>r.length >= 3 && isFinite(+r[r.length >= 4 ? 1 : 0]));
-  const nums = data.map(r=>r.length >= 4 ? [+r[1], +r[2]] : [+r[0], +r[1]]), mm = nums.length && nums.every(v=>Number.isInteger(v[0]) && Number.isInteger(v[1])) && nums.some(v=>Math.abs(v[0]) > 1000 || Math.abs(v[1]) > 1000), k = mm ? 0.001 : 1;
+  const nums = data.map(r=>r.length >= 4 ? [+r[1], +r[2]] : [+r[0], +r[1]]), big = nums.reduce((m, v)=>Math.max(m, Math.abs(v[0]), Math.abs(v[1])), 0), mm = !(big < 1000 && nums.some(v=>!Number.isInteger(v[0]) || !Number.isInteger(v[1]))), k = mm ? 0.001 : 1; DPE.unit = mm ? "mm" : "mét";      // 1.77.0: mặc định mm; toàn số nhỏ < 1000 có phần lẻ → file ghi mét
   data.forEach(r=>{ const hasId = r.length >= 4 || isNaN(+r[0]); const id = hasId ? String(r[0]) : dpNextId(), o = hasId ? 1 : 0, x = +r[o], y = +r[o + 1], z = r[o + 2] != null && r[o + 2] !== "" && isFinite(+r[o + 2]) ? +r[o + 2]*k : null;
     if(!isFinite(x) || !isFinite(y)) return; const old = DPT.list.find(d=>d.id === id); const v = {id, x: x*k + O[0], y: y*k + O[1], z, one: true}; if(old) Object.assign(old, v); else DPT.list.push(v); n++; });
   dpSave(); draw(); return n;

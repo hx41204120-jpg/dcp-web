@@ -499,8 +499,13 @@ const mm = v => (v>=0?"+":"") + (v*1000).toFixed(1);
 
 /* ---------- Vẽ ---------- */
 // 1.74.0: độ mờ bản vẽ nền (chỉ nét / hatch của bản vẽ; tên trục, điểm, mũi tên, số lệch giữ nguyên)
-const DIM_OPTS = [["1", "Rõ"], ["0.6", "Mờ vừa"], ["0.32", "Mờ nhiều"]];
+const DIM_OPTS = [["1", "Rõ"], ["0.6", "Mờ vừa"], ["0.32", "Mờ nhiều"], ["0.15", "Rất mờ"]];
 const dimVal = v=>{ v = +v; return v > 0 && v <= 1 ? v : 0.6; }, dimTxt = v=>(DIM_OPTS.find(o=>+o[0] === dimVal(v)) || DIM_OPTS[1])[1];
+// PDF: chưa chọn riêng (REP.dim trống) → theo mức của màn hình
+const repDim = ()=>dimVal(REP.dim != null ? REP.dim : DEVSET.dwgDim), repDimOpts = ()=>[["", `Theo màn hình (${dimTxt(DEVSET.dwgDim)})`]].concat(DIM_OPTS), repDimV = ()=>REP.dim != null ? String(dimVal(REP.dim)) : "";
+function repDimSet(v){ if(v === "") delete REP.dim; else REP.dim = +v; }
+// nét là ĐƯỜNG TÂM thật (kiểu CENTER / DASHDOT hoặc lớp trục) – nét khuất HIDDEN / DASHED không phải
+const isAxPrim = p=>!p.noAx && (AXIS_LT.test(p.lt || "") || AXIS_LAYER.test(p.layer || ""));
 function dimSet(v){ DEVSET.dwgDim = dimVal(v); devSave(); if($("dwgDim")) $("dwgDim").value = String(DEVSET.dwgDim); draw(); }
 function dwgDrawUnder(){
   if(!DWG.loaded || DEVSET.dwgShow === false) return;
@@ -917,9 +922,10 @@ function dimproMark(x, y, dv, L, tol, okc, badc, last, p){
     const r = Math.max(14*KN, ctx.measureText("+3").width/2 + 6*KN) * 1.05;
     // vòng ΔZ nằm sát điểm (chéo góc, ưu tiên góc đối diện mũi tên); vướng thì thử 3 góc còn lại rồi mới lùi ra từng nấc; chỗ nào cũng vướng → chỗ đè ít nhất
     const zR = (cloudOn && dv.oz) ? r + 7*KN : r, off = zR*0.95 + 7*K;   // 1.57.7: vòng ΔZ xa điểm hơn
-    const zc = devZCands(x, y, sx, sy, off);
-    const zp = lab.z ? [x + lab.z[0]*K, y + lab.z[1]*K] : devNumPick(zc, c=>({x:c[0]-zR, y:c[1]-zR, w:2*zR, h:2*zR}), LBX).c;
-    lbxAdd({x:zp[0]-zR, y:zp[1]-zR, w:2*zR, h:2*zR});
+    const zW = Math.max(zR, ctx.measureText(t).width/2 + 2);      // 1.76.1: số dài hơn vòng
+    const zc = devZCands(x, y, sx, sy, off).map(c=>[c[0] + Math.sign(c[0] - x)*(zW - zR), c[1]]);
+    const zp = lab.z ? [x + lab.z[0]*K, y + lab.z[1]*K] : devNumPick(zc, c=>({x:c[0]-zW, y:c[1]-zR, w:2*zW, h:2*zR}), LBX).c;
+    lbxAdd({x:zp[0]-zW, y:zp[1]-zR, w:2*zW, h:2*zR});
     if(p && typeof LAB !== "undefined") LAB.hit.push({p, k:"z", K, ax:x, ay:y, pos:zp, b:{x:zp[0]-zR, y:zp[1]-zR, w:2*zR, h:2*zR}});
     const zx = zp[0], zy = zp[1];
     ctx.strokeStyle = red; ctx.lineWidth = 1.8*Math.sqrt(K); ctx.beginPath(); ctx.arc(zx, zy, r, 0, Math.PI*2); ctx.stroke();
