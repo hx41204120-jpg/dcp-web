@@ -36,7 +36,7 @@ function lpOn(){ return !$("lp").hidden; }
 function lpRefresh(){ if(lpOn()) lpRender(); }
 
 /* ---------- menu chính (lưới) ---------- */
-const tileH = (k, ic, lab, hot, badge)=>`<button type="button" class="mtile${hot ? " hot" : ""}" data-k="${k}">${ICONS[ic] || ""}<span>${esc(lab)}</span>${badge ? `<em>${badge}</em>` : ""}</button>`;
+const tileH = (k, ic, lab, hot, badge)=>`<button type="button" class="mtile${hot ? " hot" : ""}" data-k="${k}">${micon(ic, lab)}<span>${esc(lab)}</span>${badge ? `<em>${badge}</em>` : ""}</button>`;
 const MM_ACT = {};
 function mmGrid(items){ return items.map(([k, ic, lab, fn, hot, badge])=>{ MM_ACT[k] = fn; return tileH(k, ic, lab, hot, badge); }).join(""); }
 /* 1.60.3: sắp xếp lại vị trí các ô trong từng menu (Menu chính, Bản vẽ, Kết quả, Cài đặt…) – lưu theo tên menu trên máy */
@@ -47,14 +47,14 @@ function mmOrdSet(o){ try{ localStorage.setItem("ts16_mmOrd", JSON.stringify(o))
 try{ if(!localStorage.getItem("ts16_mm164")){ const o = mmOrdGet(); ["Menu chính", "Bản vẽ & dữ liệu", "Bản vẽ", "Cài đặt", "Chọn chế độ"].forEach(k=>delete o[k]); mmOrdSet(o); localStorage.setItem("ts16_mm164", "1"); } }catch(e){}
 function mmSorted(title, items){ const o = mmOrdGet()[title]; if(!o || !o.length) return items;
   const ix = k=>{ const i = o.indexOf(k); return i < 0 ? 1e6 : i; }; return items.map((it, j)=>[it, j]).sort((a, b)=>(ix(a[0][0]) - ix(b[0][0])) || (a[1] - b[1])).map(x=>x[0]); }
-const MM_SORT_IC = `<svg viewBox="0 0 92 92" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="14" width="26" height="26" rx="4" fill="#fdebd9" stroke="#2f3439" stroke-width="3"/><rect x="52" y="52" width="26" height="26" rx="4" fill="#fdebd9" stroke="#2f3439" stroke-width="3"/><path d="M52 27h18l-6-6M70 27l-6 6M40 65H22l6-6M22 65l6 6" stroke="#f07d1a" stroke-width="4"/></svg>`;
+const MM_SORT_IC = micon("", "Sắp xếp");
 function mmPage(title, sub, itemsFn){
   const p = { title, sub, grid: true,
     html: ()=>{ const L = mmSorted(title, itemsFn());
       if(MM_ARR !== title) return mmGrid(L) + (title !== "Menu chính" ? "" : `<button type="button" class="mtile msort" data-k="_sort">${MM_SORT_IC}<span>Sắp xếp</span></button>`);      // 1.70.1: ô Sắp xếp chỉ còn ở Menu chính (thư mục con: giữ lâu 1 ô)
       L.forEach(([k, , , fn])=>MM_ACT[k] = fn);
       // 1.62.4: kéo thả như màn hình điện thoại – giữ ô và kéo tới chỗ mới (vẫn còn ◀ ▶ nhỏ cho ai khó kéo)
-      return `<p class="mmhint">Giữ và kéo ô tới vị trí mới · xong bấm ✓ Xong</p>` + L.map(([k, ic, lab], i)=>`<div class="mtile marr" data-k="_noop" data-ak="${esc(k)}">${ICONS[ic] || ""}<span>${esc(lab)}</span><span class="mvb"><button type="button" data-k="_mv:${i}:-1"${i ? "" : " disabled"} aria-label="Dời lên trước">◀</button><button type="button" data-k="_mv:${i}:1"${i < L.length - 1 ? "" : " disabled"} aria-label="Dời ra sau">▶</button></span></div>`).join(""); },
+      return `<p class="mmhint">Giữ và kéo ô tới vị trí mới · xong bấm ✓ Xong</p>` + L.map(([k, ic, lab], i)=>`<div class="mtile marr" data-k="_noop" data-ak="${esc(k)}">${micon(ic, lab)}<span>${esc(lab)}</span><span class="mvb"><button type="button" data-k="_mv:${i}:-1"${i ? "" : " disabled"} aria-label="Dời lên trước">◀</button><button type="button" data-k="_mv:${i}:1"${i < L.length - 1 ? "" : " disabled"} aria-label="Dời ra sau">▶</button></span></div>`).join(""); },
     onShow: ()=>mmDragInit(title),
     act: k=>{
       if(k === "_sort"){ MM_ARR = title; lpRender(); return; }

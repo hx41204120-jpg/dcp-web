@@ -1,6 +1,6 @@
 "use strict";
 /* =====================================================================
-   Trạm máy trên mặt bằng: hình máy toàn đạc (logo app) tại toạ độ trạm,
+   Trạm máy trên mặt bằng: hình máy toàn đạc trên chân (may.png, mũi chân giữa = toạ độ) tại toạ độ trạm,
    tên trạm, tia ngắm mảnh tới điểm vừa bắn.
    Nguồn toạ độ trạm (ưu tiên từ trên xuống):
    - dòng GSI có 84/85/86 (máy gửi / file GSI)
@@ -9,7 +9,7 @@
    ===================================================================== */
 const STN = {E:null, N:null, H:null, id:"", src:""};
 try{ Object.assign(STN, JSON.parse(localStorage.getItem("ts16_stn") || "{}")); }catch(e){}
-const STN_IMG = new Image(); STN_IMG.src = "icon.png"; STN_IMG.onload = ()=>{ if(typeof draw === "function") draw(); };
+const STN_IMG = new Image(); STN_IMG.src = "may.png"; STN_IMG.onload = ()=>{ if(typeof draw === "function") draw(); };
 
 function stnSave(){ try{ localStorage.setItem("ts16_stn", JSON.stringify(STN)); }catch(e){} }
 function stnSet(E, N, H, id, src){
@@ -58,21 +58,21 @@ function stnDraw(){
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(a, b); ctx.stroke(); ctx.restore();
   }
   const w = W(), h = H();
-  if(x < -60 || y < -60 || x > w + 60 || y > h + 60) return;
+  if(x < -60 || y < -60 || x > w + 60 || y > h + 70) return;
   // dấu chữ thập tâm trạm
   ctx.save(); ctx.strokeStyle = css("--k2d"); ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(x - 16*K, y); ctx.lineTo(x + 16*K, y); ctx.moveTo(x, y - 16*K); ctx.lineTo(x, y + 16*K); ctx.stroke(); ctx.restore();
-  const sz = 46*K;
+  const sz = 46*K; let hitH = 0, lx = x + sz*0.42, ly = y - sz*0.18;
   if(STN_IMG.complete && STN_IMG.naturalWidth){
-    const r = STN_IMG.naturalWidth / STN_IMG.naturalHeight, iw = sz*r, ih = sz;
-    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 6; ctx.drawImage(STN_IMG, x - iw/2, y - ih/2, iw, ih); ctx.restore();
+    const r = STN_IMG.naturalWidth / STN_IMG.naturalHeight, ih = 64*K, iw = ih*r; hitH = ih; lx = x + iw*0.62; ly = y - 3*K;
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 6; ctx.drawImage(STN_IMG, x - iw/2, y - ih*0.995, iw, ih); ctx.restore();
   } else {
     ctx.save(); ctx.fillStyle = css("--accent"); ctx.beginPath(); ctx.moveTo(x, y - 14*K); ctx.lineTo(x - 11*K, y + 9*K); ctx.lineTo(x + 11*K, y + 9*K); ctx.closePath(); ctx.fill(); ctx.restore();
   }
   ctx.save(); ctx.font = `bold ${Math.round(14*K)}px ` + css("--sans"); ctx.fillStyle = css("--fg");
   ctx.strokeStyle = css("--bg"); ctx.lineWidth = 3; ctx.lineJoin = "round";
-  const t = s.id || "Trạm"; ctx.strokeText(t, x + sz*0.42, y - sz*0.18); ctx.fillText(t, x + sz*0.42, y - sz*0.18); ctx.restore();
-  STN._px = {x, y, r: sz*0.5};
+  const t = s.id || "Trạm"; ctx.strokeText(t, lx, ly); ctx.fillText(t, lx, ly); ctx.restore();
+  STN._px = {x, y: y - hitH/2, r: Math.max(sz, hitH)*0.5};
 }
 
 /* chạm vào hình trạm → xem toạ độ */

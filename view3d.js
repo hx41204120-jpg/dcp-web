@@ -188,7 +188,7 @@ function v3Station(c, pr, LV, z0, dark){
   c.strokeStyle = dark ? "#9fb0c0" : "#56636f"; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(P[0], P[1]); c.lineTo(G0[0], G0[1]); c.stroke();
   const last = pts[pts.length - 1]; if(last){ const d = disp(last), zl = zU(last); const M = pr(d.x, d.y, zl == null ? z0 : zl); c.strokeStyle = "#d97706"; c.globalAlpha = 0.6; c.beginPath(); c.moveTo(P[0], P[1]); c.lineTo(M[0], M[1]); c.stroke(); c.globalAlpha = 1; }
   c.setLineDash([]);
-  const H = 34, W = typeof STN_IMG !== "undefined" && STN_IMG.complete && STN_IMG.naturalWidth ? H * STN_IMG.naturalWidth / STN_IMG.naturalHeight : 0;
+  const H = 46, W = typeof STN_IMG !== "undefined" && STN_IMG.complete && STN_IMG.naturalWidth ? H * STN_IMG.naturalWidth / STN_IMG.naturalHeight : 0;
   if(W) c.drawImage(STN_IMG, P[0] - W/2, P[1] - H, W, H); else { c.fillStyle = "#d97706"; c.beginPath(); c.arc(P[0], P[1] - 8, 7, 0, Math.PI*2); c.fill(); }
   c.font = "bold 11px " + css("--sans"); c.fillStyle = dark ? "#e6edf3" : "#1d2125"; c.fillText(String(s.id || "Trạm"), P[0] + (W/2 || 8) + 3, P[1] - 6);
 }
