@@ -7,7 +7,7 @@
    ===================================================================== */
 const LP = { stack: [], cur: null };
 const LP_CB = on=>`<span class="pdcb${on ? " on" : ""}" aria-hidden="true">${on ? "✓" : ""}</span>`;
-const LP_CH = '<span class="pdch" aria-hidden="true">▶</span>';
+const LP_CH = '<span class="pdch" aria-hidden="true">▶&#xFE0E;</span>';      // FE0E: iPad không đổi mũi tên thành hình emoji xanh
 const LP_V = (t, cls)=>`<span class="pdv${cls ? " " + cls : ""}">${esc(t)} ▸</span>`;
 const LP_T = (t, cls)=>`<span class="pdv${cls ? " " + cls : ""}">${esc(t)}</span>`;
 function lpRow(k, label, right, sub, cls){ return `<button type="button" class="pdr${cls ? " " + cls : ""}" data-k="${k}"><span class="pdl">${label}${sub ? `<small>${sub}</small>` : ""}</span>${right || ""}</button>`; }
@@ -313,36 +313,16 @@ async function jobSavedPage(){
       const L = (list || []).filter(j=>!j.auto);
       return `<section class="pdg">` + (list == null ? `<p class="pdnote">Đang đọc danh sách…</p>`
           : L.length ? L.map(j=>lpRow("open:" + list.indexOf(j), `<b>${esc(j.proj || "(chưa đặt tên)")}</b>${j.item ? " – " + esc(j.item) : ""}`, LP_CH, `${j.npts} điểm · ${fmtJobT(j.time)}${j.drawing ? " · " + esc(j.drawing) : ""}`)).join("")
-          : `<p class="pdnote">Chưa có job nào được lưu.</p>`) + lpRow("file", "Mở file job khác…", LP_CH) + `</section>`; },
+          : `<p class="pdnote">Chưa có job nào được lưu.</p>`) + lpRow("file", "Mở file job khác…", LP_CH) + `</section>` + (drvLocal().some(x=>!cloudIsGsi(x)) ? lpGrp("Đã tải từ Google Drive", drvLocal().filter(x=>!cloudIsGsi(x)).map(x=>{ const f = cloudFmt(x); return lpRow("drv:" + esc(x.id), `<b>${esc(f.nm)}</b>`, LP_CH, `gửi lúc ${f.t}${f.kb ? " · " + f.kb : ""}`); })) : ""); },
     act: k=>{
       if(k === "file"){ lpClose(); jobOpen(); return; }
+      if(k.startsWith("drv:")){ const x = drvLocal().find(o=>o.id === k.slice(4)); if(x) mpick({menu: true, title: `Mở job "${cloudFmt(x).nm}"?`, items: [{val: "y", label: "Mở job này", sub: pts.length ? "job hiện tại được sao lưu tự động" : ""}], onPick: async ()=>{ lpClose(); await cloudOpen(x); }}); return; }
       if(k.startsWith("open:")){ const j = list[+k.slice(5)]; if(!j) return;
         mpick({menu:true, title:`Mở job "${j.proj || j.name}"?`, items:[{val:"y", label:"Mở job này", sub: pts.length ? "job hiện tại được sao lưu tự động" : ""}], onPick: async ()=>{ lpClose(); await jobOpen(j.file); }}); }
     }};
   lpOpen(page);
   if(bridge && bridge.jobList){ try{ list = await bridge.jobList(); }catch(e){ list = []; } } else list = [];
   if(LP.cur === page) lpRender();
-}
-async function jobDrivePage(){
-  let cl = null;
-  const load = async ()=>{ cl = null; CLOUD_V = null; if(LP.cur === page) lpRender(); cl = await cloudList(); if(LP.cur === page) lpRender(); };
-  // 1.70.3: các lệnh lên đầu trang (trước nằm cuối danh sách, khó thấy); chạm 1 file → Mở / Xem / Đổi tên / Tải về / Xoá
-  const page = { title: "Google Drive", sub: ()=>cl && cl.list ? `${cl.list.length} bản sao lưu · DCP-SaoLuu` : "Bản sao lưu trên Drive", html: ()=>
-      `<section class="pdg">` + lpRow("clnow", "Sao lưu job hiện tại ngay", LP_CH, CLOUD.url ? "gửi lên Drive bây giờ" : "chưa thiết lập") + lpRow("clfiles", "Tìm file, xoá nhiều file", LP_CH, "lọc theo tên, theo ngày, chọn nhiều file") + lpRow("clset", "Cài đặt sao lưu Google Drive", LP_CH) + `</section>`
-      + (cl && cl.list && CLOUD_V < CLOUD_SCRIPT_REN ? `<section class="pdg"><p class="pdnote"><b>Chưa ${CLOUD_V < CLOUD_SCRIPT_DEL ? "đổi tên, xoá" : "đổi tên"} được.</b> ${esc(cfOld(CLOUD_V))}</p></section>` : "")
-      + `<section class="pdg"><h3>Chạm 1 file để mở, đổi tên, tải về, xoá</h3>` + (cl == null ? `<p class="pdnote">Đang đọc Google Drive…</p>`
-        : cl.need ? `<p class="pdnote">${esc(cl.msg)}</p>` + (cl.need === "offline" ? lpRow("clre", "Thử lại", LP_CH) : "")
-        : cl.list.length ? cl.list.slice(0, 80).map((it, i)=>{ const f = cloudFmt(it); return lpRow("cl:" + i, `<b>${esc(f.nm)}</b>`, `<span class="pdch clmore" aria-hidden="true">⋮</span>`, `${f.t} · ${esc(it.day)}${f.kb ? " · " + f.kb : ""}`); }).join("")
-        : `<p class="pdnote">Chưa có bản sao lưu nào trên Drive.</p>`) + `</section>`,
-    act: async k=>{
-      if(k === "clfiles"){ cloudFiles(); return; }
-      if(k === "clset"){ cloudPage(); return; }
-      if(k === "clnow"){ if(await cloudUpload(true)) load(); return; }
-      if(k === "clre"){ load(); return; }
-      if(k.startsWith("cl:")){ const it = cl && cl.list && cl.list[+k.slice(3)]; if(it) cloudMenu(it, CLOUD_V, load, async x=>{ lpClose(); await cloudOpen(x); }); }
-    }};
-  lpOpen(page);
-  if(typeof cloudList === "function"){ cl = await cloudList(); if(LP.cur === page) lpRender(); }
 }
 function importMenu(){
   mpick({menu:true, title:"Vui lòng chọn phương thức nhập dữ liệu.", items:[

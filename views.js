@@ -332,6 +332,7 @@ function fpanClose(silent){
 }
 const rowOf = id => { const e = $(id); return e ? e.closest(".row") : null; };
 function fpQr(){
+  if(!bridge || !bridge.phoneStart){ qrWebPage(); return; }      // 1.79.0: bản web không phát được kết quả qua Wi-Fi
   const on = $("phOn");
   if(!on.checked){ on.checked = true; on.dispatchEvent(new Event("change")); }
   fpanOpen("Điện thoại – quét mã QR", "phone", [$("phBox")], {cls:"qr", top: bridge && bridge.phoneViewOnly ? `<p class="fpnote">Điện thoại khác mở camera quét mã để <b>xem</b> kết quả bắn (chỉ xem). Hai máy cùng một mạng Wi-Fi hoặc điểm phát.</p>` : `<p class="fpnote">Mở camera điện thoại quét mã. Điện thoại và máy tính cùng một mạng Wi-Fi.</p>`});
