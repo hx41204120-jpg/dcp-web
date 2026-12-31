@@ -127,7 +127,7 @@ function mmPos(){ return mmPage("Định vị", "đưa máy về hệ bản vẽ
   ["res", "resect", "Giao hội nghịch", mmGo(()=>$("btnResPanel").click())], ["st", "station", "Trạm máy", mmKeep(()=>fpStation())],
   ["mem", "member", "Gương, offset & cấu kiện", mmGo(()=>$("btnMemPanel").click())]]); }
 function mmMode(){ return mmPage("Chế độ đo", "chọn kiểu đo theo cấu kiện", ()=>[
-  ["ctr", "ctr", "Nội suy tâm", mmKeep(()=>ctrPage()), false, CTR.on ? "●" : ""], ["colc", "colc", "Nội suy tâm cột", mmKeep(()=>colcDlg()), false, TWO.on && TWO.md === "col" ? "●" : ""],
+  ["ctr", "ctr", "Nội suy tâm", mmKeep(()=>ctrPage()), false, CTR.on ? "●" : ""], ["colc", "colc", "Nội suy tâm cột", mmKeep(()=>bxMenu()), false, TWO.on && TWO.md === "col" ? "●" : ""],
   // nhóm ỐNG đứng liền nhau
   ["pipe", "pipeAx", "Nội suy tâm ống", mmGo(()=>pipeOpen()), false, PIPE.list.length ? String(PIPE.list.length) : ""],
   ["pdraw", "pdraw", "Vẽ ống · độ thẳng ống", mmGo(()=>plNew("pipe"))], ["pfree", "pfree", "Bắn ống không vẽ", mmGo(()=>ppStart("free", "top"))],

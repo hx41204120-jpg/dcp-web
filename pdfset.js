@@ -54,6 +54,7 @@ function pdsRender(){
     + `</section><section class="pdg"><h3>Nội dung in</h3>`
       + pdsRow("names", "Tên điểm", pdsCb(!!REP.names))
       + (pts.some(p=>p.ctr && p.ctr.raw) ? pdsRow("ctrp", "Điểm nội suy tâm <small>chấm trên mặt bằng + trang kiểm tra</small>", pdsCb(REP.ctrPts !== false)) : "")
+      + (cotHasRes() ? pdsRow("cot3", "Trang 3D cột <small>hình 3D + bảng lệch đáy, đỉnh</small>", pdsCb(REP.cot3 !== false)) : "")
       + pdsRow("onlyBad", "Chỉ in điểm vượt <small>bảng toạ độ trang 2</small>", pdsCb(!!REP.onlyBadRows))
       + ((typeof frameLevels === "function" && (frameLevels() || []).length > 1) ? pdsRow("byFloor", "Tách báo cáo theo sàn <small>mỗi sàn trang riêng</small>", pdsCb(REP.byFloor !== false)) : "")
       + pdsRow("group", "Nhóm theo trục <small>bảng toạ độ trang 2</small>", pdsCb(!!REP.groupAxis))
@@ -91,6 +92,7 @@ function pdsAct(k){
     case "dim": mpick({title:"Bản vẽ nền trên giấy", value: repDimV(), items: repDimOpts().map(([v, l])=>({val:v, label:l})), onPick: v=>{ repDimSet(v); pdsSave(); pdsRender(); } }); break;
     case "names": REP.names = !REP.names; pdsSave(); if(typeof tolRender === "function") tolRender(); pdsRender(); break;
     case "ctrp": REP.ctrPts = REP.ctrPts === false; pdsSave(); pdsRender(); break;
+    case "cot3": REP.cot3 = REP.cot3 === false; pdsSave(); pdsRender(); break;
     case "onlyBad": REP.onlyBadRows = !REP.onlyBadRows; pdsSave(); pdsRender(); break;
     case "byFloor": REP.byFloor = REP.byFloor === false; pdsSave(); pdsRender(); break;
     case "group": REP.groupAxis = !REP.groupAxis; pdsSave(); pdsRender(); break;
@@ -196,7 +198,7 @@ function pvmTl(on){ const p = $("pvmTl"), b = $("pvmTol"); if(!p) return; p.hidd
     + `<b>Trang bảng kết quả</b><label><input type="checkbox" data-rk="tabPages"${REP.tabPages !== false ? " checked" : ""}><span>Xuất trang bảng kết quả<small>bảng toạ độ + độ lệch từng điểm (trang 2 trở đi) · tắt = chỉ trang mặt bằng</small></span></label>`
     + `<div class="pvmsub${REP.tabPages === false ? " off" : ""}"><label><input type="checkbox" data-rk="showDes"${REP.showDes !== false ? " checked" : ""}><span>Toạ độ thiết kế<small>cột Thiết kế X, Y (giao trục / điểm TK)</small></span></label>`
     + `<label><input type="checkbox" data-rk="showRaw"${REP.showRaw !== false ? " checked" : ""}><span>Toạ độ máy bắn<small>cột E, N, H của máy trong bảng · trạm máy ở trang cột</small></span></label>`
-    + `<label><input type="checkbox" data-rk="showSet"${REP.showSet !== false ? " checked" : ""}><span>Toạ độ sau set trục<small>cột X, Y, Z hệ bản vẽ (chưa định vị: tâm đo thực tế)</small></span></label></div><b>Bản vẽ</b>`
+    + `<label><input type="checkbox" data-rk="showSet"${REP.showSet !== false ? " checked" : ""}><span>Toạ độ sau set trục<small>cột X, Y, Z hệ bản vẽ (chưa định vị: tâm đo thực tế)</small></span></label></div>${cotHasRes() ? `<b>Cột</b><label><input type="checkbox" data-rk="cot3"${REP.cot3 !== false ? " checked" : ""}><span>Trang 3D cột<small>hình 3D theo góc đang xoay + bảng lệch đáy, đỉnh</small></span></label>` : ""}<b>Bản vẽ</b>`
     + `<label><input type="checkbox" data-rk="fullDwg"${REP.fullDwg ? " checked" : ""}><span>Toàn bộ bản vẽ<small>tắt = khung ôm vùng kết quả bắn (+ tên trục gần đó)</small></span></label>`;
   const r = b.getBoundingClientRect(), q = (p.offsetParent || $("pv")).getBoundingClientRect(); p.style.top = Math.max(8, Math.min(r.top - q.top, q.height - p.offsetHeight - 8)) + "px"; }
 // nút cỡ chữ số & mũi tên độ lệch (dưới ✋): bảng nổi Mũi tên −/+ · Cỡ chữ số −/+ (như mục Bản vẽ trên giấy), xem ngay trên trang

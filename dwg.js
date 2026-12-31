@@ -533,9 +533,9 @@ function dwgDrawOver(){
     const tol = +DEVSET.tol || 10, red = css("--bad"), L = 42;
     scrkUpdate();
     // lượt 1: đăng ký thân mũi tên của mọi điểm để số của điểm khác né ra
-    pts.forEach(p=>{ const dv = deviation(p); if(!dv || (!showK() && isK(p)) || dvHidden(dv) || !tolPos()) return; const [x,y] = toPx(dv.tx, dv.ty); if(x<-80||y<-80||x>W()+80||y>H()+80) return; dimproShafts(x, y, dv, L); });
+    pts.forEach(p=>{ const dv = deviation(p); if(!dv || (!showK() && isK(p)) || dvHidden(dv) || !tolPos() || cotDup(p)) return; const [x,y] = toPx(dv.tx, dv.ty); if(x<-80||y<-80||x>W()+80||y>H()+80) return; dimproShafts(x, y, dv, L); });
     pts.forEach((p,i)=>{
-      const dv = deviation(p); if(!dv || (!showK() && isK(p)) || dvHidden(dv)) return;
+      const dv = deviation(p); if(!dv || (!showK() && isK(p)) || dvHidden(dv) || cotDup(p)) return;
       const [x,y] = toPx(dv.tx, dv.ty); if(x<-80||y<-80||x>W()+80||y>H()+80) return;
       dimproMark(x, y, dv, L, tol, ok, red, i===pts.length-1, p);
     });

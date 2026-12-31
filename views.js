@@ -132,7 +132,7 @@ const HOME_TABS = [
     ["member","Cấu kiện hộp", click("btnMemPanel")]]},
   {id:"out", name:"③ Kết quả", icon:"plan", tiles:[
     ["plan","Mặt bằng sai số", ()=>fsvOpen("plan"), true], ["data","Số liệu điểm đo", ()=>fsvOpen("data")], ["coords","Toạ độ trước / sau xét trục", ()=>fsvOpen("coords")],
-    ["straight","Độ thẳng trục", ()=>fsvOpen("straight")], ["area","Đo diện tích", ()=>fsvOpen("area")], ["gmap","Bản đồ vệ tinh", ()=>fsvOpen("map")], ["frame","Kích thước & đường chéo", ()=>fpDims()], ["colc","Nội suy tâm cột", ()=>colcDlg()], ["meas","Bắn 2 lần cho 1 điểm", ()=>twoPage()]]},
+    ["straight","Độ thẳng trục", ()=>fsvOpen("straight")], ["area","Đo diện tích", ()=>fsvOpen("area")], ["gmap","Bản đồ vệ tinh", ()=>fsvOpen("map")], ["frame","Kích thước & đường chéo", ()=>fpDims()], ["colc","Nội suy tâm cột", ()=>bxMenu()], ["meas","Bắn 2 lần cho 1 điểm", ()=>twoPage()]]},
   {id:"rep", name:"④ Báo cáo & Xuất", icon:"pdf", tiles:[
     H_("Báo cáo"),
     ["devShow","Chỉnh sửa trên màn đo", ()=>labEdit(true)],
