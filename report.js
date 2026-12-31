@@ -724,13 +724,26 @@ async function exportPDF(){
       {val:"auto", label:"Xuất theo số đo (nên dùng)", sub: ov.slice(0, 4).map(([, [a, b]])=>`${b} → ${a}`).join(" · ") + (ov.length > 4 ? " …" : "")},
       {val:"keep", label:"Giữ chữ sửa tay", sub:"PDF sẽ khác màn đo ở các chỗ này"}], onPick: v=>{
         if(v === "auto"){ if(typeof pvSnap === "function") pvSnap(); ov.forEach(([k])=>{ delete REP.edt[k]; if(REP.edtB) delete REP.edtB[k]; }); pvSaveRep(); if(!$("pv").hidden) pvRender(true); }
-        exportPDFGo(buildReportHTML()); }});
+        exportPDFAsk(buildReportHTML()); }});
     return; }
-  await exportPDFGo(html);
+  await exportPDFAsk(html);
 }
-async function exportPDFGo(html){
-  log("Đang tạo báo cáo PDF…");
-  const f = await bridge.exportPdf(html, baseName() + "_BaoCao.pdf");
+// 1.83.1: báo cáo nhiều trang → hỏi xuất trang đầu hay tất cả
+const repPageEls = d=>[...d.body.children].filter(e=>e.matches(".shv, section.page"));
+function repFirstPage(html){
+  const d = new DOMParser().parseFromString(html, "text/html"), P = repPageEls(d); if(P.length < 2) return html;
+  P.slice(1).forEach(e=>e.remove());
+  const w = d.createTreeWalker(P[0], NodeFilter.SHOW_TEXT); while(w.nextNode()){ const n = w.currentNode; if(/Trang 1\/\d+/.test(n.data)) n.data = n.data.replace(/Trang 1\/\d+/, "Trang 1/1"); }
+  return "<!doctype html>" + d.documentElement.outerHTML; }
+async function exportPDFAsk(html){
+  const n = repPageEls(new DOMParser().parseFromString(html, "text/html")).length;
+  if(n < 2 || typeof mpick !== "function"){ await exportPDFGo(html); return; }
+  mpick({menu:true, title:"Lưu PDF", items:[{val:"all", label:`Tất cả ${n} trang`}, {val:"1", label:"Chỉ trang đầu tiên", sub:"mặt bằng trang 1"}],
+    onPick: v=>v === "1" ? exportPDFGo(repFirstPage(html), "_Trang1") : exportPDFGo(html)});
+}
+async function exportPDFGo(html, sfx){
+  log("Đang tạo báo cáo PDF…"); toast("Đang tạo báo cáo PDF…");
+  const f = await bridge.exportPdf(html, baseName() + "_BaoCao" + (sfx || "") + ".pdf");
   log(f ? "Đã xuất PDF: " + f : "Đã huỷ xuất PDF.");
 }
 async function exportDXF(){

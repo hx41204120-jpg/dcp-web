@@ -126,7 +126,6 @@ function pdsPan(){
 }
 async function pdsSavePdf(){
   if(typeof exportPDF !== "function") return;
-  toast("Đang tạo báo cáo PDF…");
   await exportPDF();
 }
 function pdsInit(){
