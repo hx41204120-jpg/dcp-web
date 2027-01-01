@@ -132,6 +132,17 @@ button:disabled{opacity:.45;cursor:default}
 body.picking #calPanel,body.picking #simPanel,body.picking #ctrBar,body.picking #flBar,body.picking #fpan,body.picking #last,body.picking #lp,body.picking #pds{opacity:.18;pointer-events:none;transition:opacity .15s}
 .calrow .ptsel{display:flex;gap:3px;min-width:0}.calrow .ptsel select{flex:1}.calrow .ptsel button{padding:2px 7px;font-size:15px;line-height:1}
 .calrow .res{font:12px var(--mono);text-align:right}
+.calrow .pl{display:none}
+/* điện thoại: mỗi điểm K là 1 thẻ 3 hàng (điểm bắn + sai số · E N · X Y + Chọn) – số đủ chỗ đọc */
+@media(max-width:760px){#calPanel .calgrp,#calPanel .calhd{display:none}
+#calPanel .ft{position:sticky;bottom:-10px;background:var(--panel);padding:8px 0 10px;margin-bottom:-10px;border-top:1px solid var(--line);z-index:2}
+#calRows .calrow{grid-template-columns:20px minmax(0,1fr) 20px minmax(0,1fr) 66px;grid-template-areas:"k pt pt pt rs" "le re ln rn mm" "lx ix ly iy pk";gap:7px 6px;border:1px solid var(--line);border-radius:10px;padding:9px;margin-top:8px}
+#calRows .calrow::after{content:"mm";grid-area:mm;font-size:12px;color:var(--muted);text-align:right}
+#calRows .calrow>b{grid-area:k;font-size:16px}#calRows .ptsel{grid-area:pt}#calRows .res{grid-area:rs;font-size:14px;font-weight:700}#calRows .arr{display:none}
+#calRows .pl{display:block;font-style:normal;font-weight:700;font-size:15px;color:var(--muted);text-align:center}
+#calRows .le{grid-area:le}#calRows .ln{grid-area:ln}#calRows .lx{grid-area:lx;color:var(--dwg)}#calRows .ly{grid-area:ly;color:var(--dwg)}
+#calRows .re{grid-area:re}#calRows .rn{grid-area:rn}#calRows .ro{font-size:16px;padding:8px;color:var(--fg)}
+#calRows input[data-k="X"]{grid-area:ix}#calRows input[data-k="Y"]{grid-area:iy}#calRows input[data-k]{font-size:16px;height:38px;text-align:right;padding:4px 8px}#calRows [data-a="pick"]{grid-area:pk;height:38px;padding:0}}
 .ok{color:var(--ok)} .bad{color:var(--bad)}
 #calMsg{margin:8px 0 0;font-size:12px;color:var(--muted)}
 #calMsg.err{color:var(--bad)}
@@ -876,7 +887,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
 .stkpan{position:fixed;right:12px;bottom:76px;z-index:44;width:min(400px,calc(100vw - 24px));background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);padding:10px 12px}.stkpan[hidden]{display:none}
 .stkh{display:flex;align-items:center}.stkh b{flex:1;font-size:16px}.stkh button{min-width:40px;min-height:36px;font-size:20px}.stkb{display:flex;gap:10px;align-items:center}.stkb svg{flex:0 0 150px;height:150px}.stkb .b1{fill:none;stroke:var(--muted);stroke-width:1}.stkm p{margin:2px 0;font-size:17px}.stkm b{font-size:21px}.stkm small{color:var(--muted)}.stkm .okb{color:var(--ok);font-weight:700;font-size:20px}
 .stkf{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.stkf button{flex:1 1 auto;min-height:44px}.stkp #stkQ{width:100%;font-size:16px;padding:10px;margin:8px 0}
-.arwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;min-height:calc(100vh - 110px)}.arsvg{position:relative;background:#fff;border:1px solid #d6d9dd;border-radius:12px;overflow:hidden;min-height:46vh}.arsvg svg,.arsvg canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.gmfr{position:absolute;left:10px;top:10px;height:40px;padding:0 12px;border:1px solid #c9ced4;border-radius:10px;background:#fff;color:#1d2125;font-size:15px;font-weight:600}.arwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;min-height:calc(100vh - 110px)}.arsvg{position:relative;background:#fff;border:1px solid #d6d9dd;border-radius:12px;overflow:hidden;min-height:46vh}.arsvg svg,.arsvg canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .arzm{position:absolute;right:10px;bottom:26px;display:flex;flex-direction:column;gap:6px}.arzm button{width:44px;height:44px;font-size:20px;background:#fff;color:#1d2125;border:1px solid #b9c0c7;border-radius:8px}.arside{display:flex;flex-direction:column;gap:10px;min-width:0}.arside label{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}.arside input,.arside select{font-size:16px;padding:9px;border:1px solid #c3cad1;border-radius:8px;min-width:0;width:100%;background:#fff;color:#1d2125}.arside .gsiact{margin-top:8px}.arside .gsiact button{padding:0 14px;flex:1}
 .arA{font:700 34px var(--mono);color:#d4570f}.arA small{font-size:16px}.gmattr{position:absolute;left:0;bottom:0;background:rgba(255,255,255,.8);color:#222;font-size:11px;padding:2px 6px}.gminf{position:absolute;left:10px;top:10px;background:#fff;color:#1d2125;border-radius:10px;padding:8px 12px;box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:14px;user-select:text}.gmrow{display:flex;gap:6px;margin-bottom:6px}.gmrow select{flex:0 0 84px;width:84px}.gmrow button{min-width:42px;min-height:42px}
 @media(max-width:760px){.arwrap{grid-template-columns:minmax(0,1fr);min-height:0}.arsvg{height:50vh}}
@@ -887,7 +898,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
 <body>
 <header class="top">
   <button class="mobmenu" id="btnMM" aria-label="Menu chính" title="Menu chính">☰</button>
-  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.83.2</small></div>
+  <div class="brand"><img src="logo.png" alt="" width="23" height="36" class="logo"><b>DIMENSIONAL CONTROL PRO</b><small>v1.83.3</small></div>
   <span class="status chip"><span class="dot" id="dot"></span><span id="stText">Chưa kết nối</span></span>
   <div class="topchips">
   <button class="chip mobx" id="chipsHide" title="Ẩn hàng này cho bản vẽ to hơn (mở lại ở Trang chủ)" aria-label="Ẩn hàng thông tin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -985,7 +996,7 @@ body.mob-ui .trybar{left:58px!important;right:118px!important;width:auto!importa
         xoay thêm <input id="calRot" type="number" step="1" value="0" style="width:70px">°
         <button id="btnRotM">−90°</button><button id="btnRotP">+90°</button></div>
       <div class="calgrp"><span></span><span class="g1">Hệ trạm máy (điểm bắn)</span><span></span><span class="g2">Hệ UCS mới</span></div>
-      <div class="calrow" style="color:var(--muted);font-size:11px"><span></span><span>Điểm bắn</span><span style="text-align:right">E (mm)</span><span style="text-align:right">N (mm)</span><span></span><span>X (mm)</span><span>Y (mm)</span><span></span><span style="text-align:right">Sai số</span></div>
+      <div class="calrow calhd" style="color:var(--muted);font-size:11px"><span></span><span>Điểm bắn</span><span style="text-align:right">E (mm)</span><span style="text-align:right">N (mm)</span><span></span><span>X (mm)</span><span>Y (mm)</span><span></span><span style="text-align:right">Sai số</span></div>
       <div id="calRows"></div>
       <div class="ucsrow" id="ucsK12" hidden><b>Đặt UCS nhanh:</b> gốc (mm) X0 <input data-mm id="ucsX0" type="number" step="any" value="0"> Y0 <input data-mm id="ucsY0" type="number" step="any" value="0">
         <button id="btnUcsK1K2" title="Gốc UCS tại K1, trục X hướng từ K1 đến K2; X/Y các điểm K còn lại tự tính">UCS theo K1→K2</button></div>

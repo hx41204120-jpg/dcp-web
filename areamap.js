@@ -54,9 +54,9 @@ function viewArea(B, T){
    Gắn toạ độ máy (E, N) với vị trí địa lý bằng: (a) VN-2000: kinh tuyến trục + múi → WGS84 (7 tham số EPSG:6960);
    (b) 2 điểm khống chế trở lên biết vĩ độ / kinh độ (hoặc chạm vị trí trên ảnh): xoay + dời, giữ tỉ lệ 1:1.
    Ảnh: Esri World Imagery, cần mạng. Chỉ để xem vị trí – ảnh có thể lệch vài mét. */
-const GM = {mode: "ctl", cm: 107.75, k0: 0.9999, ctl: [], cen: null, z: 17, pick: null};
+const GM = {mode: "ctl", cm: 107.75, k0: 0.9999, ctl: [], cen: null, z: 17, pick: null, frm: true};
 try{ const o = JSON.parse(localStorage.getItem("ts16_map") || "null"); if(o) Object.assign(GM, o); }catch(e){}
-function gmSave(){ try{ localStorage.setItem("ts16_map", JSON.stringify({mode: GM.mode, cm: GM.cm, k0: GM.k0, ctl: GM.ctl})); }catch(e){} }
+function gmSave(){ try{ localStorage.setItem("ts16_map", JSON.stringify({mode: GM.mode, cm: GM.cm, k0: GM.k0, ctl: GM.ctl, frm: GM.frm})); }catch(e){} }
 const G_A = 6378137, G_F = 1/298.257223563, G_E2 = G_F*(2 - G_F), RAD = Math.PI/180;
 function tmInv(E, N, cm, k0){ const e2 = G_E2, ep = e2/(1 - e2), M = N/k0, mu = M/(G_A*(1 - e2/4 - 3*e2*e2/64 - 5*e2**3/256)), e1 = (1 - Math.sqrt(1 - e2))/(1 + Math.sqrt(1 - e2));
   const f = mu + (3*e1/2 - 27*e1**3/32)*Math.sin(2*mu) + (21*e1*e1/16 - 55*e1**4/32)*Math.sin(4*mu) + (151*e1**3/96)*Math.sin(6*mu) + (1097*e1**4/512)*Math.sin(8*mu);
@@ -79,18 +79,27 @@ function gmFit(){
 const mX = (lo, z)=>(lo + 180)/360*256*2**z, mY = (la, z)=>{ const s = Math.sin(la*RAD); return (0.5 - Math.log((1 + s)/(1 - s))/(4*Math.PI))*256*2**z; };
 const iLo = (x, z)=>x/(256*2**z)*360 - 180, iLa = (y, z)=>Math.atan(Math.sinh(Math.PI*(1 - 2*y/(256*2**z))))/RAD;
 const GM_T = new Map(); const GM_URL = (z, x, y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+// khung bản vẽ + tên trục đổi sang [vĩ, kinh]: hệ bản vẽ → hệ máy (ngược CAL.T) → F.f; null = chưa định vị
+function gmFrame(F){ if(!F || !DWG.loaded) return null; const S = clDwgSegs().slice(0, 8000), M = CAL.T; if(!S.length) return null;
+  if(!M){ let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; S.forEach(s=>s.forEach(q=>{ a = Math.min(a, q.x); b = Math.max(b, q.x); c = Math.min(c, q.y); d = Math.max(d, q.y); })); if(!pts.some(p=>p.E >= a - 5 && p.E <= b + 5 && p.N >= c - 5 && p.N <= d + 5)) return null; }
+  const k = M ? M.a*M.a + M.b*M.b : 1, G = (x, y)=>{ if(M){ const u = x - M.c, v = y - M.d; x = (M.a*u + M.b*v)/k; y = (M.a*v - M.b*u)/k; } return F.f(x, y); }, L = S.map(s=>[G(s[0].x, s[0].y), G(s[1].x, s[1].y)]), A = [];
+  if(gridIsMade()){ const gi = gridInfo(), cum = (o, D)=>D.reduce((r, d)=>(r.push(r[r.length - 1] + d/1000), r), [+o || 0]), xs = cum(GRID.x0, gi.sx), ys = cum(GRID.y0, gi.sy), e = Math.max(xs[xs.length - 1] - xs[0], ys[ys.length - 1] - ys[0])*0.08 + 0.5;
+    xs.forEach((x, i)=>A.push([gridAx("x", i), G(x, ys[0] - e), G(x, ys[0])])); ys.forEach((y, i)=>A.push([gridAx("y", i), G(xs[0] - e, y), G(xs[0], y)])); }
+  return {L, A}; }
 function viewMap(B, T){
-  const F = gmFit(), f2 = v=>(+v).toFixed(7), P = F ? pts.map(p=>({p, g: F.f(p.E, p.N)})).filter(o=>isFinite(o.g[0]) && Math.abs(o.g[0]) < 85) : [];
+  const F = gmFit(), f2 = v=>(+v).toFixed(7), P = F ? pts.map(p=>({p, g: F.f(p.E, p.N)})).filter(o=>isFinite(o.g[0]) && Math.abs(o.g[0]) < 85) : [], FR = gmFrame(F);
   T.innerHTML = [["ctl", "Theo điểm khống chế"], ["vn", "VN-2000"]].map(([k, l])=>`<button class="seg1${GM.mode === k ? " on" : ""}" data-gm="${k}">${l}</button>`).join("");
+  const frT = ()=>{ GM.frm = !GM.frm; gmSave(); if(GM.frm && !FR) toast(DWG.loaded ? "Khung chưa hiện: cần định vị bản vẽ và gắn vị trí bản đồ trước" : "Chưa mở bản vẽ", 3000); viewMap(B, T); };
   T.querySelectorAll("[data-gm]").forEach(b=>b.onclick = ()=>{ GM.mode = b.dataset.gm; GM.cen = null; gmSave(); viewMap(B, T); });
   const opt = s=>`<option value="">— chọn —</option>` + pts.map((p, i)=>`<option value="${i}"${p.id === s ? " selected" : ""}>${esc(p.id)}</option>`).join("");
-  B.innerHTML = `<div class="arwrap"><div class="arsvg"><canvas id="gmC" aria-label="Bản đồ vệ tinh"></canvas><div class="arzm"><button id="gmP">+</button><button id="gmM">−</button><button id="gmF" aria-label="Về các điểm đo">⛶</button></div><div class="gmattr">Ảnh: Esri, Maxar, Earthstar Geographics</div><div class="gminf" id="gmI" hidden></div></div>
+  B.innerHTML = `<div class="arwrap"><div class="arsvg"><canvas id="gmC" aria-label="Bản đồ vệ tinh"></canvas><div class="arzm"><button id="gmP">+</button><button id="gmM">−</button><button id="gmF" aria-label="Về các điểm đo">⛶</button></div><button id="gmFr" class="gmfr" aria-pressed="${GM.frm}">${GM.frm ? "☑" : "☐"} Khung bản vẽ</button><div class="gmattr">Ảnh: Esri, Maxar, Earthstar Geographics</div><div class="gminf" id="gmI" hidden></div></div>
     <div class="arside"><div class="card">${GM.mode === "vn" ? `<p class="fhint">Dùng khi E, N của máy <b>là toạ độ VN-2000</b> của tỉnh.</p><label>Kinh tuyến trục (độ)<input id="gmCm" type="number" step="0.25" value="${GM.cm}"></label><label>Múi chiếu<select id="gmK"><option value="0.9999"${GM.k0 === 0.9999 ? " selected" : ""}>3° (k = 0,9999)</option><option value="0.9996"${GM.k0 === 0.9996 ? " selected" : ""}>6° (k = 0,9996)</option></select></label>`
       : `<p class="fhint">Cần 2 điểm trở lên. Chọn điểm rồi bấm 📍 và chạm vị trí của nó trên ảnh, hoặc nhập vĩ độ, kinh độ.</p>${GM.ctl.concat([{}]).map((c, i)=>`<div class="gmrow"><select data-gp="${i}">${opt(c.pid)}</select><input data-gl="${i}" placeholder="10.3850000, 107.1240000" value="${c.la != null ? f2(c.la) + ", " + f2(c.lo) : ""}"><button data-gk="${i}" title="Chạm vị trí trên ảnh">📍</button>${c.pid != null ? `<button data-gx="${i}" aria-label="Bỏ">×</button>` : ""}</div>`).join("")}${F ? `<div>Sai số khớp <b class="${F.rms > 5 ? "bad" : "ok"}">${F.rms.toFixed(2)} m</b></div>` : ""}`}
       <label>Đi tới (vĩ độ, kinh độ)<input id="gmGo" placeholder="10.385, 107.124"></label></div>
       <p class="fhint">${F ? `${P.length} điểm trên bản đồ. Chạm một điểm để xem vĩ độ, kinh độ.` : "Chưa gắn được vị trí."} Ảnh vệ tinh có thể lệch vài mét: chỉ để xem vị trí, không dùng để đo.</p></div></div>`;
+  $("gmFr").onclick = frT;
   const C = $("gmC"), g = C.getContext("2d"), dp = devicePixelRatio || 1;
-  const fitM = ()=>{ if(!P.length){ GM.cen = GM.cen || [10.38, 107.12]; return; } const a = P.map(o=>o.g[0]), b = P.map(o=>o.g[1]); GM.cen = [(Math.min(...a) + Math.max(...a))/2, (Math.min(...b) + Math.max(...b))/2]; let z = 19; for(; z > 3; z--) if(mX(Math.max(...b), z) - mX(Math.min(...b), z) < C.clientWidth*0.7 && mY(Math.min(...a), z) - mY(Math.max(...a), z) < C.clientHeight*0.7) break; GM.z = z; };
+  const fitM = ()=>{ if(!P.length){ GM.cen = GM.cen || [10.38, 107.12]; return; } const V = P.map(o=>o.g).concat(GM.frm && FR ? FR.L.flat() : []), a = V.map(g=>g[0]), b = V.map(g=>g[1]); GM.cen = [(Math.min(...a) + Math.max(...a))/2, (Math.min(...b) + Math.max(...b))/2]; let z = 21; for(; z > 3; z -= 0.5) if(mX(Math.max(...b), z) - mX(Math.min(...b), z) < C.clientWidth*0.7 && mY(Math.min(...a), z) - mY(Math.max(...a), z) < C.clientHeight*0.7) break; GM.z = z; };
   if(!GM.cen) fitM();
   let fail = 0;
   const draw1 = ()=>{ if(!document.body.contains(C)) return; const w = C.clientWidth, h = C.clientHeight, z = Math.round(Math.min(19, GM.z)), sc = 2**(GM.z - z); if(C.width !== Math.round(w*dp) || C.height !== Math.round(h*dp)){ C.width = Math.round(w*dp); C.height = Math.round(h*dp); } g.setTransform(dp, 0, 0, dp, 0, 0); g.fillStyle = "#dfe5e0"; g.fillRect(0, 0, w, h);
@@ -99,6 +108,9 @@ function viewMap(B, T){
       if(!m){ m = new Image(); m.onload = ()=>draw1(); m.onerror = ()=>{ fail++; m.bad = true; draw1(); }; m.src = GM_URL(z, ((i % N) + N) % N, j); GM_T.set(k, m); if(GM_T.size > 400) GM_T.delete(GM_T.keys().next().value); }
       if(m.complete && m.naturalWidth) g.drawImage(m, (i*256 - x0)*sc, (j*256 - y0)*sc, 256*sc + 0.5, 256*sc + 0.5); }
     const at = q=>[(mX(q[1], z) - x0)*sc, (mY(q[0], z) - y0)*sc];
+    if(GM.frm && FR){ g.beginPath(); FR.L.forEach(l=>{ const a = at(l[0]), b = at(l[1]); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); }); FR.A.forEach(t=>{ const a = at(t[1]), b = at(t[2]); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); });
+      g.lineWidth = 4; g.strokeStyle = "rgba(0,0,0,.55)"; g.stroke(); g.lineWidth = 2; g.strokeStyle = "#ffd21f"; g.stroke(); g.textAlign = "center"; g.textBaseline = "middle"; g.font = "bold 13px Arial";
+      FR.A.forEach(t=>{ const q = at(t[1]); g.beginPath(); g.arc(q[0], q[1], 12, 0, 7); g.fillStyle = "#fff"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#1d2125"; g.stroke(); g.fillStyle = "#1d2125"; g.fillText(t[0], q[0], q[1] + 1); }); g.textAlign = "start"; g.textBaseline = "alphabetic"; }
     P.forEach(o=>{ const [x, y] = o.s = at(o.g), d = deviation(o.p); g.beginPath(); g.arc(x, y, 6, 0, 7); g.fillStyle = !d ? "#1f5fbf" : d.ok ? "#1d9e4b" : "#e02d2d"; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); g.font = "bold 13px Arial"; g.lineWidth = 3; g.strokeStyle = "rgba(0,0,0,.75)"; g.strokeText(o.p.id, x + 9, y - 7); g.fillStyle = "#fff"; g.fillText(o.p.id, x + 9, y - 7); });
     if(GM.mode === "ctl") GM.ctl.forEach(c=>{ if(c.la == null) return; const [x, y] = at([c.la, c.lo]); g.strokeStyle = "#ffd400"; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 11, y); g.lineTo(x + 11, y); g.moveTo(x, y - 11); g.lineTo(x, y + 11); g.stroke(); });
     if(fail && ![...GM_T.values()].some(m=>m.naturalWidth)){ g.fillStyle = "#7a1f1f"; g.font = "15px Arial"; g.fillText("Không tải được ảnh vệ tinh – kiểm tra mạng", 14, 26); } };

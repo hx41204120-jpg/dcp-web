@@ -1184,7 +1184,7 @@ function calSolveApply(){
     else { r.T.z0 = kh.reduce((a,p)=>a+p.H,0)/kh.length; r.T.zRef = `TB ${kh.length} điểm K`; }
   }
   DEVVER++;
-  let extra = r.T.zRef ? ` · cao độ chuẩn Z=0 tại ${r.T.zRef} (H ${r.T.z0.toFixed(3)})` : "";
+  let extra = r.T.zRef ? ` · cao độ chuẩn Z=0 tại ${r.T.zRef} (H ${Math.round(r.T.z0*1000)} mm)` : "";
   if(ready.length === 2){
     const dF = Math.hypot(ready[1].E-ready[0].E, ready[1].N-ready[0].N), dD = Math.hypot(ready[1].X-ready[0].X, ready[1].Y-ready[0].Y);
     extra += ` · chênh cạnh K1–K2: ${((dF-dD)*1000).toFixed(1)} mm`;
@@ -1266,17 +1266,17 @@ function renderCal(){
     const opts = ['<option value="">— chờ bắn —</option>'].concat(pts.map((p,k)=>`<option value="${k}" ${pr.pid===p.id && pr.E===p.E ? "selected":""}>${esc(p.id)}</option>`)).join("");
     row.innerHTML = `<b>K${i+1}</b>
       <span class="ptsel"><select data-a="pt" title="Điểm bắn ứng với K${i+1}">${opts}</select><button data-a="tap" title="Chạm điểm đo trên mặt bằng để gán cho K${i+1}">⌖</button></span>
-      <span class="ro">${pr.E==null?"—":(pr.E*1000).toFixed(0)}</span>
-      <span class="ro">${pr.N==null?"—":(pr.N*1000).toFixed(0)}</span>
+      <i class="pl le">E</i><span class="ro re">${pr.E==null?"—":(pr.E*1000).toFixed(0)}</span>
+      <i class="pl ln">N</i><span class="ro rn">${pr.N==null?"—":(pr.N*1000).toFixed(0)}</span>
       <span class="arr">→</span>
-      <input data-mm type="number" step="any" placeholder="X (mm)" value="${pr.X==null?"":pr.X.toFixed(3)}" data-k="X">
-      <input data-mm type="number" step="any" placeholder="Y (mm)" value="${pr.Y==null?"":pr.Y.toFixed(3)}" data-k="Y">
+      <i class="pl lx">X</i><input data-mm type="number" step="any" placeholder="X (mm)" value="${pr.X==null?"":pr.X.toFixed(3)}" data-k="X">
+      <i class="pl ly">Y</i><input data-mm type="number" step="any" placeholder="Y (mm)" value="${pr.Y==null?"":pr.Y.toFixed(3)}" data-k="Y">
       <button data-a="pick" title="Chọn trên bản vẽ / khung lưới (bắt Tâm, Giao điểm…)">Chọn</button>
       <span class="res ${res ? (res.d*1000<=DEVSET.tol?"ok":"bad") : ""}">${res ? (res.d*1000).toFixed(1)+" mm" : (pr.E!=null ? esc(pr.pid) : "")}</span>`;
     row.querySelectorAll("input").forEach(inp=>inp.onchange = ()=>{ const v = inp.value===""?null:+inp.value; pr[inp.dataset.k] = v; if(pr.X==null||pr.Y==null){pr.X=pr.X??null;} calSave(); draw(); });
     row.querySelector('[data-a="pick"]').onclick = ()=>{
       startPick((x,y)=>{ [x, y] = snapK(x, y); pr.X = x; pr.Y = y; if(typeof V3 !== "undefined" && V3.on && V3.pick) pr.Z = V3.pick.z; else delete pr.Z; endPick(); renderCal(); calSave();
-        const j = calNextField(); calMsg(`Đã chọn K${i+1} = ${x.toFixed(3)}, ${y.toFixed(3)}.` + (j>=0 && CAL.capturing ? ` Điểm bắn tiếp theo sẽ gán vào K${j+1}.` : "")); }, `Bấm điểm K${i+1} trên bản vẽ (hệ UCS). Esc để huỷ.`, true);
+        const j = calNextField(); calMsg(`Đã chọn K${i+1}: X ${Math.round(x*1000)}, Y ${Math.round(y*1000)} mm.` + (j>=0 && CAL.capturing ? ` Điểm bắn tiếp theo sẽ gán vào K${j+1}.` : "")); }, `Bấm điểm K${i+1} trên bản vẽ (hệ UCS). Esc để huỷ.`, true);
     };
     row.querySelector('[data-a="pt"]').onchange = (ev)=>{
       const k = ev.target.value;
@@ -1546,7 +1546,7 @@ function labInit(){
 /* ---------- Fix cao độ: dời cao độ chuẩn (Z = 0) lên / xuống 1 mm mỗi lần bấm ---------- */
 function zFixUi(){
   const on = !!(CAL.T && CAL.T.z0 != null), f = +CAL.zFix || 0;
-  document.querySelectorAll(".zfixVal").forEach(e=>{ e.textContent = on ? `H chuẩn ${zBase().toFixed(3)} m · ${CAL.T.zRef || "K"}${f ? ` ${f > 0 ? "+" : ""}${f} mm` : ""}` : "Chưa có cao độ chuẩn (định vị K trước)"; });
+  document.querySelectorAll(".zfixVal").forEach(e=>{ e.textContent = on ? `H chuẩn ${Math.round(zBase()*1000)} mm · ${CAL.T.zRef || "K"}${f ? ` ${f > 0 ? "+" : ""}${f} mm` : ""}` : "Chưa có cao độ chuẩn (định vị K trước)"; });
   document.querySelectorAll(".zfixBtn").forEach(b=>b.disabled = !on);
 }
 function zFixSet(v){
